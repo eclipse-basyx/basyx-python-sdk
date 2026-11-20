@@ -446,3 +446,231 @@ class SubmodelElementPatchEndpointTest(SubmodelElementPatchTestBase):
 
         self.assert_error(response, 405)
         self.assert_store_unchanged(self.create_submodel())
+
+
+@inject_format_clients
+class SubmodelElementMetadataPatchEndpointTest(SubmodelElementPatchTestBase):
+    """
+    Endpoint tests for ``PATCH /submodels/<id>/submodel-elements/<idShortPath>/$metadata``.
+
+    The body is the Metadata serialization of the element (Part 1, "Format Metadata"): the element without the
+    attributes that hold its value or children, e.g. ``value`` of a Property or a collection, ``min``/``max`` of a
+    Range. Values remain unchanged. A body containing such an attribute yields ``400``. Capability and Operation are
+    answered with ``400`` like the corresponding GET.
+    """
+
+    # ------------------------------------------------------------------ success
+
+    @with_json_client
+    def test_submodel_element_metadata_patch_success(self, format_client: FormatClient):
+        body = {"modelType": "Property", "idShort": "Temperature", "valueType": "xs:int", "category": "PARAMETER"}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Temperature/$metadata", data=json.dumps(body))
+
+        self.assert_204(response)
+        temperature = element_of(self.stored_submodel(), "Temperature", model.Property)
+        self.assertEqual("PARAMETER", temperature.category)
+        self.assertEqual(20, temperature.value)
+
+    @with_json_client
+    def test_submodel_element_metadata_patch_changes_only_present_attributes(self, format_client: FormatClient):
+        body = {"modelType": "Property", "idShort": "Temperature", "valueType": "xs:int", "category": "PARAMETER"}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Temperature/$metadata", data=json.dumps(body))
+
+        self.assert_204(response)
+        temperature = element_of(self.stored_submodel(), "Temperature", model.Property)
+        self.assertEqual(model.MultiLanguageTextType({"en": "Temperature"}), temperature.description)
+
+    @with_json_client
+    def test_submodel_element_metadata_patch_collection_keeps_children(self, format_client: FormatClient):
+        body = {"modelType": "SubmodelElementCollection", "idShort": "Collection", "category": "PARAMETER"}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Collection/$metadata", data=json.dumps(body))
+
+        self.assert_204(response)
+        stored_collection = element_of(self.stored_submodel(), "Collection", model.SubmodelElementCollection)
+        self.assertEqual("PARAMETER", stored_collection.category)
+        self.assertEqual("nested", element_of(stored_collection, "Nested", model.Property).value)
+
+    @with_json_client
+    def test_submodel_element_metadata_patch_list_item(self, format_client: FormatClient):
+        body = {"modelType": "Property", "valueType": "xs:int", "category": "PARAMETER"}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/List%5B0%5D/$metadata", data=json.dumps(body))
+
+        self.assert_204(response)
+        first_item = element_of(self.stored_submodel(), "List", model.SubmodelElementList).value[0]
+        self.assertEqual("PARAMETER", first_item.category)
+        self.assertEqual(1, first_item.value)
+
+    # ------------------------------------------------------------------ null
+
+    @with_json_client
+    def test_submodel_element_metadata_patch_null_clears_optional_attribute(self, format_client: FormatClient):
+        body = {"modelType": "Property", "idShort": "Temperature", "valueType": "xs:int", "description": None}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Temperature/$metadata", data=json.dumps(body))
+
+        self.assert_204(response)
+        temperature = element_of(self.stored_submodel(), "Temperature", model.Property)
+        self.assertIsNone(temperature.description)
+        self.assertEqual(20, temperature.value)
+
+    @with_json_client
+    def test_submodel_element_metadata_patch_null_on_mandatory_attribute_returns_400(self, format_client: FormatClient):
+        body = {"modelType": "Property", "idShort": "Temperature", "valueType": None, "category": "PARAMETER"}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Temperature/$metadata", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    # ------------------------------------------------------------------ attributes outside the Metadata format
+
+    @with_json_client
+    def test_submodel_element_metadata_patch_property_value_returns_400(self, format_client: FormatClient):
+        body = {
+            "modelType": "Property",
+            "idShort": "Temperature",
+            "valueType": "xs:int",
+            "category": "PARAMETER",
+            "value": "25",
+        }
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Temperature/$metadata", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_metadata_patch_collection_value_returns_400(self, format_client: FormatClient):
+        body = {
+            "modelType": "SubmodelElementCollection",
+            "idShort": "Collection",
+            "category": "PARAMETER",
+            "value": [
+                {"modelType": "Property", "idShort": "Nested", "valueType": "xs:string", "value": "patched"},
+            ],
+        }
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Collection/$metadata", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    # ------------------------------------------------------------------ elements without a Metadata representation
+
+    @with_json_client
+    def test_submodel_element_metadata_patch_capability_returns_400(self, format_client: FormatClient):
+        body = {"modelType": "Capability", "idShort": "Capability", "category": "PARAMETER"}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Capability/$metadata", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_metadata_patch_operation_returns_400(self, format_client: FormatClient):
+        body = {"modelType": "Operation", "idShort": "Operation", "category": "PARAMETER"}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Operation/$metadata", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    # ------------------------------------------------------------------ targets that do not exist
+
+    @with_json_client
+    def test_submodel_element_metadata_patch_unknown_path_returns_404(self, format_client: FormatClient):
+        body = {"modelType": "Property", "idShort": "Unknown", "valueType": "xs:int", "category": "PARAMETER"}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Unknown/$metadata", data=json.dumps(body))
+
+        self.assert_error(response, 404)
+        self.assert_store_unchanged(self.create_submodel())
+
+    # ------------------------------------------------------------------ invalid bodies
+
+    @with_json_client
+    def test_submodel_element_metadata_patch_id_short_mismatch_returns_400(self, format_client: FormatClient):
+        body = {"modelType": "Property", "idShort": "Renamed", "valueType": "xs:int", "category": "PARAMETER"}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Temperature/$metadata", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_metadata_patch_other_model_type_returns_400(self, format_client: FormatClient):
+        body = {"modelType": "Range", "idShort": "Temperature", "valueType": "xs:int", "category": "PARAMETER"}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Temperature/$metadata", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_metadata_patch_missing_mandatory_attribute_returns_400(
+        self, format_client: FormatClient
+    ):
+        body = {"modelType": "Property", "idShort": "Temperature", "category": "PARAMETER"}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Temperature/$metadata", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_metadata_patch_malformed_body_returns_400(self, format_client: FormatClient):
+        response = format_client.patch(f"{ELEMENTS_PATH}/Temperature/$metadata", data="{not json")
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_xml_client
+    def test_submodel_element_metadata_patch_xml_body_returns_415(self, format_client: FormatClient):
+        patched = model.Property("Temperature", model.datatypes.Int, category="PARAMETER")
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Temperature/$metadata", obj=patched)
+
+        self.assert_error(response, 415)
+        self.assert_store_unchanged(self.create_submodel())
+
+    # ------------------------------------------------------------------ query parameters
+
+    @with_json_client
+    def test_submodel_element_metadata_patch_level_deep_returns_400(self, format_client: FormatClient):
+        body = {"modelType": "Property", "idShort": "Temperature", "valueType": "xs:int", "category": "PARAMETER"}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Temperature/$metadata?level=deep", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_metadata_patch_level_core_returns_400(self, format_client: FormatClient):
+        body = {"modelType": "Property", "idShort": "Temperature", "valueType": "xs:int", "category": "PARAMETER"}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Temperature/$metadata?level=core", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_metadata_patch_extent_with_blob_value_returns_400(self, format_client: FormatClient):
+        body = {"modelType": "Blob", "idShort": "Blob", "category": "PARAMETER"}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Blob/$metadata?extent=WithBLOBValue", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_metadata_patch_extent_without_blob_value_returns_400(self, format_client: FormatClient):
+        body = {"modelType": "Blob", "idShort": "Blob", "category": "PARAMETER"}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Blob/$metadata?extent=WithoutBLOBValue", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
