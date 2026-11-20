@@ -5,7 +5,8 @@
 #
 # SPDX-License-Identifier: MIT
 """
-Endpoint tests for ``PATCH /submodels/<id>`` (PatchSubmodelById, Content=Normal).
+Endpoint tests for PatchSubmodelById: ``PATCH /submodels/<id>`` (Content=Normal), ``PATCH /submodels/<id>/$metadata``
+and ``PATCH /submodels/<id>/$value``.
 
 The specification (IDTA-01002 V3.1.1, Annex C "SerializationModifier Examples") defines PATCH as a tree-shaped update:
 every element in the body must already exist on the server at the same position with the same ``modelType``, and if
@@ -22,9 +23,11 @@ Where the specification is silent, the tests pin down the following behavior:
     * The body must be a full object: mandatory attributes must be present. A body ``id`` differing from the URL
       yields ``400``.
     * A patched Submodel violating a metamodel constraint yields ``400`` and nothing is changed.
-    * ``?level=deep`` is accepted, ``?level=core`` yields ``400``.
+    * ``?level=deep`` is accepted, ``?level=core`` yields ``400``. On ``$metadata`` every ``?level`` yields ``400``.
     * ``?extent`` yields ``400`` with any value.
     * XML is not supported: an XML request body yields ``415 Unsupported Media Type``.
+
+The rules specific to ``$metadata`` and ``$value`` are listed on their test classes.
 """
 
 import json
@@ -550,4 +553,208 @@ class SubmodelPatchEndpointTest(SubmodelPatchTestBase):
         response = format_client.patch(f"{SUBMODEL_PATH}/$path", obj=patched)
 
         self.assert_error(response, 405)
+        self.assert_store_unchanged(self.create_submodel())
+
+
+@inject_format_clients
+class SubmodelMetadataPatchEndpointTest(SubmodelPatchTestBase):
+    """
+    Endpoint tests for ``PATCH /submodels/<id>/$metadata``.
+
+    The body is a ``SubmodelMetadata`` object: a Submodel without ``submodelElements``. Values remain unchanged
+    (specification: "values remain unchanged with content=metadata"). A body containing ``submodelElements`` yields
+    ``400``.
+    """
+
+    # ------------------------------------------------------------------ success
+
+    @with_json_client
+    def test_submodel_metadata_patch_success(self, format_client: FormatClient):
+        body = {
+            "modelType": "Submodel",
+            "id": SUBMODEL_ID,
+            "category": "PARAMETER",
+            "description": [{"language": "en", "text": "Patched"}],
+        }
+
+        response = format_client.patch(f"{SUBMODEL_PATH}/$metadata", data=json.dumps(body))
+
+        self.assert_204(response)
+        stored = self.stored_submodel()
+        self.assertEqual("PARAMETER", stored.category)
+        self.assertEqual(model.MultiLanguageTextType({"en": "Patched"}), stored.description)
+
+    @with_json_client
+    def test_submodel_metadata_patch_keeps_submodel_elements(self, format_client: FormatClient):
+        body = {"modelType": "Submodel", "id": SUBMODEL_ID, "category": "PARAMETER"}
+
+        response = format_client.patch(f"{SUBMODEL_PATH}/$metadata", data=json.dumps(body))
+
+        self.assert_204(response)
+        stored = self.stored_submodel()
+        self.assertEqual(4, len(stored.submodel_element))
+        self.assertEqual(20, element_of(stored, "Temperature", model.Property).value)
+        self.assertEqual(b"data", element_of(stored, "Blob", model.Blob).value)
+
+    @with_json_client
+    def test_submodel_metadata_patch_changes_only_present_attributes(self, format_client: FormatClient):
+        body = {"modelType": "Submodel", "id": SUBMODEL_ID, "category": "PARAMETER"}
+
+        response = format_client.patch(f"{SUBMODEL_PATH}/$metadata", data=json.dumps(body))
+
+        self.assert_204(response)
+        stored = self.stored_submodel()
+        self.assertEqual("PatchSubmodel", stored.id_short)
+        self.assertEqual(model.MultiLanguageTextType({"en": "Original"}), stored.description)
+        self.assertEqual(SEMANTIC_ID, stored.semantic_id)
+
+    # ------------------------------------------------------------------ null
+
+    @with_json_client
+    def test_submodel_metadata_patch_null_clears_optional_attributes(self, format_client: FormatClient):
+        body = {"modelType": "Submodel", "id": SUBMODEL_ID, "description": None, "semanticId": None}
+
+        response = format_client.patch(f"{SUBMODEL_PATH}/$metadata", data=json.dumps(body))
+
+        self.assert_204(response)
+        stored = self.stored_submodel()
+        self.assertIsNone(stored.description)
+        self.assertIsNone(stored.semantic_id)
+
+    @with_json_client
+    def test_submodel_metadata_patch_null_on_mandatory_attribute_returns_400(self, format_client: FormatClient):
+        body = {"modelType": "Submodel", "id": None, "category": "PARAMETER"}
+
+        response = format_client.patch(f"{SUBMODEL_PATH}/$metadata", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    # ------------------------------------------------------------------ attributes outside the Metadata format
+
+    @with_json_client
+    def test_submodel_metadata_patch_with_submodel_elements_returns_400(self, format_client: FormatClient):
+        body = {
+            "modelType": "Submodel",
+            "id": SUBMODEL_ID,
+            "category": "PARAMETER",
+            "submodelElements": [
+                {"modelType": "Property", "idShort": "Temperature", "valueType": "xs:int", "value": "25"},
+            ],
+        }
+
+        response = format_client.patch(f"{SUBMODEL_PATH}/$metadata", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_metadata_patch_with_empty_submodel_elements_returns_400(self, format_client: FormatClient):
+        body = {"modelType": "Submodel", "id": SUBMODEL_ID, "category": "PARAMETER", "submodelElements": []}
+
+        response = format_client.patch(f"{SUBMODEL_PATH}/$metadata", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    # ------------------------------------------------------------------ invalid bodies and URLs
+
+    @with_json_client
+    def test_submodel_metadata_patch_not_found(self, format_client: FormatClient):
+        body = {"modelType": "Submodel", "id": "https://example.org/unknown", "category": "PARAMETER"}
+
+        response = format_client.patch(f"{UNKNOWN_SUBMODEL_PATH}/$metadata", data=json.dumps(body))
+
+        self.assert_error(response, 404)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_metadata_patch_malformed_body_returns_400(self, format_client: FormatClient):
+        response = format_client.patch(f"{SUBMODEL_PATH}/$metadata", data="{not json")
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_xml_client
+    def test_submodel_metadata_patch_xml_body_returns_415(self, format_client: FormatClient):
+        patched = self.create_submodel()
+        patched.category = "PARAMETER"
+
+        response = format_client.patch(f"{SUBMODEL_PATH}/$metadata", obj=patched)
+
+        self.assert_error(response, 415)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_metadata_patch_id_mismatch_returns_400(self, format_client: FormatClient):
+        body = {"modelType": "Submodel", "id": "https://example.org/OtherSubmodel", "category": "PARAMETER"}
+
+        response = format_client.patch(f"{SUBMODEL_PATH}/$metadata", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_metadata_patch_missing_id_returns_400(self, format_client: FormatClient):
+        body = {"modelType": "Submodel", "category": "PARAMETER"}
+
+        response = format_client.patch(f"{SUBMODEL_PATH}/$metadata", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_metadata_patch_other_model_type_returns_400(self, format_client: FormatClient):
+        body = {"modelType": "Property", "idShort": "PatchSubmodel", "valueType": "xs:int"}
+
+        response = format_client.patch(f"{SUBMODEL_PATH}/$metadata", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_metadata_patch_invalid_id_short_returns_400(self, format_client: FormatClient):
+        body = {"modelType": "Submodel", "id": SUBMODEL_ID, "idShort": "1-invalid"}
+
+        response = format_client.patch(f"{SUBMODEL_PATH}/$metadata", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    # ------------------------------------------------------------------ query parameters
+
+    @with_json_client
+    def test_submodel_metadata_patch_level_deep_returns_400(self, format_client: FormatClient):
+        body = {"modelType": "Submodel", "id": SUBMODEL_ID, "category": "PARAMETER"}
+
+        response = format_client.patch(f"{SUBMODEL_PATH}/$metadata?level=deep", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_metadata_patch_level_core_returns_400(self, format_client: FormatClient):
+        body = {"modelType": "Submodel", "id": SUBMODEL_ID, "category": "PARAMETER"}
+
+        response = format_client.patch(f"{SUBMODEL_PATH}/$metadata?level=core", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_metadata_patch_extent_with_blob_value_returns_400(self, format_client: FormatClient):
+        body = {"modelType": "Submodel", "id": SUBMODEL_ID, "category": "PARAMETER"}
+
+        response = format_client.patch(f"{SUBMODEL_PATH}/$metadata?extent=WithBLOBValue", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_metadata_patch_extent_without_blob_value_returns_400(self, format_client: FormatClient):
+        body = {"modelType": "Submodel", "id": SUBMODEL_ID, "category": "PARAMETER"}
+
+        response = format_client.patch(f"{SUBMODEL_PATH}/$metadata?extent=WithoutBLOBValue", data=json.dumps(body))
+
+        self.assert_error(response, 400)
         self.assert_store_unchanged(self.create_submodel())
