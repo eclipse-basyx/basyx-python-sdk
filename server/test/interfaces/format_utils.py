@@ -35,7 +35,8 @@ class FormatClient(abc.ABC):
 
     def request(self, method: str, path: str, obj: Optional[object] = None, data: Any = None, **kwargs) -> TestResponse:
         """
-        Issue a request, setting the ``Accept`` header to the class' :attr:`content_type`.
+        Issue a request, setting the ``Accept`` header to the class' :attr:`content_type`. A body given as :param:`obj`
+        or as raw ``str``/``bytes`` :param:`data` is sent with the same ``Content-Type``.
 
         :param method: HTTP method to perform the request with
         :param path: path to perform the request to
@@ -51,6 +52,8 @@ class FormatClient(abc.ABC):
         if obj is not None:
             data = self.serialize(obj)
             kwargs["content_type"] = self.content_type
+        elif isinstance(data, (str, bytes)):
+            kwargs.setdefault("content_type", self.content_type)
 
         kwargs.update({"data": data, "headers": headers})
 
@@ -238,6 +241,11 @@ class AssertResponseMixin(unittest.TestCase):
 
     def assert_ok(self, response: TestResponse) -> None:
         self.assertEqual(200, response.status_code, msg=response.get_data(as_text=True))
+
+    def assert_204(self, response: TestResponse) -> None:
+        """Ensures a ``204 No Content`` response with an empty body."""
+        self.assertEqual(204, response.status_code, msg=response.get_data(as_text=True))
+        self.assertEqual(b"", response.data)
 
     def assert_error(self, response: TestResponse, status_code: int) -> None:
         self.assertEqual(status_code, response.status_code, msg=response.get_data(as_text=True))

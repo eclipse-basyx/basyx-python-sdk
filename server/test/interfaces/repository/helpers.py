@@ -5,12 +5,14 @@
 #
 # SPDX-License-Identifier: MIT
 
-from typing import Any, Callable, TypeVar
+import json
+from typing import Any, Callable, Iterable, TypeVar, Union
 from unittest import mock
 
 from app.interfaces import repository
 from basyx.aas import model
 from basyx.aas.adapter import aasx
+from basyx.aas.adapter.json import AASToJsonEncoder
 from basyx.aas.examples.data.example_aas_missing_attributes import (
     create_example_asset_administration_shell,
 )
@@ -20,6 +22,15 @@ from werkzeug.test import Client
 from ..format_utils import AssertResponseMixin, FormatClient
 
 T = TypeVar('T')
+R = TypeVar('R', bound=model.Referable)
+
+
+def element_of(namespace: model.UniqueIdShortNamespace, path: Union[str, Iterable[str]], type_: type[R]) -> R:
+    """Returns the element at the idShort ``path`` below ``namespace``, typed as ``type_``."""
+    element = namespace.get_referable(path)
+    assert isinstance(element, type_), f"{path} is a {type(element).__name__}, not a {type_.__name__}"
+    return element
+
 
 class RepositoryEndpointTestBase(AssertResponseMixin):
     object_store: model.SetIdentifiableStore[Identifiable]
@@ -39,6 +50,17 @@ class RepositoryEndpointTestBase(AssertResponseMixin):
     def setUp(self) -> None:
         self.object_store.clear()
         self.file_store.reset_mock()
+
+    def assert_store_unchanged(self, *expected: Identifiable) -> None:
+        """
+        Ensures the store holds exactly the ``expected`` objects with all their attributes. Objects are compared by
+        their JSON serialization, as the model classes don't implement value equality.
+        """
+        def as_json(objects: Iterable[Identifiable]) -> list:
+            ordered = sorted(objects, key=lambda obj: obj.id)
+            return [json.loads(json.dumps(obj, cls=AASToJsonEncoder)) for obj in ordered]
+
+        self.assertEqual(as_json(expected), as_json(self.object_store))
 
     def assert_extent_toggles_blob_value(
         self, format_client: FormatClient, path: str, locate_blob: Callable[[Any], Any],
