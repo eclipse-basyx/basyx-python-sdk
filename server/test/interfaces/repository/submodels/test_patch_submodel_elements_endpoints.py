@@ -666,11 +666,281 @@ class SubmodelElementMetadataPatchEndpointTest(SubmodelElementPatchTestBase):
         self.assert_error(response, 400)
         self.assert_store_unchanged(self.create_submodel())
 
-    @with_json_client
-    def test_submodel_element_metadata_patch_extent_without_blob_value_returns_400(self, format_client: FormatClient):
-        body = {"modelType": "Blob", "idShort": "Blob", "category": "PARAMETER"}
 
-        response = format_client.patch(f"{ELEMENTS_PATH}/Blob/$metadata?extent=WithoutBLOBValue", data=json.dumps(body))
+@inject_format_clients
+class SubmodelElementValuePatchEndpointTest(SubmodelElementPatchTestBase):
+    """
+    Endpoint tests for ``PATCH /submodels/<id>/submodel-elements/<idShortPath>/$value``.
+
+    The body is the ValueOnly serialization of the target element without its idShort: a bare JSON value for a
+    Property, an object for a collection, Range or Blob, an array for a list. It carries no type information, so the
+    server interprets it against the existing element. Capability, Operation and lists of them have no ValueOnly
+    representation and yield ``400``.
+    """
+
+    # ------------------------------------------------------------------ success
+
+    @with_json_client
+    def test_submodel_element_value_patch_success(self, format_client: FormatClient):
+        body = 25
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Temperature/$value", data=json.dumps(body))
+
+        self.assert_204(response)
+        temperature = element_of(self.stored_submodel(), "Temperature", model.Property)
+        self.assertEqual(25, temperature.value)
+        self.assertEqual(model.MultiLanguageTextType({"en": "Temperature"}), temperature.description)
+
+    @with_json_client
+    def test_submodel_element_value_patch_nested_property(self, format_client: FormatClient):
+        body = "patched"
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Collection.Nested/$value", data=json.dumps(body))
+
+        self.assert_204(response)
+        self.assertEqual("patched", element_of(self.stored_submodel(), ["Collection", "Nested"], model.Property).value)
+
+    @with_json_client
+    def test_submodel_element_value_patch_list_item(self, format_client: FormatClient):
+        body = 20
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/List%5B1%5D/$value", data=json.dumps(body))
+
+        self.assert_204(response)
+        stored_list = element_of(self.stored_submodel(), "List", model.SubmodelElementList)
+        self.assertEqual([1, 20], [item.value for item in stored_list.value])
+
+    @with_json_client
+    def test_submodel_element_value_patch_collection(self, format_client: FormatClient):
+        body = {"Nested": "patched"}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Collection/$value", data=json.dumps(body))
+
+        self.assert_204(response)
+        self.assertEqual("patched", element_of(self.stored_submodel(), ["Collection", "Nested"], model.Property).value)
+
+    @with_json_client
+    def test_submodel_element_value_patch_empty_collection_changes_nothing(self, format_client: FormatClient):
+        body: dict = {}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Collection/$value", data=json.dumps(body))
+
+        self.assert_204(response)
+        self.assertEqual("nested", element_of(self.stored_submodel(), ["Collection", "Nested"], model.Property).value)
+
+    @with_json_client
+    def test_submodel_element_value_patch_list_with_fewer_items_patches_by_index(self, format_client: FormatClient):
+        body = [10]
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/List/$value", data=json.dumps(body))
+
+        self.assert_204(response)
+        stored_list = element_of(self.stored_submodel(), "List", model.SubmodelElementList)
+        self.assertEqual([10, 2], [item.value for item in stored_list.value])
+
+    @with_json_client
+    def test_submodel_element_value_patch_empty_list_changes_nothing(self, format_client: FormatClient):
+        body: list = []
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/List/$value", data=json.dumps(body))
+
+        self.assert_204(response)
+        stored_list = element_of(self.stored_submodel(), "List", model.SubmodelElementList)
+        self.assertEqual([1, 2], [item.value for item in stored_list.value])
+
+    @with_json_client
+    def test_submodel_element_value_patch_blob(self, format_client: FormatClient):
+        body = {"contentType": "text/plain", "value": "bmV3"}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Blob/$value", data=json.dumps(body))
+
+        self.assert_204(response)
+        blob = element_of(self.stored_submodel(), "Blob", model.Blob)
+        self.assertEqual("text/plain", blob.content_type)
+        self.assertEqual(b"new", blob.value)
+
+    # ------------------------------------------------------------------ null
+
+    @with_json_client
+    def test_submodel_element_value_patch_null_clears_property_value(self, format_client: FormatClient):
+        response = format_client.patch(f"{ELEMENTS_PATH}/Temperature/$value", data="null")
+
+        self.assert_204(response)
+        self.assertIsNone(element_of(self.stored_submodel(), "Temperature", model.Property).value)
+
+    @with_json_client
+    def test_submodel_element_value_patch_null_collection_returns_400(self, format_client: FormatClient):
+        response = format_client.patch(f"{ELEMENTS_PATH}/Collection/$value", data="null")
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_value_patch_null_list_returns_400(self, format_client: FormatClient):
+        response = format_client.patch(f"{ELEMENTS_PATH}/List/$value", data="null")
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    # ------------------------------------------------------------------ keys and items that do not exist
+
+    @with_json_client
+    def test_submodel_element_value_patch_unknown_key_returns_400_without_changes(self, format_client: FormatClient):
+        body = {"Nested": "patched", "Unknown": "new"}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Collection/$value", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_value_patch_list_with_more_items_returns_400(self, format_client: FormatClient):
+        body = [10, 20, 30]
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/List/$value", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_value_patch_unknown_path_returns_404(self, format_client: FormatClient):
+        body = 25
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Unknown/$value", data=json.dumps(body))
+
+        self.assert_error(response, 404)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_value_patch_list_index_out_of_range_returns_404(self, format_client: FormatClient):
+        body = 3
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/List%5B2%5D/$value", data=json.dumps(body))
+
+        self.assert_error(response, 404)
+        self.assert_store_unchanged(self.create_submodel())
+
+    # ------------------------------------------------------------------ elements without a ValueOnly representation
+
+    @with_json_client
+    def test_submodel_element_value_patch_capability_returns_400(self, format_client: FormatClient):
+        body: dict = {}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Capability/$value", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_value_patch_operation_returns_400(self, format_client: FormatClient):
+        body: dict = {}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Operation/$value", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_value_patch_list_of_operations_returns_400(self, format_client: FormatClient):
+        body: list = [{}]
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/OperationList/$value", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    # ------------------------------------------------------------------ values not matching the existing element
+
+    @with_json_client
+    def test_submodel_element_value_patch_value_not_matching_value_type_returns_400(self, format_client: FormatClient):
+        body = "warm"
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Temperature/$value", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_value_patch_range_bound_not_matching_value_type_returns_400(
+        self, format_client: FormatClient
+    ):
+        body = {"min": "low", "max": 15}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Range/$value", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_value_patch_object_for_property_returns_400(self, format_client: FormatClient):
+        body = {"value": 25}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Temperature/$value", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_value_patch_scalar_for_collection_returns_400(self, format_client: FormatClient):
+        body = "nested"
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Collection/$value", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_value_patch_object_for_list_returns_400(self, format_client: FormatClient):
+        body = {"0": 10}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/List/$value", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    # ------------------------------------------------------------------ invalid bodies
+
+    @with_json_client
+    def test_submodel_element_value_patch_malformed_body_returns_400(self, format_client: FormatClient):
+        response = format_client.patch(f"{ELEMENTS_PATH}/Collection/$value", data="{not json")
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_xml_client
+    def test_submodel_element_value_patch_xml_body_returns_415(self, format_client: FormatClient):
+        patched = model.Property("Temperature", model.datatypes.Int, 25)
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Temperature/$value", obj=patched)
+
+        self.assert_error(response, 415)
+        self.assert_store_unchanged(self.create_submodel())
+
+    # ------------------------------------------------------------------ query parameters
+
+    @with_json_client
+    def test_submodel_element_value_patch_level_deep_accepted(self, format_client: FormatClient):
+        body = 25
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Temperature/$value?level=deep", data=json.dumps(body))
+
+        self.assert_204(response)
+        self.assertEqual(25, element_of(self.stored_submodel(), "Temperature", model.Property).value)
+
+    @with_json_client
+    def test_submodel_element_value_patch_level_core_returns_400(self, format_client: FormatClient):
+        body = 25
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Temperature/$value?level=core", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_value_patch_extent_with_blob_value_returns_400(self, format_client: FormatClient):
+        body = {"contentType": "application/octet-stream", "value": "bmV3"}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Blob/$value?extent=WithBLOBValue", data=json.dumps(body))
 
         self.assert_error(response, 400)
         self.assert_store_unchanged(self.create_submodel())
