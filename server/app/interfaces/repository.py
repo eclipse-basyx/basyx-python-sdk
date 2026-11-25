@@ -468,7 +468,7 @@ class WSGIApp(ObjectStoreWSGIApp):
                     raise BadRequest(f"Invalid assetId format: missing field {e}") from e
 
                 if name == "specificAssetId":
-                    decoded_specific_id = HTTPApiDecoder.json_list(value, model.SpecificAssetId, False, True)[0]
+                    decoded_specific_id = HTTPApiDecoder.json_list(value, model.SpecificAssetId, False)[0]
                     specific_asset_ids.append(decoded_specific_id)
                 elif name == "globalAssetId":
                     global_asset_ids.append(value)
