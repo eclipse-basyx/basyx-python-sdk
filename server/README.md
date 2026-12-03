@@ -37,7 +37,7 @@ $ docker build -t basyx-python-repository -f docker/repository/Dockerfile --buil
 Note that the image is built from the `server` directory. The local `sdk` directory is passed in as an additional build context named `sdk`.
 To include the package license, a second additional build context `license` passes in the repository root.
 
-Note that when cloning this repository on Windows, Git may convert the line separators to CRLF. This breaks [`entrypoint.sh`](docker/repository/entrypoint.sh) and [`stop-supervisor.sh`](docker/common/stop-supervisor.sh). Ensure both files use LF line separators (`\n`) before building. 
+Note that when cloning this repository on Windows, Git may convert the line separators to CRLF. This breaks [`entrypoint.sh`](docker/common/entrypoint.sh) and [`stop-supervisor.sh`](docker/common/stop-supervisor.sh). Ensure both files use LF line separators (`\n`) before building. 
 
 ## Running
 
