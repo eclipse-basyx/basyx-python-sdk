@@ -1,4 +1,4 @@
-name: pr
+name: CI
 
 on:
   push:
@@ -352,6 +352,11 @@ jobs:
 
     steps:
     - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 #v5.1.0
+      with:
+        # TODO(#592): revisit when the sdk<->server version pinning is fixed.
+        # Need tags so setuptools_scm builds the local sdk as >=1.0.0, else the loose
+        # `basyx-python-sdk>=1.0.0` pin lets pip replace it with the PyPI release.
+        fetch-depth: 0
     - name: Set up Python ${{ matrix.python-version }}
       uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v7
       with:
@@ -409,6 +414,26 @@ jobs:
       run: |
         python -m ruff check
 
+  server-compose-check:
+    # This job checks that all Docker compose files in the server's example configurations are valid
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./server/example_configurations
+    steps:
+    - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 #v5.1.0
+    - name: Validate compose files
+      run: |
+        mapfile -t files < <(find . -name 'compose*.yml' | sort)
+        if [[ ${#files[@]} -eq 0 ]]; then
+          echo "::error::No compose files found"
+          exit 1
+        fi
+        for file in "${files[@]}"; do
+          echo "Checking $file"
+          docker compose -f "$file" config --quiet
+        done
+
   server-docker:
     # This job tests for all three server profiles, if the docker image is built successfully, a container
     # can be started and the integration tests run successfully
@@ -420,6 +445,11 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 #v5.1.0
+        with:
+          # TODO(#592): revisit when the sdk<->server version pinning is fixed.
+          # Need tags so setuptools_scm builds the local sdk as >=1.0.0, else the loose
+          # `basyx-python-sdk>=1.0.0` pin lets pip replace it with the PyPI release.
+          fetch-depth: 0
 
       - uses: ./.github/actions/load-versions
 
@@ -454,7 +484,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install ../sdk
-          python -m pip install .
+          python -m pip install .[dev]
       - name: Run Docker integration tests
         # Each profile has its own test module
         working-directory: ./server

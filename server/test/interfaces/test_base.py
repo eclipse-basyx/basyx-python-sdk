@@ -12,6 +12,7 @@ import unittest
 from typing import Optional
 from unittest import mock
 
+from app.adapter import Content
 from app.interfaces import base
 from basyx.aas import model
 from basyx.aas.adapter._generic import XML_NS_MAP
@@ -246,6 +247,29 @@ class TestXmlResponse(unittest.TestCase):
 
         self.assertIsNone(parsed_body.get("cursor"))
 
+    def test_pagination_cursor_attribute(self) -> None:
+        cases = (
+            (None, None),
+            (base.PagingMetadata(cursor=None), None),
+            (base.PagingMetadata(cursor="asdf"), "asdf"),
+            (base.PagingMetadata(cursor="None"), "None"),
+        )
+        for response_type in (base.XmlResponse, base.XmlResponseAlt):
+            for objects in ([], [model.Submodel(id_="https://example.org/Example_Submodel")]):
+                for metadata, expected_cursor in cases:
+                    with self.subTest(
+                        response_type=response_type.__name__,
+                        objects=objects,
+                        expected_cursor=expected_cursor,
+                        metadata=metadata,
+                    ):
+                        response = response_type(obj=objects, paging_metadata=metadata)
+                        parsed_body = etree.fromstring(response.get_data())
+                        if expected_cursor is None:
+                            self.assertNotIn("cursor", parsed_body.attrib)
+                        else:
+                            self.assertEqual(expected_cursor, parsed_body.get("cursor"))
+
     def test_result(self):
         response = base.XmlResponse(
             base.Result(False, [base.Message("BAD_CODE", "test", base.MessageType.ERROR, datetime.datetime.now())])
@@ -265,3 +289,30 @@ class TestXmlResponse(unittest.TestCase):
         self.assertEqual("Error", messages[0].findtext("messageType"))
         isodatetime = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}$")
         self.assertIsNotNone(isodatetime.match(messages[0].findtext("timestamp") or ""))
+
+class TestJsonReferenceResponse(unittest.TestCase):
+
+    def test_paginated_list(self):
+        # Test that Reference Serialization and Result Serialization is combined correctly
+        response = base.JsonResponse(
+            [
+                model.Submodel(id_="https://example.org/Example_Submodel"),
+                model.Submodel(id_="https://example.org/Second_Submodel"),
+            ],
+            modifiers=base.Modifiers(Content.REFERENCE, True, False),
+            paging_metadata=base.PagingMetadata(cursor="asdf"),
+        )
+
+        self.assertEqual("application/json", response.content_type)
+        self.assertEqual(200, response.status_code)
+
+        parsed_body = json.loads(response.get_data(as_text=True))
+        if not isinstance(parsed_body, dict):
+            self.fail("Response is no JSON dict")
+        self.assertEqual({"paging_metadata", "result"}, parsed_body.keys())
+
+        result = parsed_body["result"]
+        self.assertIsInstance(result, list)
+        for ref in result:
+            self.assertEqual({"keys", "type"}, ref.keys())
+            self.assertGreater(len(ref["keys"]), 0)

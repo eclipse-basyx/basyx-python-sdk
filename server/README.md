@@ -37,7 +37,7 @@ $ docker build -t basyx-python-repository -f docker/repository/Dockerfile --buil
 Note that the image is built from the `server` directory. The local `sdk` directory is passed in as an additional build context named `sdk`.
 To include the package license, a second additional build context `license` passes in the repository root.
 
-Note that when cloning this repository on Windows, Git may convert the line separators to CRLF. This breaks [`entrypoint.sh`](docker/repository/entrypoint.sh) and [`stop-supervisor.sh`](docker/common/stop-supervisor.sh). Ensure both files use LF line separators (`\n`) before building. 
+Note that when cloning this repository on Windows, Git may convert the line separators to CRLF. This breaks [`entrypoint.sh`](docker/common/entrypoint.sh) and [`stop-supervisor.sh`](docker/common/stop-supervisor.sh). Ensure both files use LF line separators (`\n`) before building. 
 
 ## Running
 
@@ -81,9 +81,12 @@ This implies the following start-up behaviour:
 ## Building and Running the Image with Docker Compose
 
 Example configurations can be found in the `./example_configurations` directory.
+Each example has a `compose.yml` that pulls the pre-built images from DockerHub (`docker compose up`)
+and a `compose.dev.yml` that builds the images locally from source (`docker compose -f compose.dev.yml up`).
 
 Currently, we offer: 
 
+- [combined](example_configurations/combined/README.md): Repository, registry and discovery server together
 - [repository_standalone](example_configurations/repository_standalone/README.md): Standalone repository server
 - [registry_standalone](example_configurations/registry_standalone/README.md): Standalone registry server
 - [discovery_standalone](example_configurations/discovery_standalone/README.md): Standalone discovery server
@@ -115,20 +118,30 @@ The server can also be run directly on the host system without Docker, NGINX and
 
 The server can be accessed at http://localhost:8080/api/v3.1/ from your host system. 
 
+## Serialization Modifiers
+All serialization modifiers of the specification are implemented for the Submodel Repository routes (`$reference`
+also for the Asset Administration Shell Repository routes):
+
+- Content (`$metadata`, `$value`, `$reference`, `$path`)
+- Level (`?level=deep`, `?level=core`)
+- Extent (`?extent=WithBLOBValue`, `?extent=WithoutBLOBValue`)
+
+All combinations are supported with `Accept: application/json`. With `Accept: application/xml`, the server supports
+the Normal serialization with `?extent=WithBLOBValue` and `?level=deep` (the default), as well as `$reference`. All
+other combinations are rejected with `406 Not Acceptable`. Note that the specification only defines JSON for these
+routes, so XML support is an extension of this server.
+
 ## Currently Unimplemented
 Several features and routes are currently not supported:
 
 1. Correlation ID: Not implemented because it was deemed unnecessary for this server.
 
-2. Extent Parameter (`withBlobValue/withoutBlobValue`):
-   Not implemented due to the lack of support in JSON/XML serialization.
+2. Route `/shells/{aasIdentifier}/asset-information/thumbnail`: Not implemented because the specification lacks clarity.
 
-3. Route `/shells/{aasIdentifier}/asset-information/thumbnail`: Not implemented because the specification lacks clarity.
+3. PATCH Routes:
+   - All `PATCH` routes, including `/…/$metadata` and `/…/$value`, are currently not implemented.
 
-4. Value, Path, and PATCH Routes:
-   - All `/…/value$`, `/…/path$`, and `PATCH` routes are currently not implemented.
-
-5. Operation Invocation Routes: The following routes are not implemented because operation invocation
+4. Operation Invocation Routes: The following routes are not implemented because operation invocation
    is not yet supported by the `basyx-python-sdk`:
    - `POST /submodels/{submodelIdentifier}/submodel-elements/{idShortPath}/invoke`
    - `POST /submodels/{submodelIdentifier}/submodel-elements/{idShortPath}/invoke/$value`
