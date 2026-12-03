@@ -59,6 +59,36 @@ class JsonSerializationTest(unittest.TestCase):
         self.assertNotIn("enhanced", json.loads(json.dumps(test_object, cls=AASToJsonEncoder)))
         self.assertEqual({"enhanced": True}, json.loads(json.dumps(test_object, cls=EnhancedAASToJsonEncoder)))
 
+    def test_mappings_built_once_per_class(self) -> None:
+        calls = {"serializers": 0, "no_children": 0, "children_keys": 0}
+
+        class CountingAASToJsonEncoder(AASToJsonEncoder):
+            @classmethod
+            def _get_aas_class_serializers(cls):
+                calls["serializers"] += 1
+                return super()._get_aas_class_serializers()
+
+            @classmethod
+            def _get_aas_class_no_children_serializers(cls):
+                calls["no_children"] += 1
+                return super()._get_aas_class_no_children_serializers()
+
+            @classmethod
+            def _get_aas_class_children_keys(cls):
+                calls["children_keys"] += 1
+                return super()._get_aas_class_children_keys()
+
+        submodel = model.Submodel("https://example.org/Test_Submodel", submodel_element={
+            model.SubmodelElementCollection("collection", value={
+                model.SubmodelElementCollection("inner", value={
+                    model.Property("prop", model.datatypes.String),
+                }),
+            }),
+        })
+        for deep in (True, False, True, False):
+            json.dumps(submodel, cls=CountingAASToJsonEncoder, deep=deep)
+        self.assertEqual({"serializers": 1, "no_children": 1, "children_keys": 1}, calls)
+
     def test_random_object_serialization(self) -> None:
         aas_identifier = "AAS1"
         submodel_key = (model.Key(model.KeyTypes.SUBMODEL, "SM1"),)
