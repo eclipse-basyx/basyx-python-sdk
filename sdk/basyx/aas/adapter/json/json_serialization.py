@@ -39,6 +39,7 @@ from typing import (
     Optional,
     TextIO,
     Type,
+    TypeVar,
     get_args,
 )
 
@@ -47,6 +48,7 @@ from basyx.aas import model
 from .. import _generic, _ordering
 from .._generic import JSON_AAS_TOP_LEVEL_KEYS_TO_TYPES
 
+_M = TypeVar("_M")
 
 class AASToJsonEncoder(json.JSONEncoder):
     """
@@ -165,17 +167,30 @@ class AASToJsonEncoder(json.JSONEncoder):
         :return: The serialized object
         """
         if not self.deep:
-            no_children_mapping = self._get_aas_class_no_children_serializers()
-            for typ in no_children_mapping:
+            for typ, mapping_method in self._cached_mapping(self._get_aas_class_no_children_serializers).items():
                 if isinstance(obj, typ):
-                    no_children_mapping_method = no_children_mapping[typ]
-                    return no_children_mapping_method(obj)
-        mapping = self._get_aas_class_serializers()
-        for typ in mapping:
+                    return mapping_method(obj)
+        for typ, mapping_method in self._cached_mapping(self._get_aas_class_serializers).items():
             if isinstance(obj, typ):
-                mapping_method = mapping[typ]
                 return mapping_method(obj)
         return super().default(obj)
+
+    @classmethod
+    def _cached_mapping(cls, get_mapping: Callable[[], _M]) -> _M:
+        """
+        Returns the result of ``get_mapping``, one of the ``_get_aas_class_*()`` methods. It is computed only once per
+        encoder class, since it is needed for every single serialized object.
+
+        :param get_mapping: The bound ``_get_aas_class_*()`` method building the mapping
+        :return: The mapping
+        """
+        # Look up in cls.__dict__ (not via getattr), so subclasses don't reuse the mappings of their base class
+        key = "_cache" + get_mapping.__name__
+        mapping = cls.__dict__.get(key)
+        if mapping is None:
+            mapping = get_mapping()
+            setattr(cls, key, mapping)
+        return mapping
 
     @classmethod
     def _abstract_classes_to_json(cls, obj: object) -> Dict[str, object]:
@@ -847,8 +862,8 @@ class AASToJsonEncoder(json.JSONEncoder):
         :return: dict with the serialized attributes of the child element without its children or the child element
                  itself, if it cannot contain children
         """
-        mapping = cls._get_aas_class_serializers()
-        children_keys = cls._get_aas_class_children_keys()
+        mapping = cls._cached_mapping(cls._get_aas_class_serializers)
+        children_keys = cls._cached_mapping(cls._get_aas_class_children_keys)
         for typ in children_keys:
             if isinstance(obj, typ):
                 data = mapping[typ](obj)
@@ -864,7 +879,7 @@ class AASToJsonEncoder(json.JSONEncoder):
         :param obj: object of class Submodel
         :return: dict with the serialized attributes of this object
         """
-        data = cls._get_aas_class_serializers()[model.Submodel](obj)
+        data = cls._cached_mapping(cls._get_aas_class_serializers)[model.Submodel](obj)
         children = data.get("submodelElements")
         if isinstance(children, list):
             data["submodelElements"] = [cls._remove_children(child) for child in children]
@@ -880,7 +895,7 @@ class AASToJsonEncoder(json.JSONEncoder):
         :param obj: object of class SubmodelElementCollection
         :return: dict with the serialized attributes of this object
         """
-        data = cls._get_aas_class_serializers()[model.SubmodelElementCollection](obj)
+        data = cls._cached_mapping(cls._get_aas_class_serializers)[model.SubmodelElementCollection](obj)
         children = data.get("value")
         if isinstance(children, list):
             data["value"] = [cls._remove_children(child) for child in children]
@@ -896,7 +911,7 @@ class AASToJsonEncoder(json.JSONEncoder):
         :param obj: object of class SubmodelElementList
         :return: dict with the serialized attributes of this object
         """
-        data = cls._get_aas_class_serializers()[model.SubmodelElementList](obj)
+        data = cls._cached_mapping(cls._get_aas_class_serializers)[model.SubmodelElementList](obj)
         children = data.get("value")
         if isinstance(children, list):
             data["value"] = [cls._remove_children(child) for child in children]
@@ -913,7 +928,7 @@ class AASToJsonEncoder(json.JSONEncoder):
         :param obj: object of class AnnotatedRelationshipElement
         :return: dict with the serialized attributes of this object
         """
-        data = cls._get_aas_class_serializers()[model.AnnotatedRelationshipElement](obj)
+        data = cls._cached_mapping(cls._get_aas_class_serializers)[model.AnnotatedRelationshipElement](obj)
         children = data.get("annotations")
         if isinstance(children, list):
             data["annotations"] = [cls._remove_children(child) for child in children]
@@ -927,7 +942,7 @@ class AASToJsonEncoder(json.JSONEncoder):
         :param obj: object of class Entity
         :return: dict with the serialized attributes of this object
         """
-        data = cls._get_aas_class_serializers()[model.Entity](obj)
+        data = cls._cached_mapping(cls._get_aas_class_serializers)[model.Entity](obj)
         children = data.get("statements")
         if isinstance(children, list):
             data["statements"] = [cls._remove_children(child) for child in children]
@@ -1028,6 +1043,9 @@ def write_aas_json_file(
     Write a set of AAS objects to an Asset Administration Shell JSON file according to 'Details of the Asset
     Administration Shell', chapter 5.5
 
+    The whole JSON string is built in memory before it is written, so writing a very large file needs about as much
+    additional memory as the file size.
+
     :param file: A filename or file-like object to write the JSON-serialized data to
     :param data: :class:`ObjectStore <basyx.aas.model.provider.AbstractObjectStore>` which contains different objects of
                  the AAS metamodel which should be serialized to a JSON file
@@ -1035,11 +1053,11 @@ def write_aas_json_file(
                      See https://git.rwth-aachen.de/acplt/pyi40aas/-/issues/91
                      This parameter is ignored if an encoder class is specified.
     :param encoder: The encoder class used to encode the JSON objects
-    :param kwargs: Additional keyword arguments to be passed to `json.dump()`
+    :param kwargs: Additional keyword arguments to be passed to `json.dumps()`
     """
     encoder_ = _select_encoder(stripped, encoder)
 
-    # json.dump() only accepts TextIO
+    # we write str, so we need TextIO
     cm: ContextManager[TextIO]
     if isinstance(file, get_args(_generic.Path)):
         # 'file' is a path, needs to be opened first
@@ -1054,5 +1072,7 @@ def write_aas_json_file(
         cm = contextlib.nullcontext(file)  # type: ignore[arg-type]
 
     # serialize object to json
+    # We use json.dumps() instead of json.dump(), since the latter always uses the (much slower) pure-Python encoder,
+    #   while json.dumps() uses the C-accelerated one. The downside is that the whole JSON string is held in memory.
     with cm as fp:
-        json.dump(_create_dict(data), fp, cls=encoder_, **kwargs)
+        fp.write(json.dumps(_create_dict(data), cls=encoder_, **kwargs))

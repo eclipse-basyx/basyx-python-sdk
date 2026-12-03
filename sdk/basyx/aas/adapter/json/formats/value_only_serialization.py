@@ -271,7 +271,7 @@ class ValueOnlyJsonEncoder(AASToJsonEncoder):
 
     @classmethod
     def _submodel_to_value_only_no_children(cls, obj: model.Submodel) -> dict[str, object]:
-        data = cls._get_aas_class_serializers()[model.Submodel](obj)
+        data = cls._cached_mapping(cls._get_aas_class_serializers)[model.Submodel](obj)
         # Direct child SubmodelElementCollections and SubmodelElementLists are always serialized with an empty value,
         # even if they contain no elements with a value
         for element in obj.submodel_element:
@@ -281,14 +281,14 @@ class ValueOnlyJsonEncoder(AASToJsonEncoder):
 
     @classmethod
     def _submodel_element_list_to_value_only_no_children(cls, obj: model.SubmodelElementList) -> list[object]:
-        data = cls._get_aas_class_serializers()[model.SubmodelElementList](obj)
+        data = cls._cached_mapping(cls._get_aas_class_serializers)[model.SubmodelElementList](obj)
         return [cls._remove_children(element) for element in data]
 
     @classmethod
     def _submodel_element_collection_to_value_only_no_children(
             cls, obj: model.SubmodelElementCollection
     ) -> dict[str, object]:
-        data = cls._get_aas_class_serializers()[model.SubmodelElementCollection](obj)
+        data = cls._cached_mapping(cls._get_aas_class_serializers)[model.SubmodelElementCollection](obj)
         # Direct child SubmodelElementCollections and SubmodelElementLists are always serialized with an empty value,
         # even if they contain no elements with a value
         for element in obj.value:
@@ -300,7 +300,7 @@ class ValueOnlyJsonEncoder(AASToJsonEncoder):
     def _annotated_relationship_element_to_value_only_no_children(
             cls, obj: model.AnnotatedRelationshipElement
     ) -> dict[str, object]:
-        data = cls._get_aas_class_serializers()[model.AnnotatedRelationshipElement](obj)
+        data = cls._cached_mapping(cls._get_aas_class_serializers)[model.AnnotatedRelationshipElement](obj)
         annotations = data.get("annotations")
         if isinstance(annotations, dict):
             # No checking for child SubmodelElementCollections and SubmodelElementLists necessary
@@ -309,7 +309,7 @@ class ValueOnlyJsonEncoder(AASToJsonEncoder):
 
     @classmethod
     def _entity_to_value_only_no_children(cls, obj: model.Entity) -> dict[str, object]:
-        data = cls._get_aas_class_serializers()[model.Entity](obj)
+        data = cls._cached_mapping(cls._get_aas_class_serializers)[model.Entity](obj)
         statements = data.get("statements")
         if isinstance(statements, dict):
             # Direct child SubmodelElementCollections and SubmodelElementLists are always serialized with an empty
