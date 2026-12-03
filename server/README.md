@@ -138,15 +138,10 @@ Several features and routes are currently not supported:
 
 2. Route `/shells/{aasIdentifier}/asset-information/thumbnail`: Not implemented because the specification lacks clarity.
 
-3. Serialization and Description Routes:
-   - `/serialization`
-   - `/description`
-   These routes are not implemented at this time.
-
-4. PATCH Routes:
+3. PATCH Routes:
    - All `PATCH` routes, including `/…/$metadata` and `/…/$value`, are currently not implemented.
 
-5. Operation Invocation Routes: The following routes are not implemented because operation invocation
+4. Operation Invocation Routes: The following routes are not implemented because operation invocation
    is not yet supported by the `basyx-python-sdk`:
    - `POST /submodels/{submodelIdentifier}/submodel-elements/{idShortPath}/invoke`
    - `POST /submodels/{submodelIdentifier}/submodel-elements/{idShortPath}/invoke/$value`

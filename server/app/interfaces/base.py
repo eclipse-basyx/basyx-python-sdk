@@ -10,7 +10,22 @@ import enum
 import io
 import itertools
 import json
-from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Tuple, Type, TypeVar, Union
+from typing import (
+    Any,
+    Callable,
+    ClassVar,
+    Dict,
+    Final,
+    Iterable,
+    Iterator,
+    List,
+    Mapping,
+    Optional,
+    Tuple,
+    Type,
+    TypeVar,
+    Union,
+)
 
 import werkzeug.exceptions
 import werkzeug.routing
@@ -49,6 +64,9 @@ TextType = str
 SchemeType = str
 
 T = TypeVar("T")
+
+JSON_CONTENT_TYPE: Final[str] = "application/json"
+AASX_CONTENT_TYPE: Final[str] = "application/asset-administration-shell-package+xml"
 
 
 @enum.unique
@@ -253,6 +271,16 @@ class XmlResponseAlt(XmlResponse):
         super().__init__(*args, **kwargs, content_type=content_type)
 
 
+RESPONSE_TYPES: Final[Mapping[str, Type[APIResponse]]] = {
+    JSON_CONTENT_TYPE: JsonResponse,
+    "application/xml": XmlResponse,
+    "text/xml": XmlResponseAlt,
+}
+
+# content type served if the client states no preference
+DEFAULT_CONTENT_TYPE: Final[str] = JSON_CONTENT_TYPE
+
+
 class SubmodelElementsWrapper(Iterable[model.SubmodelElement]):
     """
     Marks an iterable of ``SubmodelElement``s as the result of a ``.../submodel-elements`` route, so that each result
@@ -377,6 +405,8 @@ def pick_encoder(mods: Modifiers) -> Tuple[Type[ResultJsonMixin], Dict[str, Any]
 
 class BaseWSGIApp:
     url_map: werkzeug.routing.Map
+    # content types an endpoint serves in addition to the RESPONSE_TYPES, by the name of the endpoint
+    ENDPOINT_CONTENT_TYPES: ClassVar[Mapping[str, Tuple[str, ...]]] = {}
 
     # TODO: the parameters can be typed via builtin wsgiref with Python 3.11+
     def __call__(self, environ, start_response) -> Iterable[bytes]:
@@ -408,13 +438,15 @@ class BaseWSGIApp:
 
     def handle_request(self, request: Request):
         map_adapter: MapAdapter = self.url_map.bind_to_environ(request.environ)
+        # the content types an endpoint accepts are only known once the route is matched
+        response_t: Type[APIResponse] = JsonResponse
         try:
-            response_t = self.get_response_type(request)
-        except werkzeug.exceptions.NotAcceptable as e:
-            return e
-
-        try:
-            endpoint, values = map_adapter.match()
+            try:
+                endpoint, values = map_adapter.match()
+            except werkzeug.exceptions.HTTPException:
+                response_t = self.get_response_type(request)
+                raise
+            response_t = self.get_response_type(request, self.ENDPOINT_CONTENT_TYPES.get(endpoint.__name__, ()))
             return endpoint(request, values, response_t=response_t, map_adapter=map_adapter)
 
         # any raised error that leaves this function will cause a 500 internal server error
@@ -423,20 +455,9 @@ class BaseWSGIApp:
             return self.http_exception_to_response(e, response_t)
 
     @staticmethod
-    def get_response_type(request: Request) -> Type[APIResponse]:
-        response_types: Dict[str, Type[APIResponse]] = {
-            "application/json": JsonResponse,
-            "application/xml": XmlResponse,
-            "text/xml": XmlResponseAlt,
-        }
-        if len(request.accept_mimetypes) == 0 or request.accept_mimetypes.best in (None, "*/*"):
-            return JsonResponse
-        mime_type = request.accept_mimetypes.best_match(response_types)
-        if mime_type is None:
-            raise werkzeug.exceptions.NotAcceptable(
-                "This server supports the following content types: " + ", ".join(response_types.keys())
-            )
-        return response_types[mime_type]
+    def get_response_type(request: Request, own_content_types: Tuple[str, ...] = ()) -> Type[APIResponse]:
+        # endpoints build the responses of their own content types themselves, thus their errors are returned as JSON
+        return RESPONSE_TYPES.get(get_content_type(request, own_content_types), JsonResponse)
 
     @staticmethod
     def http_exception_to_response(
@@ -636,6 +657,24 @@ class HTTPApiDecoder:
         """
         json_bytes = json.dumps(data).encode("utf-8")
         return cls.json(json_bytes, expect_type, stripped)
+
+
+def get_content_type(request: Request, own_content_types: Tuple[str, ...] = ()) -> str:
+    """
+    Determine the content type to serve, based on the Accept header of the request.
+
+    :param own_content_types: Content types the endpoint serves in addition to the :data:`RESPONSE_TYPES`
+    :raises NotAcceptable: If the client accepts none of the content types
+    """
+    if len(request.accept_mimetypes) == 0 or request.accept_mimetypes.best in (None, "*/*"):
+        return DEFAULT_CONTENT_TYPE
+    content_types = (*RESPONSE_TYPES, *own_content_types)
+    content_type = request.accept_mimetypes.best_match(content_types)
+    if content_type is None:
+        raise werkzeug.exceptions.NotAcceptable(
+            "This server supports the following content types: " + ", ".join(content_types)
+        )
+    return content_type
 
 
 def is_stripped_request(request: Request) -> bool:

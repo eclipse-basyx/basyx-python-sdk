@@ -19,8 +19,11 @@ import werkzeug.utils
 from basyx.aas import model
 from basyx.aas.adapter import aasx
 from basyx.aas.adapter._generic import serializable_id_short
+from basyx.aas.adapter.json import object_store_to_json
 from basyx.aas.adapter.json.formats.path_serialization import _PATH_SUPPORTED_TYPES
 from basyx.aas.adapter.json.formats.value_only_serialization import TYPES_WITHOUT_VALUE_ONLY
+from basyx.aas.adapter.xml import write_aas_xml_file
+from basyx.aas.util import traversal
 from werkzeug import Request, Response
 from werkzeug.datastructures import FileStorage
 from werkzeug.exceptions import BadRequest, Conflict, NotFound
@@ -41,7 +44,17 @@ from app.util.converters import (
     base64url_decode,
 )
 
-from .base import APIResponse, HTTPApiDecoder, ObjectStoreWSGIApp, ResultPathJsonEncoder, T, is_stripped_request
+from .base import (
+    AASX_CONTENT_TYPE,
+    JSON_CONTENT_TYPE,
+    APIResponse,
+    HTTPApiDecoder,
+    ObjectStoreWSGIApp,
+    ResultPathJsonEncoder,
+    T,
+    get_content_type,
+    is_stripped_request,
+)
 
 SUPPORTED_PROFILES: ServiceDescription = ServiceDescription(
     [
@@ -77,6 +90,8 @@ def _has_value_only_representation(element: model.SubmodelElement) -> bool:
 
 
 class WSGIApp(ObjectStoreWSGIApp):
+    ENDPOINT_CONTENT_TYPES = {"get_serialization": (AASX_CONTENT_TYPE,)}
+
     def __init__(
         self,
         object_store: model.AbstractObjectStore,
@@ -90,7 +105,7 @@ class WSGIApp(ObjectStoreWSGIApp):
                 Submount(
                     base_path,
                     [
-                        Rule("/serialization", methods=["GET"], endpoint=self.not_implemented),
+                        Rule("/serialization", methods=["GET"], endpoint=self.get_serialization),
                         Rule("/description", methods=["GET"], endpoint=self.get_description),
                         Rule("/shells", methods=["GET"], endpoint=self.get_aas_all),
                         Rule("/shells", methods=["POST"], endpoint=self.post_aas),
@@ -565,6 +580,66 @@ class WSGIApp(ObjectStoreWSGIApp):
 
     def get_description(self, request: Request, url_args: Dict, response_t: Type[APIResponse], **_kwargs) -> Response:
         return response_t(SUPPORTED_PROFILES.to_dict())
+
+    def get_serialization(self, request: Request, url_args: Dict, **_kwargs) -> Response:
+        """
+        The serialized Environment is returned as-is, i.e. it is not wrapped by any of the
+        :class:`APIResponses <app.interfaces.base.APIResponse>`, which is why the response is built here. For the same
+        reason the adapters of the SDK are used unaltered: an Environment must conform to the metamodel schema, thus
+        it must not contain anything the ``ServerAASToJsonEncoder`` of the other routes adds.
+        """
+        include_concept_descriptions = request.args.get("includeConceptDescriptions", "true")
+        if include_concept_descriptions not in ("true", "false"):
+            raise BadRequest(
+                f"includeConceptDescriptions must be either 'true' or 'false', got {include_concept_descriptions!r}!"
+            )
+        aas_ids: List[str] = request.args.getlist("aasIds")
+        submodel_ids: List[str] = request.args.getlist("submodelIds")
+        objects: model.AbstractObjectStore[model.Identifier, model.Identifiable]
+        if not aas_ids and not submodel_ids:
+            # both id lists are optional filters, thus the whole repository is serialized if neither is given
+            objects = (
+                self.object_store
+                if include_concept_descriptions == "true"
+                else model.DictIdentifiableStore(
+                    obj for obj in self.object_store if not isinstance(obj, model.ConceptDescription)
+                )
+            )
+        else:
+            objects = model.DictIdentifiableStore(
+                itertools.chain(
+                    (self._get_obj_ts(base64url_decode(i), model.AssetAdministrationShell) for i in aas_ids),
+                    (self._get_obj_ts(base64url_decode(i), model.Submodel) for i in submodel_ids),
+                )
+            )
+            if include_concept_descriptions == "true":
+                # only the ConceptDescriptions referenced by the requested objects are added, as unrelated ones would
+                # bloat a filtered Environment. They are matched by id, as they are commonly referenced by a
+                # GlobalReference instead of a ModelReference. semanticIds matching no ConceptDescription are skipped.
+                concept_descriptions: Dict[model.Identifier, model.ConceptDescription] = {}
+                for identifiable in objects:
+                    for semantic_id in traversal.walk_semantic_ids_recursive(identifiable):
+                        key = semantic_id.key[0]
+                        if (
+                            key.type in (model.KeyTypes.CONCEPT_DESCRIPTION, model.KeyTypes.GLOBAL_REFERENCE)
+                            and key.value not in concept_descriptions
+                        ):
+                            concept_description = self.object_store.get(key.value)
+                            if isinstance(concept_description, model.ConceptDescription):
+                                concept_descriptions[key.value] = concept_description
+                objects.update(concept_descriptions.values())
+        content_type = get_content_type(request, (AASX_CONTENT_TYPE,))
+        if content_type == AASX_CONTENT_TYPE:
+            aasx_data = io.BytesIO()
+            with aasx.AASXWriter(aasx_data) as writer:
+                writer.write_all_aas_objects("/aasx/data.xml", objects, self.file_store)
+            return Response(aasx_data.getvalue(), content_type=content_type)
+        elif content_type == JSON_CONTENT_TYPE:
+            return Response(object_store_to_json(objects), content_type=content_type)
+        else:
+            environment = io.BytesIO()
+            write_aas_xml_file(environment, objects)
+            return Response(environment.getvalue(), content_type=content_type)
 
     # ------ AAS REPO ROUTES -------
     def get_aas_all(self, request: Request, url_args: Dict, response_t: Type[APIResponse], **_kwargs) -> Response:
