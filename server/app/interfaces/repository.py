@@ -52,7 +52,6 @@ from .base import (
     ObjectStoreWSGIApp,
     ResultPathJsonEncoder,
     T,
-    get_bool_arg,
     get_content_type,
     is_stripped_request,
 )
@@ -91,6 +90,8 @@ def _has_value_only_representation(element: model.SubmodelElement) -> bool:
 
 
 class WSGIApp(ObjectStoreWSGIApp):
+    ENDPOINT_CONTENT_TYPES = {"get_serialization": (AASX_CONTENT_TYPE,)}
+
     def __init__(
         self,
         object_store: model.AbstractObjectStore,
@@ -573,54 +574,6 @@ class WSGIApp(ObjectStoreWSGIApp):
     def _get_concept_description(self, url_args):
         return self._get_obj_ts(url_args["concept_id"], model.ConceptDescription)
 
-    def _get_referenced_concept_descriptions(
-        self, objects: Iterable[model.Identifiable]
-    ) -> model.DictIdentifiableStore[model.ConceptDescription]:
-        """
-        Resolve the :class:`ConceptDescriptions <basyx.aas.model.concept.ConceptDescription>` referenced by the
-        semanticIds of the given objects. semanticIds that cannot be resolved are skipped, just as
-        :meth:`basyx.aas.adapter.aasx.AASXWriter.write_aas` does, since a single defect reference must not render the
-        whole repository unserializable.
-        """
-        concept_descriptions: model.DictIdentifiableStore[model.ConceptDescription] = model.DictIdentifiableStore()
-        for identifiable in objects:
-            for semantic_id in traversal.walk_semantic_ids_recursive(identifiable):
-                if (
-                    not isinstance(semantic_id, model.ModelReference)
-                    or semantic_id.type is not model.ConceptDescription
-                    or semantic_id.get_identifier() in concept_descriptions
-                ):
-                    continue
-                try:
-                    concept_descriptions.add(semantic_id.resolve(self.object_store))
-                except (IndexError, KeyError, TypeError, ValueError, model.UnexpectedTypeError):
-                    continue
-        return concept_descriptions
-
-    def _get_serialization_objects(self, request: Request) -> model.DictIdentifiableStore[model.Identifiable]:
-        aas_ids: List[str] = request.args.getlist("aasIds")
-        submodel_ids: List[str] = request.args.getlist("submodelIds")
-        include_concept_descriptions: bool = get_bool_arg(request, "includeConceptDescriptions", True)
-        objects: model.DictIdentifiableStore[model.Identifiable] = model.DictIdentifiableStore()
-        if not aas_ids and not submodel_ids:
-            # both id lists are optional filters, thus the whole repository is serialized if neither is given
-            types: Tuple[Type[model.Identifiable], ...] = (model.AssetAdministrationShell, model.Submodel)
-            if include_concept_descriptions:
-                types += (model.ConceptDescription,)
-            for obj in self.object_store:
-                if isinstance(obj, types):
-                    objects.add(obj)
-            return objects
-        for aas_id in aas_ids:
-            objects.add(self._get_obj_ts(base64url_decode(aas_id), model.AssetAdministrationShell))
-        for submodel_id in submodel_ids:
-            objects.add(self._get_obj_ts(base64url_decode(submodel_id), model.Submodel))
-        if include_concept_descriptions:
-            # only the ConceptDescriptions belonging to the requested objects are added, as unrelated ones would
-            # bloat a filtered Environment
-            objects.update(self._get_referenced_concept_descriptions(list(objects)))
-        return objects
-
     # ------ all not implemented ROUTES -------
     def not_implemented(self, request: Request, url_args: Dict, **_kwargs) -> Response:
         raise werkzeug.exceptions.NotImplemented("This route is not implemented!")
@@ -635,8 +588,47 @@ class WSGIApp(ObjectStoreWSGIApp):
         reason the adapters of the SDK are used unaltered: an Environment must conform to the metamodel schema, thus
         it must not contain anything the ``ServerAASToJsonEncoder`` of the other routes adds.
         """
-        objects = self._get_serialization_objects(request)
-        content_type = get_content_type(request)
+        include_concept_descriptions = request.args.get("includeConceptDescriptions", "true")
+        if include_concept_descriptions not in ("true", "false"):
+            raise BadRequest(
+                f"includeConceptDescriptions must be either 'true' or 'false', got {include_concept_descriptions!r}!"
+            )
+        aas_ids: List[str] = request.args.getlist("aasIds")
+        submodel_ids: List[str] = request.args.getlist("submodelIds")
+        objects: model.AbstractObjectStore[model.Identifier, model.Identifiable]
+        if not aas_ids and not submodel_ids:
+            # both id lists are optional filters, thus the whole repository is serialized if neither is given
+            objects = (
+                self.object_store
+                if include_concept_descriptions == "true"
+                else model.DictIdentifiableStore(
+                    obj for obj in self.object_store if not isinstance(obj, model.ConceptDescription)
+                )
+            )
+        else:
+            objects = model.DictIdentifiableStore(
+                itertools.chain(
+                    (self._get_obj_ts(base64url_decode(i), model.AssetAdministrationShell) for i in aas_ids),
+                    (self._get_obj_ts(base64url_decode(i), model.Submodel) for i in submodel_ids),
+                )
+            )
+            if include_concept_descriptions == "true":
+                # only the ConceptDescriptions referenced by the requested objects are added, as unrelated ones would
+                # bloat a filtered Environment. They are matched by id, as they are commonly referenced by a
+                # GlobalReference instead of a ModelReference. semanticIds matching no ConceptDescription are skipped.
+                concept_descriptions: Dict[model.Identifier, model.ConceptDescription] = {}
+                for identifiable in objects:
+                    for semantic_id in traversal.walk_semantic_ids_recursive(identifiable):
+                        key = semantic_id.key[0]
+                        if (
+                            key.type in (model.KeyTypes.CONCEPT_DESCRIPTION, model.KeyTypes.GLOBAL_REFERENCE)
+                            and key.value not in concept_descriptions
+                        ):
+                            concept_description = self.object_store.get(key.value)
+                            if isinstance(concept_description, model.ConceptDescription):
+                                concept_descriptions[key.value] = concept_description
+                objects.update(concept_descriptions.values())
+        content_type = get_content_type(request, (AASX_CONTENT_TYPE,))
         if content_type == AASX_CONTENT_TYPE:
             aasx_data = io.BytesIO()
             with aasx.AASXWriter(aasx_data) as writer:

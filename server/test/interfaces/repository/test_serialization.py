@@ -184,12 +184,31 @@ class SerializationTest(unittest.TestCase):
         self.assertEqual("application/json", response.content_type)
         self.assertFalse(json.loads(response.data)["success"])
 
-    def test_aasx_is_accepted_on_other_routes(self) -> None:
-        # content negotiation happens before the route is matched, thus the AASX content type is accepted everywhere
-        # and other routes respond with JSON instead of 406
-        response = self.client.get("/shells", headers={"Accept": AASX_CONTENT_TYPE})
-        self.assertEqual(200, response.status_code)
+    def test_concept_descriptions_referenced_by_global_reference_are_included(self) -> None:
+        concept_description = model.ConceptDescription(id_="https://example.org/Global_ConceptDescription")
+        self.example_data.add(concept_description)
+        submodel_element = next(iter(self.submodel.submodel_element))
+        submodel_element.semantic_id = model.ExternalReference(
+            (model.Key(model.KeyTypes.GLOBAL_REFERENCE, concept_description.id),)
+        )
+        environment = self._get_json_environment("?submodelIds=" + _encode_id(self.submodel.id))
+        self.assertIn(
+            concept_description.id,
+            [concept_description["id"] for concept_description in environment["conceptDescriptions"]],
+        )
+
+    def _assert_not_acceptable(self, path: str, accept: str) -> None:
+        response = self.client.get(path, headers={"Accept": accept})
+        self.assertEqual(406, response.status_code)
         self.assertEqual("application/json", response.content_type)
+        self.assertFalse(json.loads(response.data)["success"])
+
+    def test_aasx_is_not_acceptable_on_other_routes(self) -> None:
+        self._assert_not_acceptable("/shells", AASX_CONTENT_TYPE)
+
+    def test_unsupported_content_type_is_not_acceptable(self) -> None:
+        self._assert_not_acceptable(SERIALIZATION_PATH, "text/html")
+        self._assert_not_acceptable("/nonexistent", "text/html")
 
 
 if __name__ == "__main__":
