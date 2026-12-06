@@ -22,8 +22,8 @@ Where the specification is silent, the tests pin down the following behavior:
       body yields ``400``.
     * Only attributes present in the body are changed. Absent attributes and absent children stay unchanged.
     * ``null`` clears an optional attribute. ``null`` on a mandatory attribute or on a container yields ``400``.
-    * The body must be a full object: mandatory attributes must be present. A body ``idShort`` differing from the
-      last segment of the idShortPath yields ``400``.
+    * The body may be partial: an absent attribute keeps its value, mandatory or not. Unknown keys are ignored. A
+      body ``idShort`` differing from the last segment of the idShortPath yields ``400``.
     * A patched element violating a metamodel constraint yields ``400`` and nothing is changed.
     * ``?level=deep`` is accepted, ``?level=core`` yields ``400``. On ``$metadata`` every ``?level`` yields ``400``.
     * ``?extent`` yields ``400`` with any value.
@@ -62,7 +62,11 @@ class SubmodelElementPatchTestBase(RepositoryEndpointTestBase):
         ├── Blob           Blob application/octet-stream = b"data"
         ├── Capability     Capability
         ├── Operation      Operation
-        └── OperationList  SubmodelElementList of Operation = [Operation]
+        ├── OperationList  SubmodelElementList of Operation = [Operation]
+        ├── Entity         Entity CoManagedEntity
+        │   └── Statement  Property xs:string = "statement"
+        └── Relationship   AnnotatedRelationshipElement Temperature -> Range
+            └── Annotation Property xs:string = "annotation"
 
     idShortPaths in URLs are URL-encoded, e.g. ``List[1]`` is sent as ``List%5B1%5D``.
     """
@@ -96,6 +100,26 @@ class SubmodelElementPatchTestBase(RepositoryEndpointTestBase):
                 model.Capability("Capability"),
                 model.Operation("Operation"),
                 model.SubmodelElementList("OperationList", model.Operation, value=(model.Operation(None),)),
+                model.Entity(
+                    "Entity",
+                    model.EntityType.CO_MANAGED_ENTITY,
+                    statement=(model.Property("Statement", model.datatypes.String, "statement"),),
+                ),
+                model.AnnotatedRelationshipElement(
+                    "Relationship",
+                    first=model.ModelReference(
+                        (
+                            model.Key(model.KeyTypes.SUBMODEL, SUBMODEL_ID),
+                            model.Key(model.KeyTypes.PROPERTY, "Temperature"),
+                        ),
+                        model.Property,
+                    ),
+                    second=model.ModelReference(
+                        (model.Key(model.KeyTypes.SUBMODEL, SUBMODEL_ID), model.Key(model.KeyTypes.RANGE, "Range")),
+                        model.Range,
+                    ),
+                    annotation=(model.Property("Annotation", model.datatypes.String, "annotation"),),
+                ),
             ),
         )
 
@@ -182,6 +206,176 @@ class SubmodelElementPatchEndpointTest(SubmodelElementPatchTestBase):
 
         self.assert_204(response)
         self.assertEqual("nested", element_of(self.stored_submodel(), ["Collection", "Nested"], model.Property).value)
+
+    @with_json_client
+    def test_submodel_element_patch_collection_attributes_keep_children_attached(self, format_client: FormatClient):
+        body = {"modelType": "SubmodelElementCollection", "idShort": "Collection", "category": "PARAMETER"}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Collection", data=json.dumps(body))
+
+        self.assert_204(response)
+        stored = self.stored_submodel()
+        collection = element_of(stored, "Collection", model.SubmodelElementCollection)
+        self.assertEqual("PARAMETER", collection.category)
+        self.assertIs(stored, collection.parent)
+        nested = element_of(stored, ["Collection", "Nested"], model.Property)
+        self.assertEqual("nested", nested.value)
+        self.assertIs(collection, nested.parent)
+
+    @with_json_client
+    def test_submodel_element_patch_collection_and_child_together(self, format_client: FormatClient):
+        body = {
+            "modelType": "SubmodelElementCollection",
+            "idShort": "Collection",
+            "category": "PARAMETER",
+            "value": [
+                {"modelType": "Property", "idShort": "Nested", "valueType": "xs:string", "value": "patched"},
+            ],
+        }
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Collection", data=json.dumps(body))
+
+        self.assert_204(response)
+        stored = self.stored_submodel()
+        collection = element_of(stored, "Collection", model.SubmodelElementCollection)
+        nested = element_of(stored, ["Collection", "Nested"], model.Property)
+        self.assertEqual("PARAMETER", collection.category)
+        self.assertEqual("patched", nested.value)
+        self.assertIs(stored, collection.parent)
+        self.assertIs(collection, nested.parent)
+
+    @with_json_client
+    def test_submodel_element_patch_list_and_one_of_its_items_together(self, format_client: FormatClient):
+        body = {
+            "modelType": "SubmodelElementList",
+            "idShort": "List",
+            "category": "PARAMETER",
+            "value": [
+                {"modelType": "Property", "valueType": "xs:int"},
+                {"modelType": "Property", "valueType": "xs:int", "value": "20"},
+            ],
+        }
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/List", data=json.dumps(body))
+
+        self.assert_204(response)
+        stored = self.stored_submodel()
+        stored_list = element_of(stored, "List", model.SubmodelElementList)
+        self.assertEqual("PARAMETER", stored_list.category)
+        self.assertEqual([1, 20], [item.value for item in stored_list.value])
+        self.assertIs(stored, stored_list.parent)
+        self.assertTrue(all(item.parent is stored_list for item in stored_list.value))
+
+    @with_json_client
+    def test_submodel_element_patch_list_attributes_and_items_together(self, format_client: FormatClient):
+        body = {
+            "modelType": "SubmodelElementList",
+            "idShort": "List",
+            "valueTypeListElement": "xs:long",
+            "value": [
+                {"modelType": "Property", "valueType": "xs:long"},
+                {"modelType": "Property", "valueType": "xs:long"},
+            ],
+        }
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/List", data=json.dumps(body))
+
+        self.assert_204(response)
+        stored_list = element_of(self.stored_submodel(), "List", model.SubmodelElementList)
+        self.assertIs(model.datatypes.Long, stored_list.value_type_list_element)
+        self.assertEqual([model.datatypes.Long] * 2, [item.value_type for item in stored_list.value])
+        self.assertEqual([1, 2], [item.value for item in stored_list.value])
+        self.assertTrue(all(item.parent is stored_list for item in stored_list.value))
+
+    @with_json_client
+    def test_submodel_element_patch_list_items_change_shared_semantic_id_together(self, format_client: FormatClient):
+        def semantic_id(value: str) -> dict:
+            return {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": value}]}
+
+        # Built anew, as setting the semanticId of a list item moves it to the end of the list
+        old_semantic_id = model.ExternalReference(
+            (model.Key(model.KeyTypes.GLOBAL_REFERENCE, "https://example.org/semantics/A"),)
+        )
+        submodel = self.create_submodel()
+        submodel.submodel_element.remove(element_of(submodel, "List", model.SubmodelElementList))
+        submodel.submodel_element.add(
+            model.SubmodelElementList(
+                "List",
+                model.Property,
+                value=(
+                    model.Property(None, model.datatypes.Int, 1, semantic_id=old_semantic_id),
+                    model.Property(None, model.datatypes.Int, 2, semantic_id=old_semantic_id),
+                ),
+                value_type_list_element=model.datatypes.Int,
+            )
+        )
+        self.object_store.discard(self.stored_submodel())
+        self.object_store.add(submodel)
+        body = {
+            "modelType": "SubmodelElementList",
+            "idShort": "List",
+            "value": [
+                {"modelType": "Property", "semanticId": semantic_id("https://example.org/semantics/B")},
+                {"modelType": "Property", "semanticId": semantic_id("https://example.org/semantics/B")},
+            ],
+        }
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/List", data=json.dumps(body))
+
+        self.assert_204(response)
+        stored_list = element_of(self.stored_submodel(), "List", model.SubmodelElementList)
+        new_semantic_id = model.ExternalReference(
+            (model.Key(model.KeyTypes.GLOBAL_REFERENCE, "https://example.org/semantics/B"),)
+        )
+        self.assertEqual([new_semantic_id] * 2, [item.semantic_id for item in stored_list.value])
+        self.assertEqual([1, 2], [item.value for item in stored_list.value])
+
+    @with_json_client
+    def test_submodel_element_patch_entity_and_statement_together(self, format_client: FormatClient):
+        body = {
+            "modelType": "Entity",
+            "idShort": "Entity",
+            "category": "PARAMETER",
+            "statements": [
+                {"modelType": "Property", "idShort": "Statement", "valueType": "xs:string", "value": "patched"},
+            ],
+        }
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Entity", data=json.dumps(body))
+
+        self.assert_204(response)
+        stored = self.stored_submodel()
+        entity = element_of(stored, "Entity", model.Entity)
+        statement = element_of(stored, ["Entity", "Statement"], model.Property)
+        self.assertEqual("PARAMETER", entity.category)
+        self.assertIs(model.EntityType.CO_MANAGED_ENTITY, entity.entity_type)
+        self.assertEqual("patched", statement.value)
+        self.assertIs(stored, entity.parent)
+        self.assertIs(entity, statement.parent)
+
+    @with_json_client
+    def test_submodel_element_patch_annotated_relationship_element_and_annotation_together(
+        self, format_client: FormatClient
+    ):
+        body = {
+            "modelType": "AnnotatedRelationshipElement",
+            "idShort": "Relationship",
+            "category": "PARAMETER",
+            "annotations": [
+                {"modelType": "Property", "idShort": "Annotation", "valueType": "xs:string", "value": "patched"},
+            ],
+        }
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Relationship", data=json.dumps(body))
+
+        self.assert_204(response)
+        stored = self.stored_submodel()
+        relationship = element_of(stored, "Relationship", model.AnnotatedRelationshipElement)
+        annotation = element_of(stored, ["Relationship", "Annotation"], model.Property)
+        self.assertEqual("PARAMETER", relationship.category)
+        self.assertEqual("patched", annotation.value)
+        self.assertIs(stored, relationship.parent)
+        self.assertIs(relationship, annotation.parent)
 
     @with_json_client
     def test_submodel_element_patch_list_with_fewer_items_patches_by_index(self, format_client: FormatClient):
@@ -355,8 +549,19 @@ class SubmodelElementPatchEndpointTest(SubmodelElementPatchTestBase):
         self.assert_store_unchanged(self.create_submodel())
 
     @with_json_client
-    def test_submodel_element_patch_missing_mandatory_attribute_returns_400(self, format_client: FormatClient):
+    def test_submodel_element_patch_without_mandatory_attribute_keeps_it(self, format_client: FormatClient):
         body = {"modelType": "Property", "idShort": "Temperature", "value": "25"}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Temperature", data=json.dumps(body))
+
+        self.assert_204(response)
+        temperature = element_of(self.stored_submodel(), "Temperature", model.Property)
+        self.assertIs(model.datatypes.Int, temperature.value_type)
+        self.assertEqual(25, temperature.value)
+
+    @with_json_client
+    def test_submodel_element_patch_value_not_matching_value_type_returns_400(self, format_client: FormatClient):
+        body = {"modelType": "Property", "idShort": "Temperature", "valueType": "xs:int", "value": "warm"}
 
         response = format_client.patch(f"{ELEMENTS_PATH}/Temperature", data=json.dumps(body))
 
@@ -364,10 +569,74 @@ class SubmodelElementPatchEndpointTest(SubmodelElementPatchTestBase):
         self.assert_store_unchanged(self.create_submodel())
 
     @with_json_client
-    def test_submodel_element_patch_value_not_matching_value_type_returns_400(self, format_client: FormatClient):
-        body = {"modelType": "Property", "idShort": "Temperature", "valueType": "xs:int", "value": "warm"}
+    def test_submodel_element_patch_list_item_value_type_not_matching_list_returns_400(
+        self, format_client: FormatClient
+    ):
+        body = {"modelType": "Property", "valueType": "xs:long"}
 
-        response = format_client.patch(f"{ELEMENTS_PATH}/Temperature", data=json.dumps(body))
+        response = format_client.patch(f"{ELEMENTS_PATH}/List%5B1%5D", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_patch_valid_collection_with_invalid_child_returns_400_without_changes(
+        self, format_client: FormatClient
+    ):
+        body = {
+            "modelType": "SubmodelElementCollection",
+            "idShort": "Collection",
+            "category": "PARAMETER",
+            "value": [{"modelType": "Property", "idShort": "Nested", "valueType": None}],
+        }
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Collection", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_patch_list_and_item_not_matching_its_value_type_returns_400(
+        self, format_client: FormatClient
+    ):
+        body = {
+            "modelType": "SubmodelElementList",
+            "idShort": "List",
+            "category": "PARAMETER",
+            "value": [{"modelType": "Property", "valueType": "xs:long"}],
+        }
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/List", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_patch_list_value_type_not_matching_items_returns_400(self, format_client: FormatClient):
+        body = {"modelType": "SubmodelElementList", "idShort": "List", "valueTypeListElement": "xs:long"}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/List", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_patch_list_items_with_different_semantic_ids_returns_400(
+        self, format_client: FormatClient
+    ):
+        def semantic_id(value: str) -> dict:
+            return {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": value}]}
+
+        body = {
+            "modelType": "SubmodelElementList",
+            "idShort": "List",
+            "value": [
+                {"modelType": "Property", "semanticId": semantic_id("https://example.org/semantics/A")},
+                {"modelType": "Property", "semanticId": semantic_id("https://example.org/semantics/B")},
+            ],
+        }
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/List", data=json.dumps(body))
 
         self.assert_error(response, 400)
         self.assert_store_unchanged(self.create_submodel())
@@ -425,7 +694,6 @@ class SubmodelElementPatchEndpointTest(SubmodelElementPatchTestBase):
 
         self.assert_error(response, 400)
         self.assert_store_unchanged(self.create_submodel())
-
 
     # ------------------------------------------------------------------ content modifiers without a PATCH route
 

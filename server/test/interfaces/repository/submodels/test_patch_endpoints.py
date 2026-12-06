@@ -20,14 +20,18 @@ Where the specification is silent, the tests pin down the following behavior:
     * ``404`` is only returned when the Submodel in the URL does not exist. Everything wrong in the body yields ``400``.
     * Only attributes present in the body are changed. Absent attributes and absent children stay unchanged.
     * ``null`` clears an optional attribute. ``null`` on a mandatory attribute or on a container yields ``400``.
-    * The body must be a full object: mandatory attributes must be present. A body ``id`` differing from the URL
-      yields ``400``.
+    * The body may be partial: an absent attribute keeps its value, mandatory or not. Unknown keys are ignored. A
+      body ``id`` differing from the URL yields ``400``.
     * A patched Submodel violating a metamodel constraint yields ``400`` and nothing is changed.
     * ``?level=deep`` is accepted, ``?level=core`` yields ``400``. On ``$metadata`` every ``?level`` yields ``400``.
     * ``?extent`` yields ``400`` with any value.
     * XML is not supported: an XML request body yields ``415 Unsupported Media Type``.
 
 The rules specific to ``$metadata`` and ``$value`` are listed on their test classes.
+
+Both routes share one implementation. How nested elements are merged (SubmodelElementCollections, Entities,
+AnnotatedRelationshipElements, SubmodelElementLists and their constraints) is tested in depth in
+``test_patch_submodel_elements_endpoints.py``. The tests here focus on the Submodel as the root of the PATCH.
 """
 
 import json
@@ -267,6 +271,37 @@ class SubmodelPatchEndpointTest(SubmodelPatchTestBase):
         self.assertEqual("text/plain", blob.content_type)
         self.assertEqual(b"data", blob.value)
 
+    @with_json_client
+    def test_submodel_patch_submodel_collection_and_nested_child_together(self, format_client: FormatClient):
+        body = {
+            "modelType": "Submodel",
+            "id": SUBMODEL_ID,
+            "category": "PARAMETER",
+            "submodelElements": [
+                {
+                    "modelType": "SubmodelElementCollection",
+                    "idShort": "Collection",
+                    "category": "PARAMETER",
+                    "value": [
+                        {"modelType": "Property", "idShort": "Nested", "valueType": "xs:string", "value": "patched"},
+                    ],
+                },
+            ],
+        }
+
+        response = format_client.patch(SUBMODEL_PATH, data=json.dumps(body))
+
+        self.assert_204(response)
+        stored = self.stored_submodel()
+        collection = element_of(stored, "Collection", model.SubmodelElementCollection)
+        nested = element_of(stored, ["Collection", "Nested"], model.Property)
+        self.assertEqual("PARAMETER", stored.category)
+        self.assertEqual("PARAMETER", collection.category)
+        self.assertEqual("patched", nested.value)
+        self.assertEqual(4, len(stored.submodel_element))
+        self.assertTrue(all(element.parent is stored for element in stored.submodel_element))
+        self.assertIs(collection, nested.parent)
+
     # ------------------------------------------------------------------ null
 
     @with_json_client
@@ -454,16 +489,18 @@ class SubmodelPatchEndpointTest(SubmodelPatchTestBase):
         self.assert_store_unchanged(self.create_submodel())
 
     @with_json_client
-    def test_submodel_patch_missing_id_returns_400(self, format_client: FormatClient):
+    def test_submodel_patch_without_id_keeps_id(self, format_client: FormatClient):
         body = {"modelType": "Submodel", "category": "PARAMETER"}
 
         response = format_client.patch(SUBMODEL_PATH, data=json.dumps(body))
 
-        self.assert_error(response, 400)
-        self.assert_store_unchanged(self.create_submodel())
+        self.assert_204(response)
+        stored = self.stored_submodel()
+        self.assertEqual(SUBMODEL_ID, stored.id)
+        self.assertEqual("PARAMETER", stored.category)
 
     @with_json_client
-    def test_submodel_patch_child_missing_mandatory_attribute_returns_400(self, format_client: FormatClient):
+    def test_submodel_patch_child_without_mandatory_attribute_keeps_it(self, format_client: FormatClient):
         body = {
             "modelType": "Submodel",
             "id": SUBMODEL_ID,
@@ -474,8 +511,10 @@ class SubmodelPatchEndpointTest(SubmodelPatchTestBase):
 
         response = format_client.patch(SUBMODEL_PATH, data=json.dumps(body))
 
-        self.assert_error(response, 400)
-        self.assert_store_unchanged(self.create_submodel())
+        self.assert_204(response)
+        temperature = element_of(self.stored_submodel(), "Temperature", model.Property)
+        self.assertIs(model.datatypes.Int, temperature.value_type)
+        self.assertEqual(25, temperature.value)
 
     # ------------------------------------------------------------------ metamodel constraints on the result
 
@@ -495,6 +534,29 @@ class SubmodelPatchEndpointTest(SubmodelPatchTestBase):
             "id": SUBMODEL_ID,
             "submodelElements": [
                 {"modelType": "Property", "idShort": "Temperature", "valueType": "xs:int", "value": "warm"},
+            ],
+        }
+
+        response = format_client.patch(SUBMODEL_PATH, data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_patch_valid_parent_with_invalid_child_returns_400_without_changes(
+        self, format_client: FormatClient
+    ):
+        body = {
+            "modelType": "Submodel",
+            "id": SUBMODEL_ID,
+            "category": "PARAMETER",
+            "submodelElements": [
+                {
+                    "modelType": "SubmodelElementCollection",
+                    "idShort": "Collection",
+                    "category": "PARAMETER",
+                    "value": [{"modelType": "Property", "idShort": "Nested", "valueType": None}],
+                },
             ],
         }
 
