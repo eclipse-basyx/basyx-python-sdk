@@ -33,7 +33,7 @@ from werkzeug.exceptions import BadRequest, InternalServerError
 
 from .jsonization import ServerAASToJsonEncoder, ServerStrictAASFromJsonDecoder
 
-__all__ = ["PatchMerger"]
+__all__ = ["PatchMerger", "MetadataPatchMerger"]
 
 PathSegment = Union[str, int]
 _R = TypeVar("_R", bound=model.Referable)
@@ -54,6 +54,31 @@ _CHILDREN_ATTRIBUTES: dict[type, str] = {
 
 # Keys identifying an element, which a PATCH can't change
 _IDENTITY_KEYS = ("modelType", "id", "idShort")
+
+# Keys the format "Metadata" omits per class, i.e. the keys holding the value or the children of an element. This
+# repeats what basyx.aas.adapter.json.MetadataJsonEncoder removes in its serializers. Both should use one table, which
+# needs a change of the SDK encoder and is out of scope for now.
+_METADATA_MISSING_KEYS: dict[type, tuple[str, ...]] = {
+    model.AnnotatedRelationshipElement: ("first", "second", "annotations"),
+    model.AssetAdministrationShell: ("assetInformation", "submodels"),
+    model.BasicEventElement: ("observed",),
+    model.Blob: ("value", "contentType"),
+    model.Entity: ("statements", "globalAssetId", "specificAssetIds"),
+    model.File: ("value", "contentType"),
+    model.MultiLanguageProperty: ("value", "valueId"),
+    model.Property: ("value", "valueId"),
+    model.Range: ("min", "max"),
+    model.ReferenceElement: ("value",),
+    model.RelationshipElement: ("first", "second"),
+    model.Submodel: ("submodelElements",),
+    model.SubmodelElementCollection: ("value",),
+    model.SubmodelElementList: ("value",),
+}
+
+# _METADATA_MISSING_KEYS per modelType, as the hooks get the serialized element
+_METADATA_MISSING_KEYS_BY_MODEL_TYPE: dict[str, tuple[str, ...]] = {
+    typ.__name__: keys for typ, keys in _METADATA_MISSING_KEYS.items()
+}
 
 
 def _child_path(path: str, segment: PathSegment) -> str:
@@ -429,3 +454,38 @@ class PatchMerger:
                 )
             segments.append((id_short, child))
         return segments
+
+
+class MetadataPatchMerger(PatchMerger):
+    """
+    Applies a body in the format "Metadata" (content modifier ``$metadata``) to the target.
+
+    The body is the element without the keys holding its value or children (:data:`_METADATA_MISSING_KEYS`), e.g.
+    ``value`` of a Property or ``submodelElements`` of a Submodel. A body containing one of them is rejected, as
+    dropping it silently would hide errors of the client. Otherwise, the rules of :class:`PatchMerger` apply. As the
+    format is flat, the children of the target are never changed.
+
+    Whether the target has a Metadata serialization at all (Capability and Operation don't) is checked by the caller,
+    the same way as for GET.
+    """
+
+    @classmethod
+    def _read_body_attributes(cls, body: object, target: dict[str, Any], path: str) -> dict[str, Any]:
+        attributes = super()._read_body_attributes(body, target, path)
+        if not isinstance(body, dict):
+            raise BadRequest(f"Expected a JSON object for {_describe(path)}, got {body!r}")
+        # Checked on the body, as the attributes lack the children key, e.g. "value" of a SubmodelElementCollection
+        missing_keys = _METADATA_MISSING_KEYS_BY_MODEL_TYPE.get(target["modelType"], ())
+        forbidden = [key for key in missing_keys if key in body]
+        if forbidden:
+            raise BadRequest(
+                f"{_describe(path, ' and '.join(forbidden))} can't be patched through $metadata, since the Metadata "
+                f"format doesn't contain it!"
+            )
+        return attributes
+
+    @classmethod
+    def _read_body_children(
+        cls, body: object, target: dict[str, Any], path: str
+    ) -> Optional[list[tuple[PathSegment, object]]]:
+        return None

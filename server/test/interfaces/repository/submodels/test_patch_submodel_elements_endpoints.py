@@ -879,15 +879,15 @@ class SubmodelElementMetadataPatchEndpointTest(SubmodelElementPatchTestBase):
         self.assert_store_unchanged(self.create_submodel())
 
     @with_json_client
-    def test_submodel_element_metadata_patch_missing_mandatory_attribute_returns_400(
-        self, format_client: FormatClient
-    ):
+    def test_submodel_element_metadata_patch_without_mandatory_attribute_keeps_it(self, format_client: FormatClient):
         body = {"modelType": "Property", "idShort": "Temperature", "category": "PARAMETER"}
 
         response = format_client.patch(f"{ELEMENTS_PATH}/Temperature/$metadata", data=json.dumps(body))
 
-        self.assert_error(response, 400)
-        self.assert_store_unchanged(self.create_submodel())
+        self.assert_204(response)
+        temperature = element_of(self.stored_submodel(), "Temperature", model.Property)
+        self.assertIs(model.datatypes.Int, temperature.value_type)
+        self.assertEqual("PARAMETER", temperature.category)
 
     @with_json_client
     def test_submodel_element_metadata_patch_malformed_body_returns_400(self, format_client: FormatClient):

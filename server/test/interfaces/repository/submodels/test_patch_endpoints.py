@@ -757,13 +757,15 @@ class SubmodelMetadataPatchEndpointTest(SubmodelPatchTestBase):
         self.assert_store_unchanged(self.create_submodel())
 
     @with_json_client
-    def test_submodel_metadata_patch_missing_id_returns_400(self, format_client: FormatClient):
+    def test_submodel_metadata_patch_without_id_keeps_id(self, format_client: FormatClient):
         body = {"modelType": "Submodel", "category": "PARAMETER"}
 
         response = format_client.patch(f"{SUBMODEL_PATH}/$metadata", data=json.dumps(body))
 
-        self.assert_error(response, 400)
-        self.assert_store_unchanged(self.create_submodel())
+        self.assert_204(response)
+        stored = self.stored_submodel()
+        self.assertEqual(SUBMODEL_ID, stored.id)
+        self.assertEqual("PARAMETER", stored.category)
 
     @with_json_client
     def test_submodel_metadata_patch_other_model_type_returns_400(self, format_client: FormatClient):

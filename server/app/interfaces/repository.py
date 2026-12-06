@@ -29,6 +29,7 @@ from werkzeug.routing import MapAdapter, Rule, Submount
 from app._config import API_BASE_PATH
 from app.adapter import (
     Content,
+    MetadataPatchMerger,
     Modifiers,
     PatchMerger,
     parse_modifiers,
@@ -172,7 +173,7 @@ class WSGIApp(ObjectStoreWSGIApp):
                                 Submount(
                                     "/<base64url:submodel_id>",
                                     [
-                                        Rule("/$metadata", methods=["PATCH"], endpoint=self.not_implemented),
+                                        Rule("/$metadata", methods=["PATCH"], endpoint=self.patch_submodel_metadata),
                                         Rule("/$value", methods=["PATCH"], endpoint=self.not_implemented),
                                         Rule(
                                             "/submodel-elements",
@@ -228,7 +229,7 @@ class WSGIApp(ObjectStoreWSGIApp):
                                                         Rule(
                                                             "/$metadata",
                                                             methods=["PATCH"],
-                                                            endpoint=self.not_implemented,
+                                                            endpoint=self.patch_submodel_submodel_element_metadata,
                                                         ),
                                                         Rule(
                                                             "/$value", methods=["PATCH"], endpoint=self.not_implemented
@@ -789,9 +790,24 @@ class WSGIApp(ObjectStoreWSGIApp):
         return response_t()
 
     def patch_submodel(self, request: Request, url_args: Dict, response_t: Type[APIResponse], **_kwargs) -> Response:
-        body = self._patch_request_body(request, Content.NORMAL)
+        return self._patch_submodel(request, url_args, response_t, Content.NORMAL, PatchMerger)
+
+    def patch_submodel_metadata(
+        self, request: Request, url_args: Dict, response_t: Type[APIResponse], **_kwargs
+    ) -> Response:
+        return self._patch_submodel(request, url_args, response_t, Content.METADATA, MetadataPatchMerger)
+
+    def _patch_submodel(
+        self,
+        request: Request,
+        url_args: Dict,
+        response_t: Type[APIResponse],
+        content: Content,
+        merger: Type[PatchMerger],
+    ) -> Response:
+        body = self._patch_request_body(request, content)
         submodel = self._get_submodel(url_args)
-        patched = PatchMerger.patch(body, submodel)
+        patched = merger.patch(body, submodel)
         if patched is submodel:
             self.object_store.commit(submodel)
         else:
@@ -894,9 +910,27 @@ class WSGIApp(ObjectStoreWSGIApp):
     def patch_submodel_submodel_elements_id_short_path(
         self, request: Request, url_args: Dict, response_t: Type[APIResponse], **_kwargs
     ) -> Response:
-        body = self._patch_request_body(request, Content.NORMAL)
+        return self._patch_submodel_element(request, url_args, response_t, Content.NORMAL, PatchMerger)
+
+    def patch_submodel_submodel_element_metadata(
+        self, request: Request, url_args: Dict, response_t: Type[APIResponse], **_kwargs
+    ) -> Response:
+        return self._patch_submodel_element(request, url_args, response_t, Content.METADATA, MetadataPatchMerger)
+
+    def _patch_submodel_element(
+        self,
+        request: Request,
+        url_args: Dict,
+        response_t: Type[APIResponse],
+        content: Content,
+        merger: Type[PatchMerger],
+    ) -> Response:
+        body = self._patch_request_body(request, content)
         submodel = self._get_submodel(url_args)
-        PatchMerger.patch(body, self._get_nested_submodel_element(submodel, url_args["id_shorts"]))
+        submodel_element = self._get_nested_submodel_element(submodel, url_args["id_shorts"])
+        if content is Content.METADATA and isinstance(submodel_element, TYPES_WITHOUT_METADATA):
+            raise BadRequest(f"SubmodelElement {url_args['id_shorts']} has no Metadata representation!")
+        merger.patch(body, submodel_element)
         self.object_store.commit(submodel)
         return response_t()
 
