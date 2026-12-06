@@ -30,6 +30,7 @@ from app._config import API_BASE_PATH
 from app.adapter import (
     Content,
     Modifiers,
+    PatchMerger,
     parse_modifiers,
 )
 from app.interfaces.base import PagingMetadata, SubmodelElementsWrapper
@@ -167,7 +168,7 @@ class WSGIApp(ObjectStoreWSGIApp):
                                 ),
                                 Rule("/<base64url:submodel_id>", methods=["PUT"], endpoint=self.put_submodel),
                                 Rule("/<base64url:submodel_id>", methods=["DELETE"], endpoint=self.delete_submodel),
-                                Rule("/<base64url:submodel_id>", methods=["PATCH"], endpoint=self.not_implemented),
+                                Rule("/<base64url:submodel_id>", methods=["PATCH"], endpoint=self.patch_submodel),
                                 Submount(
                                     "/<base64url:submodel_id>",
                                     [
@@ -214,7 +215,7 @@ class WSGIApp(ObjectStoreWSGIApp):
                                                 Rule(
                                                     "/<id_short_path:id_shorts>",
                                                     methods=["PATCH"],
-                                                    endpoint=self.not_implemented,
+                                                    endpoint=self.patch_submodel_submodel_elements_id_short_path,
                                                 ),
                                                 Submount(
                                                     "/<id_short_path:id_shorts>",
@@ -556,6 +557,27 @@ class WSGIApp(ObjectStoreWSGIApp):
         submodel_element = self._get_nested_submodel_element(submodel, url_args["id_shorts"])
         return submodel_element
 
+    @classmethod
+    def _patch_request_body(cls, request: Request, content: Content) -> object:
+        """
+        Checks the modifiers of a PATCH request and parses its body.
+
+        :raises BadRequest: For ``?extent``, ``?level=core`` or a body that isn't valid JSON
+        :raises UnsupportedMediaType: For a body that isn't JSON
+        """
+        if "extent" in request.args:
+            raise BadRequest("Parameter 'extent' is not allowed with PATCH.")
+        if not parse_modifiers(request, content).is_deep:
+            raise BadRequest("Parameter 'level=core' is not allowed with PATCH.")
+        if request.mimetype != "application/json":
+            raise werkzeug.exceptions.UnsupportedMediaType(
+                f"Invalid content-type: {request.mimetype}! PATCH only supports application/json."
+            )
+        try:
+            return json.loads(request.get_data())
+        except json.JSONDecodeError as e:
+            raise BadRequest(f"Invalid JSON body: {e}") from e
+
     def _get_concept_description(self, url_args):
         return self._get_obj_ts(url_args["concept_id"], model.ConceptDescription)
 
@@ -766,6 +788,17 @@ class WSGIApp(ObjectStoreWSGIApp):
         self.object_store.commit(submodel)
         return response_t()
 
+    def patch_submodel(self, request: Request, url_args: Dict, response_t: Type[APIResponse], **_kwargs) -> Response:
+        body = self._patch_request_body(request, Content.NORMAL)
+        submodel = self._get_submodel(url_args)
+        patched = PatchMerger.patch(body, submodel)
+        if patched is submodel:
+            self.object_store.commit(submodel)
+        else:
+            self.object_store.discard(submodel)
+            self.object_store.add(patched)
+        return response_t()
+
     def get_submodel_submodel_elements(
         self, request: Request, url_args: Dict, response_t: Type[APIResponse], **_kwargs
     ) -> Response:
@@ -856,6 +889,15 @@ class WSGIApp(ObjectStoreWSGIApp):
         )
         submodel_element.update_from(new_submodel_element)
         self.object_store.commit(self._get_submodel(url_args))
+        return response_t()
+
+    def patch_submodel_submodel_elements_id_short_path(
+        self, request: Request, url_args: Dict, response_t: Type[APIResponse], **_kwargs
+    ) -> Response:
+        body = self._patch_request_body(request, Content.NORMAL)
+        submodel = self._get_submodel(url_args)
+        PatchMerger.patch(body, self._get_nested_submodel_element(submodel, url_args["id_shorts"]))
+        self.object_store.commit(submodel)
         return response_t()
 
     def delete_submodel_submodel_elements_id_short_path(
