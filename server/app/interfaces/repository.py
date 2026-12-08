@@ -7,7 +7,6 @@
 """
 This module implements the "Specification of the Asset Administration Shell Part 2 Application Programming Interfaces".
 """
-
 import io
 import itertools
 import json
@@ -27,13 +26,7 @@ from werkzeug.exceptions import BadRequest, Conflict, NotFound
 from werkzeug.routing import MapAdapter, Rule, Submount
 
 from app._config import API_BASE_PATH
-from app.adapter import (
-    Content,
-    MetadataPatchMerger,
-    Modifiers,
-    PatchMerger,
-    parse_modifiers,
-)
+from app.adapter import Content, Modifiers, parse_modifiers, pick_merger
 from app.interfaces.base import PagingMetadata, SubmodelElementsWrapper
 from app.model import ServiceDescription, ServiceSpecificationProfileEnum
 from app.util.converters import (
@@ -170,11 +163,14 @@ class WSGIApp(ObjectStoreWSGIApp):
                                 Rule("/<base64url:submodel_id>", methods=["PUT"], endpoint=self.put_submodel),
                                 Rule("/<base64url:submodel_id>", methods=["DELETE"], endpoint=self.delete_submodel),
                                 Rule("/<base64url:submodel_id>", methods=["PATCH"], endpoint=self.patch_submodel),
+                                Rule(
+                                    "/<base64url:submodel_id>/<content_modifier:content>",
+                                    methods=["PATCH"],
+                                    endpoint=self.patch_submodel
+                                ),
                                 Submount(
                                     "/<base64url:submodel_id>",
                                     [
-                                        Rule("/$metadata", methods=["PATCH"], endpoint=self.patch_submodel_metadata),
-                                        Rule("/$value", methods=["PATCH"], endpoint=self.not_implemented),
                                         Rule(
                                             "/submodel-elements",
                                             methods=["GET"],
@@ -191,7 +187,7 @@ class WSGIApp(ObjectStoreWSGIApp):
                                                 Rule(
                                                     "/<content_modifier:content>",
                                                     methods=["GET"],
-                                                    endpoint=self.get_submodel_submodel_elements
+                                                    endpoint=self.get_submodel_submodel_elements,
                                                 ),
                                                 Rule(
                                                     "/<id_short_path:id_shorts>",
@@ -224,12 +220,12 @@ class WSGIApp(ObjectStoreWSGIApp):
                                                         Rule(
                                                             "/<content_modifier:content>",
                                                             methods=["GET"],
-                                                            endpoint=self.get_submodel_submodel_elements_id_short_path
+                                                            endpoint=self.get_submodel_submodel_elements_id_short_path,
                                                         ),
                                                         Rule(
-                                                            "/$metadata",
+                                                            "/<content_modifier:content>",
                                                             methods=["PATCH"],
-                                                            endpoint=self.patch_submodel_submodel_element_metadata,
+                                                            endpoint=self.patch_submodel_submodel_elements_id_short_path,
                                                         ),
                                                         Rule(
                                                             "/$value", methods=["PATCH"], endpoint=self.not_implemented
@@ -559,16 +555,19 @@ class WSGIApp(ObjectStoreWSGIApp):
         return submodel_element
 
     @classmethod
-    def _patch_request_body(cls, request: Request, content: Content) -> object:
+    def _parse_patch_body(cls, request: Request, mods: Modifiers) -> object:
         """
         Checks the modifiers of a PATCH request and parses its body.
 
+        :raises: MethodNotAllowed: For content formats ``/$path`` and ``/$reference`` which do not support PATCH.
         :raises BadRequest: For ``?extent``, ``?level=core`` or a body that isn't valid JSON
         :raises UnsupportedMediaType: For a body that isn't JSON
         """
+        if mods.content not in (Content.NORMAL, Content.METADATA, Content.VALUE):
+            raise werkzeug.exceptions.MethodNotAllowed(f"PATCH is not allowed for {request.path}.")
         if "extent" in request.args:
             raise BadRequest("Parameter 'extent' is not allowed with PATCH.")
-        if not parse_modifiers(request, content).is_deep:
+        if not mods.is_deep:
             raise BadRequest("Parameter 'level=core' is not allowed with PATCH.")
         if request.mimetype != "application/json":
             raise werkzeug.exceptions.UnsupportedMediaType(
@@ -790,24 +789,13 @@ class WSGIApp(ObjectStoreWSGIApp):
         return response_t()
 
     def patch_submodel(self, request: Request, url_args: Dict, response_t: Type[APIResponse], **_kwargs) -> Response:
-        return self._patch_submodel(request, url_args, response_t, Content.NORMAL, PatchMerger)
+        mods = parse_modifiers(request, url_args.get("content"))
+        body = self._parse_patch_body(request, mods)
 
-    def patch_submodel_metadata(
-        self, request: Request, url_args: Dict, response_t: Type[APIResponse], **_kwargs
-    ) -> Response:
-        return self._patch_submodel(request, url_args, response_t, Content.METADATA, MetadataPatchMerger)
-
-    def _patch_submodel(
-        self,
-        request: Request,
-        url_args: Dict,
-        response_t: Type[APIResponse],
-        content: Content,
-        merger: Type[PatchMerger],
-    ) -> Response:
-        body = self._patch_request_body(request, content)
+        merger = pick_merger(mods.content)
         submodel = self._get_submodel(url_args)
         patched = merger.patch(body, submodel)
+
         if patched is submodel:
             self.object_store.commit(submodel)
         else:
@@ -910,25 +898,13 @@ class WSGIApp(ObjectStoreWSGIApp):
     def patch_submodel_submodel_elements_id_short_path(
         self, request: Request, url_args: Dict, response_t: Type[APIResponse], **_kwargs
     ) -> Response:
-        return self._patch_submodel_element(request, url_args, response_t, Content.NORMAL, PatchMerger)
+        mods = parse_modifiers(request, url_args.get("content"))
+        body = self._parse_patch_body(request, mods)
 
-    def patch_submodel_submodel_element_metadata(
-        self, request: Request, url_args: Dict, response_t: Type[APIResponse], **_kwargs
-    ) -> Response:
-        return self._patch_submodel_element(request, url_args, response_t, Content.METADATA, MetadataPatchMerger)
-
-    def _patch_submodel_element(
-        self,
-        request: Request,
-        url_args: Dict,
-        response_t: Type[APIResponse],
-        content: Content,
-        merger: Type[PatchMerger],
-    ) -> Response:
-        body = self._patch_request_body(request, content)
+        merger = pick_merger(mods.content)
         submodel = self._get_submodel(url_args)
         submodel_element = self._get_nested_submodel_element(submodel, url_args["id_shorts"])
-        if content is Content.METADATA and isinstance(submodel_element, TYPES_WITHOUT_METADATA):
+        if mods.content is Content.METADATA and isinstance(submodel_element, TYPES_WITHOUT_METADATA):
             raise BadRequest(f"SubmodelElement {url_args['id_shorts']} has no Metadata representation!")
         merger.patch(body, submodel_element)
         self.object_store.commit(submodel)

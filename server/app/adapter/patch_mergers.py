@@ -25,15 +25,17 @@ bodies in the format "Normal", subclasses override its hooks :meth:`~PatchMerger
 
 import json
 from dataclasses import dataclass
-from typing import Any, Generic, Iterable, Optional, TypeVar, Union
+from typing import Any, Generic, Iterable, Optional, TypeVar, Union, Type
 
+import werkzeug
 from basyx.aas import model
 from basyx.aas.adapter.json import AASToJsonEncoder
 from werkzeug.exceptions import BadRequest, InternalServerError
 
+from . import Content
 from .jsonization import ServerAASToJsonEncoder, ServerStrictAASFromJsonDecoder
 
-__all__ = ["PatchMerger", "MetadataPatchMerger"]
+__all__ = ["PatchMerger", "MetadataPatchMerger", "pick_merger"]
 
 PathSegment = Union[str, int]
 _R = TypeVar("_R", bound=model.Referable)
@@ -489,3 +491,12 @@ class MetadataPatchMerger(PatchMerger):
         cls, body: object, target: dict[str, Any], path: str
     ) -> Optional[list[tuple[PathSegment, object]]]:
         return None
+
+
+def pick_merger(content: Optional[Content] = None) -> Type[PatchMerger]:
+    if content is None or content is Content.NORMAL:
+        return PatchMerger
+    elif content is Content.METADATA:
+        return MetadataPatchMerger
+    else:
+        raise werkzeug.exceptions.NotImplemented(f"This endpoint is not implemented for content format {content!r}!")
