@@ -34,6 +34,7 @@ AnnotatedRelationshipElements, SubmodelElementLists and their constraints) is te
 ``test_patch_submodel_elements_endpoints.py``. The tests here focus on the Submodel as the root of the PATCH.
 """
 
+import decimal
 import json
 
 from app.util.converters import base64url_encode
@@ -920,6 +921,21 @@ class SubmodelValuePatchEndpointTest(SubmodelPatchTestBase):
         blob = element_of(self.stored_submodel(), "Blob", model.Blob)
         self.assertEqual("text/plain", blob.content_type)
         self.assertEqual(b"data", blob.value)
+
+    @with_json_client
+    def test_submodel_value_patch_decimal_keeps_precision(self, format_client: FormatClient):
+        self.stored_submodel().submodel_element.add(
+            model.Property("Decimal", model.datatypes.Decimal, decimal.Decimal("1"))
+        )
+        body = '{"Decimal": 0.1000000000000000000001}'
+
+        response = format_client.patch(f"{SUBMODEL_PATH}/$value", data=body)
+
+        self.assert_204(response)
+        self.assertEqual(
+            decimal.Decimal("0.1000000000000000000001"),
+            element_of(self.stored_submodel(), "Decimal", model.Property).value,
+        )
 
     # ------------------------------------------------------------------ null
 

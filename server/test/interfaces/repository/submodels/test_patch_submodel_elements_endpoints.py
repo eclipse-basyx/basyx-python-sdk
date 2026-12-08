@@ -32,6 +32,7 @@ Where the specification is silent, the tests pin down the following behavior:
 The rules specific to ``$metadata`` and ``$value`` are listed on their test classes.
 """
 
+import decimal
 import json
 
 from app.util.converters import base64url_encode
@@ -1046,6 +1047,35 @@ class SubmodelElementValuePatchEndpointTest(SubmodelElementPatchTestBase):
         blob = element_of(self.stored_submodel(), "Blob", model.Blob)
         self.assertEqual("text/plain", blob.content_type)
         self.assertEqual(b"new", blob.value)
+
+    @with_json_client
+    def test_submodel_element_value_patch_decimal_keeps_precision(self, format_client: FormatClient):
+        self.stored_submodel().submodel_element.add(
+            model.Property("Decimal", model.datatypes.Decimal, decimal.Decimal("1"))
+        )
+        body = "0.1000000000000000000001"
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Decimal/$value", data=body)
+
+        self.assert_204(response)
+        self.assertEqual(
+            decimal.Decimal("0.1000000000000000000001"),
+            element_of(self.stored_submodel(), "Decimal", model.Property).value,
+        )
+
+    @with_json_client
+    def test_submodel_element_value_patch_decimal_range_keeps_precision(self, format_client: FormatClient):
+        self.stored_submodel().submodel_element.add(
+            model.Range("DecimalRange", model.datatypes.Decimal, min=decimal.Decimal("0"), max=decimal.Decimal("1"))
+        )
+        body = '{"min": 0.1000000000000000000001}'
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/DecimalRange/$value", data=body)
+
+        self.assert_204(response)
+        decimal_range = element_of(self.stored_submodel(), "DecimalRange", model.Range)
+        self.assertEqual(decimal.Decimal("0.1000000000000000000001"), decimal_range.min)
+        self.assertEqual(decimal.Decimal("1"), decimal_range.max)
 
     @with_json_client
     def test_submodel_element_value_patch_range_keeps_absent_bound(self, format_client: FormatClient):
