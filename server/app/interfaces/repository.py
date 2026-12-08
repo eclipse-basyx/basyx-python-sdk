@@ -7,6 +7,7 @@
 """
 This module implements the "Specification of the Asset Administration Shell Part 2 Application Programming Interfaces".
 """
+import decimal
 import io
 import itertools
 import json
@@ -226,9 +227,6 @@ class WSGIApp(ObjectStoreWSGIApp):
                                                             "/<content_modifier:content>",
                                                             methods=["PATCH"],
                                                             endpoint=self.patch_submodel_submodel_elements_id_short_path,
-                                                        ),
-                                                        Rule(
-                                                            "/$value", methods=["PATCH"], endpoint=self.not_implemented
                                                         ),
                                                         Rule(
                                                             "/attachment",
@@ -559,6 +557,9 @@ class WSGIApp(ObjectStoreWSGIApp):
         """
         Checks the modifiers of a PATCH request and parses its body.
 
+        For the format ValueOnly, JSON numbers with a fraction or an exponent are parsed as :class:`decimal.Decimal`, so
+        that ``xs:decimal`` values keep their precision.
+
         :raises: MethodNotAllowed: For content formats ``/$path`` and ``/$reference`` which do not support PATCH.
         :raises BadRequest: For ``?extent``, ``?level=core`` or a body that isn't valid JSON
         :raises UnsupportedMediaType: For a body that isn't JSON
@@ -574,6 +575,8 @@ class WSGIApp(ObjectStoreWSGIApp):
                 f"Invalid content-type: {request.mimetype}! PATCH only supports application/json."
             )
         try:
+            if mods.content is Content.VALUE:
+                return json.loads(request.get_data(), parse_float=decimal.Decimal)
             return json.loads(request.get_data())
         except json.JSONDecodeError as e:
             raise BadRequest(f"Invalid JSON body: {e}") from e
@@ -906,6 +909,8 @@ class WSGIApp(ObjectStoreWSGIApp):
         submodel_element = self._get_nested_submodel_element(submodel, url_args["id_shorts"])
         if mods.content is Content.METADATA and isinstance(submodel_element, TYPES_WITHOUT_METADATA):
             raise BadRequest(f"SubmodelElement {url_args['id_shorts']} has no Metadata representation!")
+        if mods.content is Content.VALUE and not _has_value_only_representation(submodel_element):
+            raise BadRequest(f"SubmodelElement {url_args['id_shorts']} has no ValueOnly representation!")
         merger.patch(body, submodel_element)
         self.object_store.commit(submodel)
         return response_t()

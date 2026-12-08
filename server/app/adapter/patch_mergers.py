@@ -23,9 +23,10 @@ bodies in the format "Normal", subclasses override its hooks :meth:`~PatchMerger
 :meth:`~PatchMerger._read_body_children` for the other formats.
 """
 
+import decimal
 import json
 from dataclasses import dataclass
-from typing import Any, Generic, Iterable, Optional, TypeVar, Union, Type
+from typing import Any, Generic, Iterable, Optional, Type, TypeVar, Union
 
 import werkzeug
 from basyx.aas import model
@@ -35,10 +36,11 @@ from werkzeug.exceptions import BadRequest, InternalServerError
 from . import Content
 from .jsonization import ServerAASToJsonEncoder, ServerStrictAASFromJsonDecoder
 
-__all__ = ["PatchMerger", "MetadataPatchMerger", "pick_merger"]
+__all__ = ["PatchMerger", "MetadataPatchMerger", "ValueOnlyPatchMerger", "pick_merger"]
 
 PathSegment = Union[str, int]
 _R = TypeVar("_R", bound=model.Referable)
+_T = TypeVar("_T")
 
 # JSON key holding the children per modelType, e.g. "submodelElements" for "Submodel"
 _CHILDREN_KEYS: dict[str, str] = {
@@ -493,10 +495,180 @@ class MetadataPatchMerger(PatchMerger):
         return None
 
 
+class ValueOnlyPatchMerger(PatchMerger):
+    """
+    Applies a body in the format "ValueOnly" (content modifier ``$value``) to the target.
+
+    The body carries no type information, so each value is read against the element of the target at the same position:
+    a Property value has to have the JSON type the ValueOnly serialization produces for its ``valueType``, File and Blob
+    are told apart by the target. The values are converted into the format "Normal", then the rules of
+    :class:`PatchMerger` apply. Only the values and children of the elements can be changed, as the format contains
+    nothing else.
+
+    ``null`` is only allowed where the ValueOnly serialization can produce it: as the whole value of a Property or
+    ReferenceElement, and for an optional key of a value object (e.g. ``min`` of a Range). It clears the value. The
+    keys of value objects are fixed, other keys are rejected.
+
+    JSON numbers have to be parsed as :class:`decimal.Decimal`, so that ``xs:decimal`` values keep their precision.
+    Whether the target has a ValueOnly serialization at all (Capability, Operation and lists of them don't) is checked
+    by the caller, the same way as for GET. Capabilities and Operations among the children are rejected here.
+    """
+
+    @classmethod
+    def _read_body_attributes(cls, body: object, target: dict[str, Any], path: str) -> dict[str, Any]:
+        model_type = target["modelType"]
+        if model_type in ("Capability", "Operation"):
+            raise BadRequest(f"{_describe(path)} is a {model_type}, which has no ValueOnly representation!")
+        if model_type in ("Submodel", "SubmodelElementCollection"):
+            cls._expect_container(body, dict, path)
+            return {}
+        if model_type == "SubmodelElementList":
+            cls._expect_container(body, list, path)
+            return {}
+        if model_type == "Property":
+            if body is None:
+                return {"value": None}
+            return {"value": cls._to_lexical(body, target["valueType"], _describe(path))}
+        if model_type == "MultiLanguageProperty":
+            if not isinstance(body, list):
+                raise cls._not_value_only_exception("a JSON array", body, path)
+            lang_strings = []
+            for item in body:
+                if not (isinstance(item, dict) and len(item) == 1 and isinstance(next(iter(item.values())), str)):
+                    raise cls._not_value_only_exception("a JSON object with one language and its text", item, path)
+                ((language, text),) = item.items()
+                lang_strings.append({"language": language, "text": text})
+            return {"value": lang_strings if lang_strings else None}
+        if model_type == "Range":
+            return {
+                key: None if value is None else cls._to_lexical(value, target["valueType"], _describe(path, key))
+                for key, value in cls._expect_value_object(body, ("min", "max"), path).items()
+            }
+        if model_type in ("File", "Blob"):
+            return cls._expect_value_object(body, ("contentType", "value"), path)
+        if model_type == "ReferenceElement":
+            return {"value": body}
+        if model_type == "RelationshipElement":
+            return cls._expect_value_object(body, ("first", "second"), path)
+        if model_type == "AnnotatedRelationshipElement":
+            attributes = cls._expect_value_object(body, ("first", "second", "annotations"), path)
+            return {key: value for key, value in attributes.items() if key != "annotations"}
+        if model_type == "Entity":
+            attributes = cls._expect_value_object(
+                body, ("statements", "globalAssetId", "specificAssetIds", "entityType"), path
+            )
+            return {key: value for key, value in attributes.items() if key != "statements"}
+        if model_type == "BasicEventElement":
+            return cls._expect_value_object(body, ("observed",), path)
+        raise InternalServerError(
+            f"Unexpected internal error while patching {_describe(path)}: {model_type!r} isn't supported by the "
+            f"ValueOnly format"
+        )
+
+    @classmethod
+    def _read_body_children(
+        cls, body: object, target: dict[str, Any], path: str
+    ) -> Optional[list[tuple[PathSegment, object]]]:
+        model_type = target["modelType"]
+        if model_type in ("Submodel", "SubmodelElementCollection"):
+            assert isinstance(body, dict)  # checked by _read_body_attributes
+            return list(body.items())
+        if model_type == "SubmodelElementList":
+            assert isinstance(body, list)  # checked by _read_body_attributes
+            return list(enumerate(body))
+        if model_type == "AnnotatedRelationshipElement":
+            assert isinstance(body, dict)  # checked by _read_body_attributes
+            if "annotations" not in body:
+                return None
+            annotations = cls._expect_container(body["annotations"], dict, _describe(path, "annotations"))
+            return list(annotations.items())
+        if model_type == "Entity":
+            assert isinstance(body, dict)  # checked by _read_body_attributes
+            if "statements" not in body:
+                return None
+            statements = cls._expect_container(body["statements"], dict, _describe(path, "statements"))
+            return list(statements.items())
+        return None
+
+    @classmethod
+    def _to_lexical(cls, leaf: object, value_type_name: str, description: str) -> str:
+        """
+        Converts the value of a Property or a bound of a Range into its XSD lexical representation, which the format
+        "Normal" uses. Whether the result is valid for the ``valueType`` (e.g. in range) is checked when it is decoded.
+
+        :param leaf: The value in the body. Numbers with a fraction or exponent are :class:`decimal.Decimal`.
+        :param value_type_name: The ``valueType`` of the element, e.g. ``xs:int``
+        :param description: The element or key, for the error message
+        :raises BadRequest: If the value hasn't the JSON type the ValueOnly serialization produces for the ``valueType``
+        """
+        value_type = model.datatypes.XSD_TYPE_CLASSES[value_type_name]
+        # Same order as in ValueOnlyJsonEncoder._value_to_json_type(), since bool is a subclass of int
+        if value_type is model.datatypes.Boolean:
+            if isinstance(leaf, bool):
+                return "true" if leaf else "false"
+            expected = "a JSON boolean"
+        elif issubclass(value_type, int):
+            if isinstance(leaf, int) and not isinstance(leaf, bool):
+                return str(leaf)
+            expected = "a JSON integer"
+        elif issubclass(value_type, float) or value_type is model.datatypes.Decimal:
+            is_number = isinstance(leaf, (int, decimal.Decimal)) and not isinstance(leaf, bool)
+            if is_number or leaf in ("INF", "-INF", "NaN"):
+                return str(leaf)
+            expected = 'a JSON number or one of "INF", "-INF", "NaN"'
+        else:
+            if isinstance(leaf, str):
+                return leaf
+            expected = "a JSON string"
+        raise BadRequest(f"Expected {expected} for {description} of valueType {value_type_name}, got {leaf!r}")
+
+    @classmethod
+    def _expect_container(cls, body: object, json_type: Type[_T], description: str) -> _T:
+        """
+        Checks that the children of an element are a JSON object or array.
+
+        :param json_type: ``dict`` or ``list``
+        :param description: The element or key holding the children, for the error message
+        :return: The children
+        :raises BadRequest: If they are ``null`` or of another type
+        """
+        if body is None:
+            raise BadRequest(f"{_describe(description)} can't be null, children can only be removed through DELETE!")
+        if not isinstance(body, json_type):
+            expected = "a JSON object" if json_type is dict else "a JSON array"
+            raise cls._not_value_only_exception(expected, body, description)
+        return body
+
+    @classmethod
+    def _expect_value_object(cls, body: object, keys: tuple[str, ...], path: str) -> dict[str, Any]:
+        """
+        Checks that an element whose ValueOnly serialization is an object of fixed keys follows the format.
+
+        :return: The body
+        :raises BadRequest: If the body isn't a JSON object or contains other keys
+        """
+        if not isinstance(body, dict):
+            raise cls._not_value_only_exception("a JSON object", body, path)
+        unknown = [key for key in body if key not in keys]
+        if unknown:
+            raise BadRequest(
+                f"Found unexpected keys in ValueOnly representation of {_describe(path)}: {','.join(unknown)}. "
+                f"Only expected {','.join(keys)}."
+            )
+        return body
+
+    @classmethod
+    def _not_value_only_exception(cls, expected: str, body: object, description: str) -> BadRequest:
+        """Creates the error for an element of the body that doesn't follow the ValueOnly format."""
+        return BadRequest(f"Expected {expected} for {_describe(description)}, got {body!r}")
+
+
 def pick_merger(content: Optional[Content] = None) -> Type[PatchMerger]:
     if content is None or content is Content.NORMAL:
         return PatchMerger
     elif content is Content.METADATA:
         return MetadataPatchMerger
+    elif content is Content.VALUE:
+        return ValueOnlyPatchMerger
     else:
         raise werkzeug.exceptions.NotImplemented(f"This endpoint is not implemented for content format {content!r}!")

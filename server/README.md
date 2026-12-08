@@ -143,10 +143,7 @@ Several features and routes are currently not supported:
    - `/description`
    These routes are not implemented at this time.
 
-4. PATCH Routes:
-   - All `PATCH` routes, including `/…/$metadata` and `/…/$value`, are currently not implemented.
-
-5. Operation Invocation Routes: The following routes are not implemented because operation invocation
+4. Operation Invocation Routes: The following routes are not implemented because operation invocation
    is not yet supported by the `basyx-python-sdk`:
    - `POST /submodels/{submodelIdentifier}/submodel-elements/{idShortPath}/invoke`
    - `POST /submodels/{submodelIdentifier}/submodel-elements/{idShortPath}/invoke/$value`
