@@ -964,16 +964,20 @@ class SubmodelElementList(SubmodelElement, base.UniqueIdShortNamespace, Generic[
 
         # If semantic_id_list_element is not None that would already enforce the semantic_id for all first level
         # elements. Thus, we only need to perform this check if semantic_id_list_element is None.
+        # All contained items with a semantic_id share the same one, since this check runs for every added item and
+        # the semantic_id setter re-adds the item to its NamespaceSets. Thus, comparing with the first one suffices.
         if new.semantic_id is not None and self.semantic_id_list_element is None:
-            for item in existing:
-                if item.semantic_id is not None and new.semantic_id != item.semantic_id:
-                    raise base.AASConstraintViolation(
-                        114,
-                        f"Element to be added {new!r} has semantic_id "
-                        f"{new.semantic_id!r}, while already contained element "
-                        f"{item!r} has semantic_id {item.semantic_id!r}, which "
-                        "aren't equal.",
-                    )
+            item = next(
+                (item for item in existing if item.semantic_id is not None), None
+            )
+            if item is not None and new.semantic_id != item.semantic_id:
+                raise base.AASConstraintViolation(
+                    114,
+                    f"Element to be added {new!r} has semantic_id "
+                    f"{new.semantic_id!r}, while already contained element "
+                    f"{item!r} has semantic_id {item.semantic_id!r}, which "
+                    "aren't equal.",
+                )
 
         # Re-assign id_short
         new.id_short = saved_id_short

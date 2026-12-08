@@ -376,6 +376,28 @@ class SubmodelElementListTest(unittest.TestCase):
             "test_list", model.MultiLanguageProperty, [mlp1, mlp2]
         )
 
+    def test_aasd_114_compares_first_item_with_semantic_id_only_ok(self):
+        semantic_id = model.ExternalReference(
+            (model.Key(model.KeyTypes.GLOBAL_REFERENCE, "urn:x-test:test"),)
+        )
+        list_ = model.SubmodelElementList(
+            "test_list",
+            model.MultiLanguageProperty,
+            [
+                model.MultiLanguageProperty(None),
+                model.MultiLanguageProperty(None, semantic_id=semantic_id),
+                model.MultiLanguageProperty(None, semantic_id=semantic_id),
+            ],
+        )
+
+        def existing():
+            yield from list_.value[:2]
+            self.fail("AASd-114 check iterated past the first item with a semantic_id")
+
+        list_._check_constraints(
+            model.MultiLanguageProperty(None, semantic_id=semantic_id), existing()
+        )
+
     def test_aasd_108_add_set(self):
         prop = model.Property(None, model.datatypes.Int)
         mlp1 = model.MultiLanguageProperty(None)
