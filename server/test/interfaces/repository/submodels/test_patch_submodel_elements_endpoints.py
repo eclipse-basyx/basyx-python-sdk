@@ -65,8 +65,11 @@ class SubmodelElementPatchTestBase(RepositoryEndpointTestBase):
         ├── OperationList  SubmodelElementList of Operation = [Operation]
         ├── Entity         Entity CoManagedEntity
         │   └── Statement  Property xs:string = "statement"
-        └── Relationship   AnnotatedRelationshipElement Temperature -> Range
-            └── Annotation Property xs:string = "annotation"
+        ├── Relationship   AnnotatedRelationshipElement Temperature -> Range
+        │   └── Annotation Property xs:string = "annotation"
+        ├── MultiLanguage  MultiLanguageProperty {"en": "Hello"}
+        ├── Reference      ReferenceElement -> https://example.org/Old
+        └── Event          BasicEventElement observed Temperature, output, on
 
     idShortPaths in URLs are URL-encoded, e.g. ``List[1]`` is sent as ``List%5B1%5D``.
     """
@@ -119,6 +122,23 @@ class SubmodelElementPatchTestBase(RepositoryEndpointTestBase):
                         model.Range,
                     ),
                     annotation=(model.Property("Annotation", model.datatypes.String, "annotation"),),
+                ),
+                model.MultiLanguageProperty("MultiLanguage", model.MultiLanguageTextType({"en": "Hello"})),
+                model.ReferenceElement(
+                    "Reference",
+                    model.ExternalReference((model.Key(model.KeyTypes.GLOBAL_REFERENCE, "https://example.org/Old"),)),
+                ),
+                model.BasicEventElement(
+                    "Event",
+                    model.ModelReference(
+                        (
+                            model.Key(model.KeyTypes.SUBMODEL, SUBMODEL_ID),
+                            model.Key(model.KeyTypes.PROPERTY, "Temperature"),
+                        ),
+                        model.Property,
+                    ),
+                    model.Direction.OUTPUT,
+                    model.StateOfEvent.ON,
                 ),
             ),
         )
@@ -1027,6 +1047,94 @@ class SubmodelElementValuePatchEndpointTest(SubmodelElementPatchTestBase):
         self.assertEqual("text/plain", blob.content_type)
         self.assertEqual(b"new", blob.value)
 
+    @with_json_client
+    def test_submodel_element_value_patch_range_keeps_absent_bound(self, format_client: FormatClient):
+        body = {"max": 15}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Range/$value", data=json.dumps(body))
+
+        self.assert_204(response)
+        stored_range = element_of(self.stored_submodel(), "Range", model.Range)
+        self.assertEqual(0, stored_range.min)
+        self.assertEqual(15, stored_range.max)
+
+    @with_json_client
+    def test_submodel_element_value_patch_entity_and_statement_together(self, format_client: FormatClient):
+        body = {
+            "entityType": "SelfManagedEntity",
+            "globalAssetId": "https://example.org/Asset",
+            "statements": {"Statement": "patched"},
+        }
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Entity/$value", data=json.dumps(body))
+
+        self.assert_204(response)
+        stored = self.stored_submodel()
+        entity = element_of(stored, "Entity", model.Entity)
+        statement = element_of(stored, ["Entity", "Statement"], model.Property)
+        self.assertIs(model.EntityType.SELF_MANAGED_ENTITY, entity.entity_type)
+        self.assertEqual("https://example.org/Asset", entity.global_asset_id)
+        self.assertEqual("patched", statement.value)
+        self.assertIs(stored, entity.parent)
+        self.assertIs(entity, statement.parent)
+
+    @with_json_client
+    def test_submodel_element_value_patch_annotated_relationship_element_and_annotation_together(
+        self, format_client: FormatClient
+    ):
+        body = {
+            "first": {
+                "type": "ModelReference",
+                "keys": [
+                    {"type": "Submodel", "value": SUBMODEL_ID},
+                    {"type": "SubmodelElementCollection", "value": "Collection"},
+                ],
+            },
+            "annotations": {"Annotation": "patched"},
+        }
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Relationship/$value", data=json.dumps(body))
+
+        self.assert_204(response)
+        stored = self.stored_submodel()
+        relationship = element_of(stored, "Relationship", model.AnnotatedRelationshipElement)
+        annotation = element_of(stored, ["Relationship", "Annotation"], model.Property)
+        expected_first = model.ModelReference(
+            (
+                model.Key(model.KeyTypes.SUBMODEL, SUBMODEL_ID),
+                model.Key(model.KeyTypes.SUBMODEL_ELEMENT_COLLECTION, "Collection"),
+            ),
+            model.SubmodelElementCollection,
+        )
+        self.assertEqual(expected_first, relationship.first)
+        self.assertEqual("patched", annotation.value)
+        self.assertIs(stored, relationship.parent)
+        self.assertIs(relationship, annotation.parent)
+
+    @with_json_client
+    def test_submodel_element_value_patch_multi_language_property(self, format_client: FormatClient):
+        body = [{"de": "Hallo"}, {"en": "Hi"}]
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/MultiLanguage/$value", data=json.dumps(body))
+
+        self.assert_204(response)
+        self.assertEqual(
+            model.MultiLanguageTextType({"de": "Hallo", "en": "Hi"}),
+            element_of(self.stored_submodel(), "MultiLanguage", model.MultiLanguageProperty).value,
+        )
+
+    @with_json_client
+    def test_submodel_element_value_patch_reference_element(self, format_client: FormatClient):
+        body = {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://example.org/New"}]}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Reference/$value", data=json.dumps(body))
+
+        self.assert_204(response)
+        self.assertEqual(
+            model.ExternalReference((model.Key(model.KeyTypes.GLOBAL_REFERENCE, "https://example.org/New"),)),
+            element_of(self.stored_submodel(), "Reference", model.ReferenceElement).value,
+        )
+
     # ------------------------------------------------------------------ null
 
     @with_json_client
@@ -1046,6 +1154,49 @@ class SubmodelElementValuePatchEndpointTest(SubmodelElementPatchTestBase):
     @with_json_client
     def test_submodel_element_value_patch_null_list_returns_400(self, format_client: FormatClient):
         response = format_client.patch(f"{ELEMENTS_PATH}/List/$value", data="null")
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_value_patch_null_clears_range_bound(self, format_client: FormatClient):
+        body = {"min": None}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Range/$value", data=json.dumps(body))
+
+        self.assert_204(response)
+        stored_range = element_of(self.stored_submodel(), "Range", model.Range)
+        self.assertIsNone(stored_range.min)
+        self.assertEqual(10, stored_range.max)
+
+    @with_json_client
+    def test_submodel_element_value_patch_null_clears_reference_element_value(self, format_client: FormatClient):
+        response = format_client.patch(f"{ELEMENTS_PATH}/Reference/$value", data="null")
+
+        self.assert_204(response)
+        self.assertIsNone(element_of(self.stored_submodel(), "Reference", model.ReferenceElement).value)
+
+    @with_json_client
+    def test_submodel_element_value_patch_null_observed_returns_400(self, format_client: FormatClient):
+        body = {"observed": None}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Event/$value", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_value_patch_null_range_returns_400(self, format_client: FormatClient):
+        response = format_client.patch(f"{ELEMENTS_PATH}/Range/$value", data="null")
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_value_patch_null_statements_returns_400(self, format_client: FormatClient):
+        body = {"statements": None}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Entity/$value", data=json.dumps(body))
 
         self.assert_error(response, 400)
         self.assert_store_unchanged(self.create_submodel())
@@ -1086,6 +1237,35 @@ class SubmodelElementValuePatchEndpointTest(SubmodelElementPatchTestBase):
         response = format_client.patch(f"{ELEMENTS_PATH}/List%5B2%5D/$value", data=json.dumps(body))
 
         self.assert_error(response, 404)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_value_patch_unknown_nested_path_returns_404(self, format_client: FormatClient):
+        body = "new"
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Collection.Unknown/$value", data=json.dumps(body))
+
+        self.assert_error(response, 404)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_value_patch_unknown_statement_returns_400_without_changes(
+        self, format_client: FormatClient
+    ):
+        body = {"statements": {"Statement": "patched", "Unknown": "new"}}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Entity/$value", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_value_patch_range_unknown_key_returns_400(self, format_client: FormatClient):
+        body = {"min": 0, "valueType": "xs:long"}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Range/$value", data=json.dumps(body))
+
+        self.assert_error(response, 400)
         self.assert_store_unchanged(self.create_submodel())
 
     # ------------------------------------------------------------------ elements without a ValueOnly representation
@@ -1160,6 +1340,44 @@ class SubmodelElementValuePatchEndpointTest(SubmodelElementPatchTestBase):
     @with_json_client
     def test_submodel_element_value_patch_object_for_list_returns_400(self, format_client: FormatClient):
         body = {"0": 10}
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/List/$value", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_value_patch_number_as_string_returns_400(self, format_client: FormatClient):
+        body = "25"
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Temperature/$value", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_value_patch_number_for_string_returns_400(self, format_client: FormatClient):
+        body = 5
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Collection.Nested/$value", data=json.dumps(body))
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_value_patch_fraction_for_int_returns_400(self, format_client: FormatClient):
+        body = "25.0"
+
+        response = format_client.patch(f"{ELEMENTS_PATH}/Temperature/$value", data=body)
+
+        self.assert_error(response, 400)
+        self.assert_store_unchanged(self.create_submodel())
+
+    @with_json_client
+    def test_submodel_element_value_patch_list_with_invalid_item_returns_400_without_changes(
+        self, format_client: FormatClient
+    ):
+        body = [10, "x"]
 
         response = format_client.patch(f"{ELEMENTS_PATH}/List/$value", data=json.dumps(body))
 
