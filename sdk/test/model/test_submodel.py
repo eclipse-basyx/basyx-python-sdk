@@ -398,6 +398,36 @@ class SubmodelElementListTest(unittest.TestCase):
             model.MultiLanguageProperty(None, semantic_id=semantic_id), existing()
         )
 
+    def test_check_constraints_keeps_id_short_of_rejected_item(self):
+        prop = model.Property("test_prop", model.datatypes.Int)
+        list_ = model.SubmodelElementList("test_list", model.MultiLanguageProperty)
+
+        with self.assertRaises(model.AASConstraintViolation) as cm:
+            list_.add_referable(prop)
+
+        self.assertEqual(108, cm.exception.constraint_id)
+        self.assertEqual("test_prop", prop.id_short)
+
+    def test_check_constraints_unsets_generated_id_short_of_rejected_item(self):
+        prop = model.Property(None, model.datatypes.Int)
+        list_ = model.SubmodelElementList("test_list", model.MultiLanguageProperty)
+
+        with self.assertRaises(model.AASConstraintViolation):
+            list_.add_referable(prop)
+
+        self.assertIsNone(prop.id_short)
+
+    def test_check_constraints_of_contained_item_ok(self):
+        mlp = model.MultiLanguageProperty(None)
+        list_ = model.SubmodelElementList(
+            "test_list", model.MultiLanguageProperty, [mlp]
+        )
+        id_short = mlp.id_short
+
+        list_._check_constraints(mlp, list_.value)
+
+        self.assertEqual(id_short, mlp.id_short)
+
     def test_aasd_108_add_set(self):
         prop = model.Property(None, model.datatypes.Int)
         mlp1 = model.MultiLanguageProperty(None)

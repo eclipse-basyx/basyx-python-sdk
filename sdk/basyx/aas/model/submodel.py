@@ -913,11 +913,19 @@ class SubmodelElementList(SubmodelElement, base.UniqueIdShortNamespace, Generic[
         ):
             old.id_short = None
 
+    def _repr_item(self, item: _SE) -> str:
+        # Since generated id_shorts contain randomness, leave them out for pretty and predictable error messages.
+        # Contained items are represented by their index instead, so this only affects items that are being added.
+        if (
+            item.parent is not self
+            and item.id_short is not None
+            and item.id_short.startswith(self.GENERATED_ID_SHORT_PREFIX)
+        ):
+            return item.__class__.__name__
+        return repr(item)
+
     def _check_constraints(self, new: _SE, existing: Iterable[_SE]) -> None:
-        # Since the id_short contains randomness, unset it temporarily for pretty and predictable error messages.
-        # This also prevents the random id_short from remaining set in case a constraint violation is encountered.
-        saved_id_short = new.id_short
-        new.id_short = None
+        # The id_short of new is not touched here: if a constraint is violated, _unset_id_short() is called anyway.
 
         # We can't use isinstance(new, self.type_value_list_element) here, because each subclass of
         # self.type_value_list_element wouldn't raise a ConstraintViolation, when it should.
@@ -927,7 +935,7 @@ class SubmodelElementList(SubmodelElement, base.UniqueIdShortNamespace, Generic[
                 108,
                 "All first level elements must be of the type specified in "
                 f"type_value_list_element={self.type_value_list_element.__name__}, "
-                f"got {new!r}",
+                f"got {self._repr_item(new)}",
             )
 
         if (
@@ -943,7 +951,7 @@ class SubmodelElementList(SubmodelElement, base.UniqueIdShortNamespace, Generic[
                 107,
                 f"If semantic_id_list_element={self.semantic_id_list_element!r} "
                 "is specified all first level children must have the same "
-                f"semantic_id, got {new!r} with semantic_id={new.semantic_id!r}",
+                f"semantic_id, got {self._repr_item(new)} with semantic_id={new.semantic_id!r}",
             )
 
         # If we got here we know that `new` is an instance of type_value_list_element and that type_value_list_element
@@ -959,7 +967,7 @@ class SubmodelElementList(SubmodelElement, base.UniqueIdShortNamespace, Generic[
                 "All first level elements must have the value_type "  # type: ignore
                 "specified by value_type_list_element="
                 f"{self.value_type_list_element.__name__}, got "  # type: ignore
-                f"{new!r} with value_type={new.value_type.__name__}",  # type: ignore
+                f"{self._repr_item(new)} with value_type={new.value_type.__name__}",  # type: ignore
             )
 
         # If semantic_id_list_element is not None that would already enforce the semantic_id for all first level
@@ -973,14 +981,11 @@ class SubmodelElementList(SubmodelElement, base.UniqueIdShortNamespace, Generic[
             if item is not None and new.semantic_id != item.semantic_id:
                 raise base.AASConstraintViolation(
                     114,
-                    f"Element to be added {new!r} has semantic_id "
+                    f"Element to be added {self._repr_item(new)} has semantic_id "
                     f"{new.semantic_id!r}, while already contained element "
                     f"{item!r} has semantic_id {item.semantic_id!r}, which "
                     "aren't equal.",
                 )
-
-        # Re-assign id_short
-        new.id_short = saved_id_short
 
     @property
     def value(self) -> base.OrderedNamespaceSet[_SE]:
