@@ -2426,7 +2426,8 @@ class NamespaceSet(MutableSet[_NSO], Generic[_NSO]):
         """
         Replace all objects of this set with the given ones, atomically.
 
-        This is the implementation of assignments to NamespaceSet attributes, see ``Namespace.__setattr__()``.
+        This is the implementation of assignments to NamespaceSet attributes, see
+        :class:`~basyx.aas.model.base.NamespaceSetAttribute`.
         If adding one of the new items fails, the previous content of the set is restored.
 
         :param items: The objects this set should contain afterwards
