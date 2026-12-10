@@ -9,7 +9,6 @@ from .helpers import RepositoryEndpointTestBase
 
 
 class RepositoryServiceDescriptionTest(RepositoryEndpointTestBase):
-
     def test_description(self) -> None:
         response = self.client.get("/description")
         self.assertEqual(200, response.status_code)

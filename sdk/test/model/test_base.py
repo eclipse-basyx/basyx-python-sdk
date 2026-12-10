@@ -32,9 +32,7 @@ class KeyTest(unittest.TestCase):
     def test_from_referable(self):
         mlp1 = model.MultiLanguageProperty(None)
         mlp2 = model.MultiLanguageProperty(None)
-        se_list = model.SubmodelElementList(
-            "list", model.MultiLanguageProperty, [mlp1, mlp2]
-        )
+        se_list = model.SubmodelElementList("list", model.MultiLanguageProperty, [mlp1, mlp2])
         self.assertEqual(
             model.Key(model.KeyTypes.MULTI_LANGUAGE_PROPERTY, "0"),
             model.Key.from_referable(mlp1),
@@ -98,24 +96,14 @@ def generate_example_referable_tree() -> model.Referable:
         referable = ExampleReferableWithNamespace()
         referable.id_short = id_short
         if child:
-            model.NamespaceSet(
-                parent=referable, attribute_names=[("id_short", True)], items=[child]
-            )
+            model.NamespaceSet(parent=referable, attribute_names=[("id_short", True)], items=[child])
         return referable
 
     example_grandchild = generate_example_referable_with_namespace("exampleGrandchild")
-    example_child = generate_example_referable_with_namespace(
-        "exampleChild", example_grandchild
-    )
-    example_referable = generate_example_referable_with_namespace(
-        "exampleReferable", example_child
-    )
-    example_parent = generate_example_referable_with_namespace(
-        "exampleParent", example_referable
-    )
-    generate_example_referable_with_namespace(
-        "exampleGrandparent", example_parent
-    )
+    example_child = generate_example_referable_with_namespace("exampleChild", example_grandchild)
+    example_referable = generate_example_referable_with_namespace("exampleReferable", example_child)
+    example_parent = generate_example_referable_with_namespace("exampleParent", example_referable)
+    generate_example_referable_with_namespace("exampleGrandparent", example_parent)
 
     return example_referable
 
@@ -189,9 +177,7 @@ class ReferableTest(unittest.TestCase):
         ref_child.parent = identifiable
 
         list1 = model.SubmodelElementList("List1", model.SubmodelElementList)
-        list2 = model.SubmodelElementList(
-            None, model.Property, value_type_list_element=model.datatypes.Int
-        )
+        list2 = model.SubmodelElementList(None, model.Property, value_type_list_element=model.datatypes.Int)
         prop1 = model.Property(None, model.datatypes.Int)
 
         list1.parent = ref_child
@@ -224,14 +210,10 @@ class ReferableTest(unittest.TestCase):
                     - SMC: MySubmodelElementCollectionInSML3
                         - Property: "MySubTestValue3"
         """
-        MySubmodelElementCollection = model.SubmodelElementCollection(
-            "MySubmodelElementCollection"
-        )
+        MySubmodelElementCollection = model.SubmodelElementCollection("MySubmodelElementCollection")
         MySubProperty1 = model.Property("MySubProperty1", model.datatypes.String)
         MySubProperty2 = model.Property("MySubProperty2", model.datatypes.String)
-        MySubSubmodelElementCollection = model.SubmodelElementCollection(
-            "MySubSubmodelElementCollection"
-        )
+        MySubSubmodelElementCollection = model.SubmodelElementCollection("MySubSubmodelElementCollection")
         MySubSubProperty1 = model.Property("MySubSubProperty1", model.datatypes.String)
         MySubSubProperty2 = model.Property("MySubSubProperty2", model.datatypes.String)
         MySubSubmodelElementList1 = model.SubmodelElementList(
@@ -241,12 +223,8 @@ class ReferableTest(unittest.TestCase):
         )
         MySubTestValue1 = model.Property(None, model.datatypes.String)
         MySubTestValue2 = model.Property(None, model.datatypes.String)
-        MySubSubmodelElementList2 = model.SubmodelElementList(
-            "MySubSubmodelElementList2", model.SubmodelElementList
-        )
-        MySubSubmodelElementList3 = model.SubmodelElementList(
-            None, model.SubmodelElementCollection
-        )
+        MySubSubmodelElementList2 = model.SubmodelElementList("MySubSubmodelElementList2", model.SubmodelElementList)
+        MySubSubmodelElementList3 = model.SubmodelElementList(None, model.SubmodelElementCollection)
         MySubmodelElementCollectionInSML3 = model.SubmodelElementCollection(None)
         MySubTestValue3 = model.Property("MySubTestValue3", model.datatypes.String)
 
@@ -296,14 +274,10 @@ class ReferableTest(unittest.TestCase):
         self.assertEqual("NewCat", example_submodel.category)
         self.assertEqual("NewRelElCat", example_relel.category)
         # References to Referable objects shall remain stable
-        self.assertIs(
-            example_relel, example_submodel.get_referable("ExampleRelationshipElement")
-        )
+        self.assertIs(example_relel, example_submodel.get_referable("ExampleRelationshipElement"))
         self.assertIs(
             example_relel,
-            example_submodel.submodel_element.get(
-                "id_short", "ExampleRelationshipElement"
-            ),
+            example_submodel.submodel_element.get("id_short", "ExampleRelationshipElement"),
         )
         # Check Namespace & parent consistency
         self.assertIs(
@@ -351,16 +325,12 @@ class ReferableTest(unittest.TestCase):
             next(iter(collection.value))
 
 
-class ExampleNamespaceReferable(
-    model.UniqueIdShortNamespace, model.UniqueSemanticIdNamespace, model.Identifiable
-):
+class ExampleNamespaceReferable(model.UniqueIdShortNamespace, model.UniqueSemanticIdNamespace, model.Identifiable):
     def __init__(self, values=()):
         super().__init__()
         # The 'id' is required by Referable.__repr__() in error messages.
         self.id = self.__class__.__name__
-        self.set1 = model.NamespaceSet(
-            self, [("id_short", False), ("semantic_id", True)]
-        )
+        self.set1 = model.NamespaceSet(self, [("id_short", False), ("semantic_id", True)])
         self.set2 = model.NamespaceSet(self, [("id_short", False)], values)
         self.set3 = model.NamespaceSet(self, [("name", True)])
         self.set4 = model.NamespaceSet(self, [("type", True)])
@@ -401,52 +371,24 @@ class ModelNamespaceTest(unittest.TestCase):
                 ),
             )
         )
-        self.prop1 = model.Property(
-            "Prop1", model.datatypes.Int, semantic_id=self.propSemanticID
-        )
-        self.prop2 = model.Property(
-            "Prop2", model.datatypes.Int, semantic_id=self.propSemanticID
-        )
-        self.prop3 = model.Property(
-            "Prop2", model.datatypes.Int, semantic_id=self.propSemanticID2
-        )
-        self.prop4 = model.Property(
-            "Prop3", model.datatypes.Int, semantic_id=self.propSemanticID
-        )
-        self.prop5 = model.Property(
-            "Prop3", model.datatypes.Int, semantic_id=self.propSemanticID2
-        )
-        self.prop6 = model.Property(
-            "Prop4", model.datatypes.Int, semantic_id=self.propSemanticID2
-        )
-        self.prop7 = model.Property(
-            "Prop2", model.datatypes.Int, semantic_id=self.propSemanticID3
-        )
-        self.prop8 = model.Property(
-            "ProP2", model.datatypes.Int, semantic_id=self.propSemanticID3
-        )
-        self.prop1alt = model.Property(
-            "Prop1", model.datatypes.Int, semantic_id=self.propSemanticID
-        )
+        self.prop1 = model.Property("Prop1", model.datatypes.Int, semantic_id=self.propSemanticID)
+        self.prop2 = model.Property("Prop2", model.datatypes.Int, semantic_id=self.propSemanticID)
+        self.prop3 = model.Property("Prop2", model.datatypes.Int, semantic_id=self.propSemanticID2)
+        self.prop4 = model.Property("Prop3", model.datatypes.Int, semantic_id=self.propSemanticID)
+        self.prop5 = model.Property("Prop3", model.datatypes.Int, semantic_id=self.propSemanticID2)
+        self.prop6 = model.Property("Prop4", model.datatypes.Int, semantic_id=self.propSemanticID2)
+        self.prop7 = model.Property("Prop2", model.datatypes.Int, semantic_id=self.propSemanticID3)
+        self.prop8 = model.Property("ProP2", model.datatypes.Int, semantic_id=self.propSemanticID3)
+        self.prop1alt = model.Property("Prop1", model.datatypes.Int, semantic_id=self.propSemanticID)
         self.collection1 = model.SubmodelElementCollection(None)
         self.list1 = model.SubmodelElementList(
             "List1", model.SubmodelElementCollection, semantic_id=self.propSemanticID
         )
-        self.qualifier1 = model.Qualifier(
-            "type1", model.datatypes.Int, 1, semantic_id=self.propSemanticID
-        )
-        self.qualifier2 = model.Qualifier(
-            "type2", model.datatypes.Int, 1, semantic_id=self.propSemanticID2
-        )
-        self.qualifier1alt = model.Qualifier(
-            "type1", model.datatypes.Int, 1, semantic_id=self.propSemanticID
-        )
-        self.extension1 = model.Extension(
-            "Ext1", model.datatypes.Int, 1, semantic_id=self.propSemanticID
-        )
-        self.extension2 = model.Extension(
-            "Ext2", model.datatypes.Int, 1, semantic_id=self.propSemanticID2
-        )
+        self.qualifier1 = model.Qualifier("type1", model.datatypes.Int, 1, semantic_id=self.propSemanticID)
+        self.qualifier2 = model.Qualifier("type2", model.datatypes.Int, 1, semantic_id=self.propSemanticID2)
+        self.qualifier1alt = model.Qualifier("type1", model.datatypes.Int, 1, semantic_id=self.propSemanticID)
+        self.extension1 = model.Extension("Ext1", model.datatypes.Int, 1, semantic_id=self.propSemanticID)
+        self.extension2 = model.Extension("Ext2", model.datatypes.Int, 1, semantic_id=self.propSemanticID2)
         self.namespace = self._namespace_class()
         self.namespace3 = self._namespace_class_qualifier()
 
@@ -458,9 +400,7 @@ class ModelNamespaceTest(unittest.TestCase):
         self.assertEqual(0, len(self.namespace.set1))
         # After pop, adding a new item with the same semantic_id must NOT raise AASConstraintViolation —
         # it would if the popped item's semantic_id entry were still in the backend
-        new_prop = model.Property(
-            "NewProp", model.datatypes.Int, semantic_id=self.propSemanticID
-        )
+        new_prop = model.Property("NewProp", model.datatypes.Int, semantic_id=self.propSemanticID)
         self.namespace.set1.add(new_prop)
         self.assertEqual(1, len(self.namespace.set1))
 
@@ -696,9 +636,7 @@ class ModelNamespaceTest(unittest.TestCase):
 
     def test_Namespace(self) -> None:
         with self.assertRaises(model.AASConstraintViolation) as cm:
-            ExampleNamespaceReferable(
-                [self.prop1, self.prop2, self.prop1alt]
-            )
+            ExampleNamespaceReferable([self.prop1, self.prop2, self.prop1alt])
         self.assertEqual(
             "Object with attribute (name='id_short', value='Prop1') is already present in this set "
             "of objects (Constraint AASd-022)",
@@ -711,8 +649,7 @@ class ModelNamespaceTest(unittest.TestCase):
         with self.assertRaises(KeyError) as cm2:
             namespace.get_referable("Prop3")
         self.assertEqual(
-            "'Referable with id_short Prop3 not found in "
-            f"{self._namespace_class.__name__}[{self.namespace.id}]'",
+            f"'Referable with id_short Prop3 not found in {self._namespace_class.__name__}[{self.namespace.id}]'",
             str(cm2.exception),
         )
 
@@ -720,16 +657,14 @@ class ModelNamespaceTest(unittest.TestCase):
         with self.assertRaises(KeyError) as cm3:
             namespace.get_referable("Prop2")
         self.assertEqual(
-            "'Referable with id_short Prop2 not found in "
-            f"{self._namespace_class.__name__}[{self.namespace.id}]'",
+            f"'Referable with id_short Prop2 not found in {self._namespace_class.__name__}[{self.namespace.id}]'",
             str(cm3.exception),
         )
 
         with self.assertRaises(KeyError) as cm4:
             namespace.remove_referable("Prop2")
         self.assertEqual(
-            "'Referable with id_short Prop2 not found in "
-            f"{self._namespace_class.__name__}[{self.namespace.id}]'",
+            f"'Referable with id_short Prop2 not found in {self._namespace_class.__name__}[{self.namespace.id}]'",
             str(cm4.exception),
         )
 
@@ -749,8 +684,7 @@ class ModelNamespaceTest(unittest.TestCase):
         with self.assertRaises(KeyError) as cm_2:
             self.namespace.get_referable(["List1", "0", "Prop2"])
         self.assertEqual(
-            "'Referable with id_short Prop2 not found in "
-            f"SubmodelElementCollection[{self.namespace.id} / List1[0]]'",
+            f"'Referable with id_short Prop2 not found in SubmodelElementCollection[{self.namespace.id} / List1[0]]'",
             str(cm_2.exception),
         )
 
@@ -778,8 +712,7 @@ class ModelNamespaceTest(unittest.TestCase):
         with self.assertRaises(KeyError) as cm:
             self.namespace.get_referable("Prop1")
         self.assertEqual(
-            "'Referable with id_short Prop1 not found in "
-            f"{self._namespace_class.__name__}[{self.namespace.id}]'",
+            f"'Referable with id_short Prop1 not found in {self._namespace_class.__name__}[{self.namespace.id}]'",
             str(cm.exception),
         )
         self.assertIs(self.prop2, self.namespace.get_referable("Prop2"))
@@ -808,25 +741,13 @@ class ModelNamespaceTest(unittest.TestCase):
         # Prop2 is getting deleted since it does not exist in namespace2.set1
         # Prop3 is getting added, since it does not exist in namespace1.set1 yet
         namespace1 = self._namespace_class()
-        prop1 = model.Property(
-            "Prop1", model.datatypes.Int, 1, semantic_id=self.propSemanticID
-        )
-        prop2 = model.Property(
-            "Prop2", model.datatypes.Int, 0, semantic_id=self.propSemanticID2
-        )
+        prop1 = model.Property("Prop1", model.datatypes.Int, 1, semantic_id=self.propSemanticID)
+        prop2 = model.Property("Prop2", model.datatypes.Int, 0, semantic_id=self.propSemanticID2)
         namespace1.set2.add(prop1)
         namespace1.set2.add(prop2)
         namespace2 = self._namespace_class()
-        namespace2.set2.add(
-            model.Property(
-                "Prop1", model.datatypes.Int, 0, semantic_id=self.propSemanticID
-            )
-        )
-        namespace2.set2.add(
-            model.Property(
-                "Prop3", model.datatypes.Int, 2, semantic_id=self.propSemanticID2
-            )
-        )
+        namespace2.set2.add(model.Property("Prop1", model.datatypes.Int, 0, semantic_id=self.propSemanticID))
+        namespace2.set2.add(model.Property("Prop3", model.datatypes.Int, 2, semantic_id=self.propSemanticID2))
         namespace1.set2.update_nss_from(namespace2.set2)
         # Check that Prop1 got updated correctly
         self.assertIs(namespace1.get_referable("Prop1"), prop1)
@@ -846,18 +767,12 @@ class ModelNamespaceTest(unittest.TestCase):
     def test_qualifiable_id_short_namespace(self) -> None:
         prop1 = model.Property("Prop1", model.datatypes.Int, 1)
         qualifier1 = model.Qualifier("Qualifier1", model.datatypes.Int, 2)
-        submodel_element_collection = model.SubmodelElementCollection(
-            "test_SMC", [prop1], qualifier=[qualifier1]
-        )
+        submodel_element_collection = model.SubmodelElementCollection("test_SMC", [prop1], qualifier=[qualifier1])
         self.assertIs(submodel_element_collection.get_referable("Prop1"), prop1)
-        self.assertIs(
-            submodel_element_collection.get_qualifier_by_type("Qualifier1"), qualifier1
-        )
+        self.assertIs(submodel_element_collection.get_qualifier_by_type("Qualifier1"), qualifier1)
 
     def test_aasd_117(self) -> None:
-        property = model.Property(
-            None, model.datatypes.Int, semantic_id=self.propSemanticID
-        )
+        property = model.Property(None, model.datatypes.Int, semantic_id=self.propSemanticID)
         se_collection = model.SubmodelElementCollection("foo")
         with self.assertRaises(model.AASConstraintViolation) as cm:
             se_collection.add_referable(property)
@@ -878,16 +793,12 @@ class ModelNamespaceTest(unittest.TestCase):
         property.id_short = "bar"
 
 
-class ExampleOrderedNamespace(
-    model.UniqueIdShortNamespace, model.UniqueSemanticIdNamespace, model.Identifiable
-):
+class ExampleOrderedNamespace(model.UniqueIdShortNamespace, model.UniqueSemanticIdNamespace, model.Identifiable):
     def __init__(self, values=()):
         super().__init__()
         # The 'id' is required by Referable.__repr__() in error messages.
         self.id = self.__class__.__name__
-        self.set1 = model.OrderedNamespaceSet(
-            self, [("id_short", False), ("semantic_id", True)]
-        )
+        self.set1 = model.OrderedNamespaceSet(self, [("id_short", False), ("semantic_id", True)])
         self.set2 = model.OrderedNamespaceSet(self, [("id_short", False)], values)
         self.set3 = model.NamespaceSet(self, [("name", True)])
         self.set4 = model.NamespaceSet(self, [("type", True)])
@@ -920,9 +831,7 @@ class ModelOrderedNamespaceTest(ModelNamespaceTest):
             "set of objects (Constraint AASd-022)",
             str(cm.exception),
         )
-        prop3 = model.Property(
-            "Prop3", model.datatypes.Int, semantic_id=self.propSemanticID3
-        )
+        prop3 = model.Property("Prop3", model.datatypes.Int, semantic_id=self.propSemanticID3)
         self.assertEqual(2, len(self.namespace.set2))
         self.namespace.set2[1] = prop3
         self.assertEqual(2, len(self.namespace.set2))
@@ -944,8 +853,7 @@ class ModelOrderedNamespaceTest(ModelNamespaceTest):
         with self.assertRaises(KeyError) as cm2:
             namespace2.get_referable("Prop1")
         self.assertEqual(
-            "'Referable with id_short Prop1 not found in "
-            f"{self._namespace_class.__name__}[{self.namespace.id}]'",  # type: ignore[has-type]
+            f"'Referable with id_short Prop1 not found in {self._namespace_class.__name__}[{self.namespace.id}]'",  # type: ignore[has-type]
             str(cm2.exception),
         )
 
@@ -953,24 +861,14 @@ class ModelOrderedNamespaceTest(ModelNamespaceTest):
         # __setitem__ int must place the new item at the exact index of the replaced item.
         # Items before and after the replaced index must not shift.
         ns = ExampleOrderedNamespace()
-        sid1 = model.ExternalReference(
-            (model.Key(model.KeyTypes.GLOBAL_REFERENCE, "http://example.org/s1"),)
-        )
-        sid2 = model.ExternalReference(
-            (model.Key(model.KeyTypes.GLOBAL_REFERENCE, "http://example.org/s2"),)
-        )
-        sid3 = model.ExternalReference(
-            (model.Key(model.KeyTypes.GLOBAL_REFERENCE, "http://example.org/s3"),)
-        )
-        sid4 = model.ExternalReference(
-            (model.Key(model.KeyTypes.GLOBAL_REFERENCE, "http://example.org/s4"),)
-        )
+        sid1 = model.ExternalReference((model.Key(model.KeyTypes.GLOBAL_REFERENCE, "http://example.org/s1"),))
+        sid2 = model.ExternalReference((model.Key(model.KeyTypes.GLOBAL_REFERENCE, "http://example.org/s2"),))
+        sid3 = model.ExternalReference((model.Key(model.KeyTypes.GLOBAL_REFERENCE, "http://example.org/s3"),))
+        sid4 = model.ExternalReference((model.Key(model.KeyTypes.GLOBAL_REFERENCE, "http://example.org/s4"),))
         p0 = model.Property("PA", model.datatypes.Int, semantic_id=sid1)
         old = model.Property("PB", model.datatypes.Int, semantic_id=sid2)
         p2 = model.Property("PC", model.datatypes.Int, semantic_id=sid3)
-        new = model.Property(
-            "PB", model.datatypes.Int, semantic_id=sid4
-        )  # same id_short as old
+        new = model.Property("PB", model.datatypes.Int, semantic_id=sid4)  # same id_short as old
         ns.set1.add(p0)
         ns.set1.add(old)
         ns.set1.add(p2)
@@ -989,21 +887,11 @@ class ModelOrderedNamespaceTest(ModelNamespaceTest):
     def test_ordered_namespaceset_slice_setitem_preserves_order(self) -> None:
         # Replace a slice of items; the new items must appear in the correct positions after replacement
         ns = ExampleOrderedNamespace()
-        sid1 = model.ExternalReference(
-            (model.Key(model.KeyTypes.GLOBAL_REFERENCE, "http://example.org/sid1"),)
-        )
-        sid2 = model.ExternalReference(
-            (model.Key(model.KeyTypes.GLOBAL_REFERENCE, "http://example.org/sid2"),)
-        )
-        sid3 = model.ExternalReference(
-            (model.Key(model.KeyTypes.GLOBAL_REFERENCE, "http://example.org/sid3"),)
-        )
-        sid4 = model.ExternalReference(
-            (model.Key(model.KeyTypes.GLOBAL_REFERENCE, "http://example.org/sid4"),)
-        )
-        sid5 = model.ExternalReference(
-            (model.Key(model.KeyTypes.GLOBAL_REFERENCE, "http://example.org/sid5"),)
-        )
+        sid1 = model.ExternalReference((model.Key(model.KeyTypes.GLOBAL_REFERENCE, "http://example.org/sid1"),))
+        sid2 = model.ExternalReference((model.Key(model.KeyTypes.GLOBAL_REFERENCE, "http://example.org/sid2"),))
+        sid3 = model.ExternalReference((model.Key(model.KeyTypes.GLOBAL_REFERENCE, "http://example.org/sid3"),))
+        sid4 = model.ExternalReference((model.Key(model.KeyTypes.GLOBAL_REFERENCE, "http://example.org/sid4"),))
+        sid5 = model.ExternalReference((model.Key(model.KeyTypes.GLOBAL_REFERENCE, "http://example.org/sid5"),))
         p1 = model.Property("PA", model.datatypes.Int, semantic_id=sid1)
         p2 = model.Property("PB", model.datatypes.Int, semantic_id=sid2)
         p3 = model.Property("PC", model.datatypes.Int, semantic_id=sid3)
@@ -1041,9 +929,7 @@ class ExternalReferenceTest(unittest.TestCase):
             f"{keys[0]!r} (Constraint AASd-122)",
             str(cm.exception),
         )
-        model.ExternalReference(
-            (model.Key(model.KeyTypes.GLOBAL_REFERENCE, "urn:x-test:x"),)
-        )
+        model.ExternalReference((model.Key(model.KeyTypes.GLOBAL_REFERENCE, "urn:x-test:x"),))
 
         # AASd-124
         keys = (
@@ -1100,9 +986,7 @@ class ModelReferenceTest(unittest.TestCase):
             f"must be one of FragmentKeyElements: {keys[2]!r} (Constraint AASd-125)",
             str(cm.exception),
         )
-        keys = tuple(keys[:2]) + (
-            model.Key(model.KeyTypes.FRAGMENT_REFERENCE, "urn:x-test:x"),
-        )
+        keys = tuple(keys[:2]) + (model.Key(model.KeyTypes.FRAGMENT_REFERENCE, "urn:x-test:x"),)
         model.ModelReference(keys, model.ConceptDescription)
 
         # AASd-126
@@ -1131,8 +1015,7 @@ class ModelReferenceTest(unittest.TestCase):
         with self.assertRaises(model.AASConstraintViolation) as cm:
             model.ModelReference(keys, model.Property)
         self.assertEqual(
-            f"{keys[-1]!r} is not preceded by a key of type File or Blob, but {keys[1]!r}"
-            f" (Constraint AASd-127)",
+            f"{keys[-1]!r} is not preceded by a key of type File or Blob, but {keys[1]!r} (Constraint AASd-127)",
             str(cm.exception),
         )
         keys = (keys[0], model.Key(model.KeyTypes.BLOB, "urn:x-test:x"), keys[2])
@@ -1157,9 +1040,7 @@ class ModelReferenceTest(unittest.TestCase):
         model.ModelReference(keys, model.Property)
 
     def test_set_reference(self):
-        ref = model.ModelReference(
-            (model.Key(model.KeyTypes.SUBMODEL, "urn:x-test:x"),), model.Submodel
-        )
+        ref = model.ModelReference((model.Key(model.KeyTypes.SUBMODEL, "urn:x-test:x"),), model.Submodel)
         with self.assertRaises(AttributeError) as cm:
             ref.type = model.Property
         self.assertEqual("Reference is immutable", str(cm.exception))
@@ -1176,9 +1057,7 @@ class ModelReferenceTest(unittest.TestCase):
         self.assertEqual("Reference is immutable", str(cm.exception))
 
     def test_equality(self):
-        ref = model.ModelReference(
-            (model.Key(model.KeyTypes.SUBMODEL, "urn:x-test:x"),), model.Submodel
-        )
+        ref = model.ModelReference((model.Key(model.KeyTypes.SUBMODEL, "urn:x-test:x"),), model.Submodel)
         ident = "test"
         self.assertEqual(ref.__eq__(ident), NotImplemented)
         ref_2 = model.ModelReference(
@@ -1197,9 +1076,7 @@ class ModelReferenceTest(unittest.TestCase):
             model.Submodel,
         )
         self.assertEqual(ref_2, ref_3)
-        referred_semantic_id = model.ExternalReference(
-            (model.Key(model.KeyTypes.GLOBAL_REFERENCE, "urn:x-test:x"),)
-        )
+        referred_semantic_id = model.ExternalReference((model.Key(model.KeyTypes.GLOBAL_REFERENCE, "urn:x-test:x"),))
         object.__setattr__(ref_2, "referred_semantic_id", referred_semantic_id)
         self.assertNotEqual(ref_2, ref_3)
         object.__setattr__(ref_3, "referred_semantic_id", referred_semantic_id)
@@ -1208,29 +1085,21 @@ class ModelReferenceTest(unittest.TestCase):
     def test_reference_typing(self) -> None:
         dummy_submodel = model.Submodel("urn:x-test:x")
 
-        class DummyIdentifiableProvider(
-            model.AbstractObjectProvider[model.Identifier, model.Identifiable]
-        ):
+        class DummyIdentifiableProvider(model.AbstractObjectProvider[model.Identifier, model.Identifiable]):
             def get_item(self, identifier: Identifier) -> Identifiable:
                 return dummy_submodel
 
-        x = model.ModelReference(
-            (model.Key(model.KeyTypes.SUBMODEL, "urn:x-test:x"),), model.Submodel
-        )
+        x = model.ModelReference((model.Key(model.KeyTypes.SUBMODEL, "urn:x-test:x"),), model.Submodel)
         submodel: model.Submodel = x.resolve(DummyIdentifiableProvider())
         self.assertIs(submodel, submodel)
 
     def test_resolve(self) -> None:
         prop = model.Property("prop", model.datatypes.Int)
         collection = model.SubmodelElementCollection(None, {prop})
-        list_ = model.SubmodelElementList(
-            "list", model.SubmodelElementCollection, {collection}
-        )
+        list_ = model.SubmodelElementList("list", model.SubmodelElementCollection, {collection})
         submodel = model.Submodel("urn:x-test:submodel", {list_})
 
-        class DummyIdentifiableProvider(
-            model.AbstractObjectProvider[model.Identifier, model.Identifiable]
-        ):
+        class DummyIdentifiableProvider(model.AbstractObjectProvider[model.Identifier, model.Identifiable]):
             def get_item(self, identifier: Identifier) -> Identifiable:
                 if identifier == submodel.id:
                     return submodel
@@ -1302,19 +1171,13 @@ class ModelReferenceTest(unittest.TestCase):
             ref1.key[2].value = "prop1"
         self.assertEqual("Reference is immutable", str(cm_4.exception))
 
-        ref5 = model.ModelReference(
-            (model.Key(model.KeyTypes.SUBMODEL, "urn:x-test:sub"),), model.Property
-        )
+        ref5 = model.ModelReference((model.Key(model.KeyTypes.SUBMODEL, "urn:x-test:sub"),), model.Property)
         # Oh no, yet another typo!
         with self.assertRaises(KeyError) as cm_5:
             ref5.resolve(DummyIdentifiableProvider())
-        self.assertEqual(
-            "'Could not resolve identifier urn:x-test:sub'", str(cm_5.exception)
-        )
+        self.assertEqual("'Could not resolve identifier urn:x-test:sub'", str(cm_5.exception))
 
-        ref6 = model.ModelReference(
-            (model.Key(model.KeyTypes.SUBMODEL, "urn:x-test:submodel"),), model.Property
-        )
+        ref6 = model.ModelReference((model.Key(model.KeyTypes.SUBMODEL, "urn:x-test:submodel"),), model.Property)
         # Okay, typo is fixed, but the type is not what we expect. However, we should get the submodel via the
         # exception's value attribute
         with self.assertRaises(model.UnexpectedTypeError) as cm_6:
@@ -1361,9 +1224,7 @@ class ModelReferenceTest(unittest.TestCase):
         )
 
     def test_get_identifier(self) -> None:
-        ref = model.ModelReference(
-            (model.Key(model.KeyTypes.SUBMODEL, "urn:x-test:x"),), model.Submodel
-        )
+        ref = model.ModelReference((model.Key(model.KeyTypes.SUBMODEL, "urn:x-test:x"),), model.Submodel)
         self.assertEqual("urn:x-test:x", ref.get_identifier())
 
         ref2 = model.ModelReference(
@@ -1413,9 +1274,7 @@ class ModelReferenceTest(unittest.TestCase):
         class DummyIdentifyableNamespace(model.Submodel, model.UniqueIdShortNamespace):
             def __init__(self, id_: model.Identifier):
                 super().__init__(id_)
-                self.things: model.NamespaceSet = model.NamespaceSet(
-                    self, [("id_short", True)]
-                )
+                self.things: model.NamespaceSet = model.NamespaceSet(self, [("id_short", True)])
 
         thing = DummyThing("thing")
         identifable_thing = DummyIdentifyableNamespace("urn:x-test:thing")
@@ -1462,18 +1321,14 @@ class ExtensionTest(unittest.TestCase):
         extension2 = model.Extension("test")
         with self.assertRaises(ValueError) as cm:
             extension2.value = 2
-        self.assertEqual(
-            "ValueType must be set, if value is not None", str(cm.exception)
-        )
+        self.assertEqual("ValueType must be set, if value is not None", str(cm.exception))
 
 
 class ValueReferencePairTest(unittest.TestCase):
     def test_set_value(self):
         pair = model.ValueReferencePair(
             value="2",
-            value_id=model.ExternalReference(
-                (model.Key(model.KeyTypes.GLOBAL_REFERENCE, "test"),)
-            ),
+            value_id=model.ExternalReference((model.Key(model.KeyTypes.GLOBAL_REFERENCE, "test"),)),
         )
         self.assertEqual(pair.value, "2")
         pair.value = "3"
@@ -1491,8 +1346,7 @@ class HasSemanticsTest(unittest.TestCase):
             extension.supplemental_semantic_id.append(ref1)
         self.assertEqual(cm.exception.constraint_id, 118)
         self.assertEqual(
-            "A semantic_id must be defined before adding a supplemental_semantic_id! "
-            "(Constraint AASd-118)",
+            "A semantic_id must be defined before adding a supplemental_semantic_id! (Constraint AASd-118)",
             str(cm.exception),
         )
         extension.semantic_id = ref_sem_id
@@ -1636,9 +1490,7 @@ class ConstrainedListTest(unittest.TestCase):
             if itm > 2:
                 raise ValueError
 
-        c_list: model.ConstrainedList[int] = model.ConstrainedList(
-            [], item_add_hook=hook
-        )
+        c_list: model.ConstrainedList[int] = model.ConstrainedList([], item_add_hook=hook)
         with self.assertRaises(ValueError):
             c_list = model.ConstrainedList([1, 2, 3], item_add_hook=hook)
         self.assertEqual(c_list, [])
@@ -1675,16 +1527,14 @@ class LangStringSetTest(unittest.TestCase):
         with self.assertRaises(ValueError) as cm:
             model.LangStringSet({"x": "bar"})
         self.assertEqual(
-            "The language tag must follow the format defined in BCP 47. "
-            "Given language tag: x",
+            "The language tag must follow the format defined in BCP 47. Given language tag: x",
             cm.exception.args[0],
         )
 
         with self.assertRaises(ValueError) as cm:
             model.LangStringSet({"foo-oo1": "bar"})
         self.assertEqual(
-            "The language tag must follow the format defined in BCP 47. "
-            "Given language tag: foo-oo1",
+            "The language tag must follow the format defined in BCP 47. Given language tag: foo-oo1",
             cm.exception.args[0],
         )
 

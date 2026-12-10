@@ -63,12 +63,10 @@ class AssetInformation:
         self.asset_type: Optional[base.Identifier] = asset_type
         self.default_thumbnail: Optional[base.Resource] = default_thumbnail
         # assign private attributes, bypassing setters, as constraints will be checked below
-        self._specific_asset_id: base.ConstrainedList[base.SpecificAssetId] = (
-            base.ConstrainedList(
-                specific_asset_id,
-                item_set_hook=self._check_constraint_set_spec_asset_id,
-                item_del_hook=self._check_constraint_del_spec_asset_id,
-            )
+        self._specific_asset_id: base.ConstrainedList[base.SpecificAssetId] = base.ConstrainedList(
+            specific_asset_id,
+            item_set_hook=self._check_constraint_set_spec_asset_id,
+            item_del_hook=self._check_constraint_del_spec_asset_id,
         )
         self._global_asset_id: Optional[base.Identifier] = global_asset_id
         self._validate_global_asset_id(global_asset_id)
@@ -89,9 +87,7 @@ class AssetInformation:
         return self._specific_asset_id
 
     @specific_asset_id.setter
-    def specific_asset_id(
-        self, specific_asset_id: Iterable[base.SpecificAssetId]
-    ) -> None:
+    def specific_asset_id(self, specific_asset_id: Iterable[base.SpecificAssetId]) -> None:
         # constraints are checked via _check_constraint_set_spec_asset_id() in this case
         self._specific_asset_id[:] = specific_asset_id
 
@@ -112,18 +108,12 @@ class AssetInformation:
         self._validate_aasd_131(self.global_asset_id, len(old_list) > 1)
 
     @classmethod
-    def _validate_global_asset_id(
-        cls, global_asset_id: Optional[base.Identifier]
-    ) -> None:
+    def _validate_global_asset_id(cls, global_asset_id: Optional[base.Identifier]) -> None:
         if global_asset_id is not None:
-            _string_constraints.check_identifier(
-                global_asset_id, attribute=f"{cls.__name__}.global_asset_id"
-            )
+            _string_constraints.check_identifier(global_asset_id, attribute=f"{cls.__name__}.global_asset_id")
 
     @staticmethod
-    def _validate_aasd_131(
-        global_asset_id: Optional[base.Identifier], specific_asset_id_nonempty: bool
-    ) -> None:
+    def _validate_aasd_131(global_asset_id: Optional[base.Identifier], specific_asset_id_nonempty: bool) -> None:
         if global_asset_id is None and not specific_asset_id_nonempty:
             raise base.AASConstraintViolation(
                 131,
@@ -143,9 +133,7 @@ class AssetInformation:
         )
 
 
-class AssetAdministrationShell(
-    base.Identifiable, base.UniqueIdShortNamespace, base.HasDataSpecification
-):
+class AssetAdministrationShell(base.Identifiable, base.UniqueIdShortNamespace, base.HasDataSpecification):
     """
     An Asset Administration Shell
 
@@ -197,13 +185,7 @@ class AssetAdministrationShell(
         self.description: Optional[base.MultiLanguageTextType] = description
         self.parent: Optional[base.UniqueIdShortNamespace] = parent
         self.administration: Optional[base.AdministrativeInformation] = administration
-        self.derived_from: Optional[base.ModelReference["AssetAdministrationShell"]] = (
-            derived_from
-        )
-        self.submodel: Set[base.ModelReference[Submodel]] = (
-            set() if submodel is None else submodel
-        )
-        self.embedded_data_specifications: List[base.EmbeddedDataSpecification] = list(
-            embedded_data_specifications
-        )
+        self.derived_from: Optional[base.ModelReference["AssetAdministrationShell"]] = derived_from
+        self.submodel: Set[base.ModelReference[Submodel]] = set() if submodel is None else submodel
+        self.embedded_data_specifications: List[base.EmbeddedDataSpecification] = list(embedded_data_specifications)
         self.extension = base.NamespaceSet(self, [("name", True)], extension)

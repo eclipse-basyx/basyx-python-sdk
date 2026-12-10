@@ -147,9 +147,7 @@ class ShellsEndpointsTest(RepositoryEndpointTestBase):
 
         ids = self._get_shell_ids(format_client, "idShort=Alpha")
 
-        self.assertEqual(
-            {"https://example.org/shell-alpha", "https://example.org/shell-gamma"}, ids
-        )
+        self.assertEqual({"https://example.org/shell-alpha", "https://example.org/shell-gamma"}, ids)
 
     @with_json_client
     @with_xml_client
@@ -168,9 +166,7 @@ class ShellsEndpointsTest(RepositoryEndpointTestBase):
         query = f"assetIds={_encode_global_asset_id('https://example.org/asset-alpha')}"
         ids = self._get_shell_ids(format_client, query)
 
-        self.assertEqual(
-            {"https://example.org/shell-alpha", "https://example.org/shell-gamma"}, ids
-        )
+        self.assertEqual({"https://example.org/shell-alpha", "https://example.org/shell-gamma"}, ids)
 
     @with_json_client
     @with_xml_client
@@ -481,9 +477,7 @@ class ShellsEndpointsTest(RepositoryEndpointTestBase):
     def test_shell_put_not_found(self, format_client: FormatClient):
         updated_shell = create_example_asset_administration_shell()
 
-        response = format_client.put(
-            f"/shells/{base64url_encode('https://example.org/unknown')}", obj=updated_shell
-        )
+        response = format_client.put(f"/shells/{base64url_encode('https://example.org/unknown')}", obj=updated_shell)
 
         self.assert_error(response, 404)
 
@@ -752,9 +746,7 @@ class ShellsEndpointsTest(RepositoryEndpointTestBase):
         self.assert_ok(response)
         references = format_client.parse_collection(response)
         self.assertEqual(1, len(references))
-        self.assertEqual(
-            "https://example.org/Test_Submodel_Missing", format_client.reference_target(references[0])
-        )
+        self.assertEqual("https://example.org/Test_Submodel_Missing", format_client.reference_target(references[0]))
 
     @with_json_client
     @with_xml_client
@@ -812,9 +804,7 @@ class ShellsEndpointsTest(RepositoryEndpointTestBase):
             (model.Key(model.KeyTypes.SUBMODEL, "https://example.org/Test_Submodel_Missing"),), model.Submodel
         )
 
-        response = format_client.post(
-            f"/shells/{base64url_encode(example_shell.id)}/submodel-refs", obj=existing_ref
-        )
+        response = format_client.post(f"/shells/{base64url_encode(example_shell.id)}/submodel-refs", obj=existing_ref)
 
         self.assert_error(response, 409)
 
@@ -940,8 +930,7 @@ class ShellsEndpointsTest(RepositoryEndpointTestBase):
         submodel_id = "https://example.org/Test_Submodel_Missing"
 
         response = format_client.get(
-            f"/shells/{base64url_encode(example_shell.id)}/submodels/{base64url_encode(submodel_id)}"
-            f"/submodel-elements"
+            f"/shells/{base64url_encode(example_shell.id)}/submodels/{base64url_encode(submodel_id)}/submodel-elements"
         )
 
         self.assertEqual(307, response.status_code)

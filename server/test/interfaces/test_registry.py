@@ -18,7 +18,6 @@ Requests and responses go through the shared :class:`~..format_utils.JsonFormatC
 ``ServerAASToJsonEncoder`` so :class:`~app.model.descriptor.Descriptor` objects can be sent.
 """
 
-
 from app.interfaces.registry import RegistryAPI
 from app.model import DictDescriptorStore
 from app.model.descriptor import AssetAdministrationShellDescriptor, SubmodelDescriptor
@@ -63,7 +62,6 @@ class RegistryEndpointTestBase(AssertResponseMixin):
 
 
 class RegistryServiceDescriptionTest(RegistryEndpointTestBase):
-
     def test_description_ok(self) -> None:
         response = self.format_client.get("/description")
 

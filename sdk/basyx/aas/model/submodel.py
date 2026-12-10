@@ -95,9 +95,7 @@ class SubmodelElement(
         self.qualifier = base.NamespaceSet(self, [("type", True)], qualifier)
         self.extension = base.NamespaceSet(self, [("name", True)], extension)
         self.supplemental_semantic_id = base.ConstrainedList(supplemental_semantic_id)
-        self.embedded_data_specifications: List[base.EmbeddedDataSpecification] = list(
-            embedded_data_specifications
-        )
+        self.embedded_data_specifications: List[base.EmbeddedDataSpecification] = list(embedded_data_specifications)
 
 
 class Submodel(
@@ -163,9 +161,7 @@ class Submodel(
     ):
         super().__init__()
         self.id: base.Identifier = id_
-        self.submodel_element = base.NamespaceSet(
-            self, [("id_short", True)], submodel_element
-        )
+        self.submodel_element = base.NamespaceSet(self, [("id_short", True)], submodel_element)
         self.id_short = id_short
         self.display_name: Optional[base.MultiLanguageNameType] = display_name
         self.category = category
@@ -177,9 +173,7 @@ class Submodel(
         self._kind: base.ModellingKind = kind
         self.extension = base.NamespaceSet(self, [("name", True)], extension)
         self.supplemental_semantic_id = base.ConstrainedList(supplemental_semantic_id)
-        self.embedded_data_specifications: List[base.EmbeddedDataSpecification] = list(
-            embedded_data_specifications
-        )
+        self.embedded_data_specifications: List[base.EmbeddedDataSpecification] = list(embedded_data_specifications)
 
 
 class DataElement(SubmodelElement, metaclass=abc.ABCMeta):
@@ -470,12 +464,8 @@ class Range(DataElement):
             embedded_data_specifications,
         )
         self.value_type: base.DataTypeDefXsd = value_type
-        self._min: Optional[base.ValueDataType] = (
-            datatypes.trivial_cast(min, value_type) if min is not None else None
-        )
-        self._max: Optional[base.ValueDataType] = (
-            datatypes.trivial_cast(max, value_type) if max is not None else None
-        )
+        self._min: Optional[base.ValueDataType] = datatypes.trivial_cast(min, value_type) if min is not None else None
+        self._max: Optional[base.ValueDataType] = datatypes.trivial_cast(max, value_type) if max is not None else None
 
     @property
     def min(self):
@@ -757,9 +747,7 @@ class SubmodelElementCollection(SubmodelElement, base.UniqueIdShortNamespace):
             supplemental_semantic_id,
             embedded_data_specifications,
         )
-        self.value: base.NamespaceSet[SubmodelElement] = base.NamespaceSet(
-            self, [("id_short", True)], value
-        )
+        self.value: base.NamespaceSet[SubmodelElement] = base.NamespaceSet(self, [("id_short", True)], value)
 
 
 _SE = TypeVar("_SE", bound=SubmodelElement)
@@ -857,17 +845,10 @@ class SubmodelElementList(SubmodelElement, base.UniqueIdShortNamespace, Generic[
         # It doesn't really make sense to change any of these properties. thus they are immutable here.
         self._type_value_list_element: Type[_SE] = type_value_list_element
         self._order_relevant: bool = order_relevant
-        self._semantic_id_list_element: Optional[base.Reference] = (
-            semantic_id_list_element
-        )
-        self._value_type_list_element: Optional[base.DataTypeDefXsd] = (
-            value_type_list_element
-        )
+        self._semantic_id_list_element: Optional[base.Reference] = semantic_id_list_element
+        self._value_type_list_element: Optional[base.DataTypeDefXsd] = value_type_list_element
 
-        if (
-            self.type_value_list_element in (Property, Range)
-            and self.value_type_list_element is None
-        ):
+        if self.type_value_list_element in (Property, Range) and self.value_type_list_element is None:
             raise base.AASConstraintViolation(
                 109,
                 f"type_value_list_element={self.type_value_list_element.__name__}, "
@@ -901,16 +882,11 @@ class SubmodelElementList(SubmodelElement, base.UniqueIdShortNamespace, Generic[
         # have an id_short. The alternative would be making SubmodelElementList a special kind of base.Namespace without
         # a unique attribute for child-elements (which contradicts the definition of a Namespace).
         if new.id_short is None:
-            new.id_short = (
-                self.GENERATED_ID_SHORT_PREFIX
-                + uuid.uuid1(clock_seq=self._uuid_seq).hex
-            )
+            new.id_short = self.GENERATED_ID_SHORT_PREFIX + uuid.uuid1(clock_seq=self._uuid_seq).hex
             self._uuid_seq += 1
 
     def _unset_id_short(self, old: _SE) -> None:
-        if old.id_short is not None and old.id_short.startswith(
-            self.GENERATED_ID_SHORT_PREFIX
-        ):
+        if old.id_short is not None and old.id_short.startswith(self.GENERATED_ID_SHORT_PREFIX):
             old.id_short = None
 
     def _check_constraints(self, new: _SE, existing: Iterable[_SE]) -> None:
@@ -951,8 +927,7 @@ class SubmodelElementList(SubmodelElement, base.UniqueIdShortNamespace, Generic[
         # Furthermore, value_type_list_element cannot be None, as this is already checked in __init__().
         # Ignore the types here because the typechecker doesn't get it.
         if (
-            self.type_value_list_element in (Property, Range)
-            and new.value_type is not self.value_type_list_element  # type: ignore
+            self.type_value_list_element in (Property, Range) and new.value_type is not self.value_type_list_element  # type: ignore
         ):
             raise base.AASConstraintViolation(
                 109,
@@ -1214,15 +1189,9 @@ class Operation(SubmodelElement, base.UniqueIdShortNamespace):
             supplemental_semantic_id,
             embedded_data_specifications,
         )
-        self.input_variable = base.NamespaceSet(
-            self, [("id_short", True)], input_variable
-        )
-        self.output_variable = base.NamespaceSet(
-            self, [("id_short", True)], output_variable
-        )
-        self.in_output_variable = base.NamespaceSet(
-            self, [("id_short", True)], in_output_variable
-        )
+        self.input_variable = base.NamespaceSet(self, [("id_short", True)], input_variable)
+        self.output_variable = base.NamespaceSet(self, [("id_short", True)], output_variable)
+        self.in_output_variable = base.NamespaceSet(self, [("id_short", True)], in_output_variable)
 
 
 class Capability(SubmodelElement):
@@ -1357,13 +1326,11 @@ class Entity(SubmodelElement, base.UniqueIdShortNamespace):
         # assign private attributes, bypassing setters, as constraints will be checked below
         self._entity_type: Optional[base.EntityType] = entity_type
         self._global_asset_id: Optional[base.Identifier] = global_asset_id
-        self._specific_asset_id: base.ConstrainedList[base.SpecificAssetId] = (
-            base.ConstrainedList(
-                specific_asset_id,
-                item_add_hook=self._check_constraint_add_spec_asset_id,
-                item_set_hook=self._check_constraint_set_spec_asset_id,
-                item_del_hook=self._check_constraint_del_spec_asset_id,
-            )
+        self._specific_asset_id: base.ConstrainedList[base.SpecificAssetId] = base.ConstrainedList(
+            specific_asset_id,
+            item_add_hook=self._check_constraint_add_spec_asset_id,
+            item_set_hook=self._check_constraint_set_spec_asset_id,
+            item_del_hook=self._check_constraint_del_spec_asset_id,
         )
         self._validate_global_asset_id(global_asset_id)
         self._validate_aasd_014(entity_type, global_asset_id, bool(specific_asset_id))
@@ -1374,9 +1341,7 @@ class Entity(SubmodelElement, base.UniqueIdShortNamespace):
 
     @entity_type.setter
     def entity_type(self, entity_type: Optional[base.EntityType]) -> None:
-        self._validate_aasd_014(
-            entity_type, self.global_asset_id, bool(self.specific_asset_id)
-        )
+        self._validate_aasd_014(entity_type, self.global_asset_id, bool(self.specific_asset_id))
         self._entity_type = entity_type
 
     @property
@@ -1386,9 +1351,7 @@ class Entity(SubmodelElement, base.UniqueIdShortNamespace):
     @global_asset_id.setter
     def global_asset_id(self, global_asset_id: Optional[base.Identifier]) -> None:
         self._validate_global_asset_id(global_asset_id)
-        self._validate_aasd_014(
-            self.entity_type, global_asset_id, bool(self.specific_asset_id)
-        )
+        self._validate_aasd_014(self.entity_type, global_asset_id, bool(self.specific_asset_id))
         self._global_asset_id = global_asset_id
 
     @property
@@ -1396,9 +1359,7 @@ class Entity(SubmodelElement, base.UniqueIdShortNamespace):
         return self._specific_asset_id
 
     @specific_asset_id.setter
-    def specific_asset_id(
-        self, specific_asset_id: Iterable[base.SpecificAssetId]
-    ) -> None:
+    def specific_asset_id(self, specific_asset_id: Iterable[base.SpecificAssetId]) -> None:
         # constraints are checked via _check_constraint_set_spec_asset_id() in this case
         self._specific_asset_id[:] = specific_asset_id
 
@@ -1422,18 +1383,12 @@ class Entity(SubmodelElement, base.UniqueIdShortNamespace):
     def _check_constraint_del_spec_asset_id(
         self, _item_to_del: base.SpecificAssetId, old_list: List[base.SpecificAssetId]
     ) -> None:
-        self._validate_aasd_014(
-            self.entity_type, self.global_asset_id, len(old_list) > 1
-        )
+        self._validate_aasd_014(self.entity_type, self.global_asset_id, len(old_list) > 1)
 
     @classmethod
-    def _validate_global_asset_id(
-        cls, global_asset_id: Optional[base.Identifier]
-    ) -> None:
+    def _validate_global_asset_id(cls, global_asset_id: Optional[base.Identifier]) -> None:
         if global_asset_id is not None:
-            _string_constraints.check_identifier(
-                global_asset_id, attribute=f"{cls.__name__}.global_asset_id"
-            )
+            _string_constraints.check_identifier(global_asset_id, attribute=f"{cls.__name__}.global_asset_id")
 
     @staticmethod
     def _validate_aasd_014(
@@ -1573,16 +1528,12 @@ class BasicEventElement(EventElement):
     def __init__(
         self,
         id_short: Optional[base.NameType],
-        observed: base.ModelReference[
-            Union["aas.AssetAdministrationShell", Submodel, SubmodelElement]
-        ],
+        observed: base.ModelReference[Union["aas.AssetAdministrationShell", Submodel, SubmodelElement]],
         direction: base.Direction,
         state: base.StateOfEvent,
         message_topic: Optional[base.MessageTopicType] = None,
         message_broker: Optional[
-            base.ModelReference[
-                Union[Submodel, SubmodelElementList, SubmodelElementCollection, Entity]
-            ]
+            base.ModelReference[Union[Submodel, SubmodelElementList, SubmodelElementCollection, Entity]]
         ] = None,
         last_update: Optional[datatypes.DateTime] = None,
         min_interval: Optional[datatypes.Duration] = None,
@@ -1613,18 +1564,14 @@ class BasicEventElement(EventElement):
             supplemental_semantic_id,
             embedded_data_specifications,
         )
-        self.observed: base.ModelReference[
-            Union["aas.AssetAdministrationShell", Submodel, SubmodelElement]
-        ] = observed
+        self.observed: base.ModelReference[Union["aas.AssetAdministrationShell", Submodel, SubmodelElement]] = observed
         # max_interval must be set here because the direction setter attempts to read it
         self.max_interval: Optional[datatypes.Duration] = None
         self.direction: base.Direction = direction
         self.state: base.StateOfEvent = state
         self.message_topic: Optional[base.MessageTopicType] = message_topic
         self.message_broker: Optional[
-            base.ModelReference[
-                Union[Submodel, SubmodelElementList, SubmodelElementCollection, Entity]
-            ]
+            base.ModelReference[Union[Submodel, SubmodelElementList, SubmodelElementCollection, Entity]]
         ] = message_broker
         self.last_update: Optional[datatypes.DateTime] = last_update
         self.min_interval: Optional[datatypes.Duration] = min_interval

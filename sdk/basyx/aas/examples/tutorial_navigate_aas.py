@@ -153,12 +153,8 @@ print(f"my_property: id_short = {my_property.id_short}, value = {my_property.val
 
 # Step 2.2: Navigate through a SubmodelElementCollection of Properties
 # Step 2.2.1: Access a Property within a SubmodelElementCollection step by step via its IdShort
-my_property_collection = cast(
-    model.SubmodelElementCollection, submodel.get_referable("MyPropertyCollection")
-)
-my_property_collection_property_0 = cast(
-    model.Property, my_property_collection.get_referable("MyProperty0")
-)
+my_property_collection = cast(model.SubmodelElementCollection, submodel.get_referable("MyPropertyCollection"))
+my_property_collection_property_0 = cast(model.Property, my_property_collection.get_referable("MyProperty0"))
 print(
     f"my_property_collection_property_0: "
     f"id_short = {my_property_collection_property_0}, "
@@ -177,9 +173,7 @@ print(
 
 # Step 2.3: Navigate through a SubmodelElementList of Properties
 # Step 2.3.1: Access a Property within a SubmodelElementList step by step via its index
-my_property_list = cast(
-    model.SubmodelElementList, submodel.get_referable("MyPropertyList")
-)
+my_property_list = cast(model.SubmodelElementList, submodel.get_referable("MyPropertyList"))
 my_property_list_property_0 = cast(model.Property, my_property_list.get_referable("0"))
 print(
     f"my_property_list_property_0: "
@@ -188,9 +182,7 @@ print(
 )
 
 # Step 2.3.2: Access a Property within a SubmodelElementList via its IdShortPath
-my_property_list_property_1 = cast(
-    model.Property, submodel.get_referable(["MyPropertyList", "1"])
-)
+my_property_list_property_1 = cast(model.Property, submodel.get_referable(["MyPropertyList", "1"]))
 print(
     f"my_property_list_property_1: "
     f"id_short = {my_property_list_property_1}, "
@@ -200,12 +192,8 @@ print(
 # Step 2.4: Navigate through a SubmodelElementList of SubmodelElementCollections
 # Step 2.4.1: Access a Property within a SubmodelElementList of SubmodelElementCollections step by step via its index
 # and IdShort
-my_collection_list = cast(
-    model.SubmodelElementList, submodel.get_referable("MyCollectionList")
-)
-my_collection_list_collection_0 = cast(
-    model.SubmodelElementCollection, my_collection_list.get_referable("0")
-)
+my_collection_list = cast(model.SubmodelElementList, submodel.get_referable("MyCollectionList"))
+my_collection_list_collection_0 = cast(model.SubmodelElementCollection, my_collection_list.get_referable("0"))
 my_collection_list_collection_0_property_0 = cast(
     model.Property, my_collection_list_collection_0.get_referable("MyProperty")
 )

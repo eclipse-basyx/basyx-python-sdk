@@ -319,9 +319,7 @@ class SubmodelsEndpointsTest(RepositoryEndpointTestBase):
         updated_submodel = create_example_submodel()
         updated_submodel.id_short = "UpdatedIdShort"
 
-        response = format_client.put(
-            f"/submodels/{base64url_encode(updated_submodel.id)}", obj=updated_submodel
-        )
+        response = format_client.put(f"/submodels/{base64url_encode(updated_submodel.id)}", obj=updated_submodel)
 
         self.assertEqual(204, response.status_code)
         retrieved_submodel = self.object_store.get(updated_submodel.id, None)
@@ -528,9 +526,7 @@ class SubmodelElementsEndpointsTest(RepositoryEndpointTestBase):
     def test_submodel_elements_post_submodel_not_found(self, format_client: FormatClient):
         new_element = model.Property("NewProperty", model.datatypes.String, "v")
 
-        response = format_client.post(
-            self.elements_path("https://example.org/unknown"), obj=new_element
-        )
+        response = format_client.post(self.elements_path("https://example.org/unknown"), obj=new_element)
 
         self.assert_error(response, 404)
 
@@ -544,9 +540,7 @@ class SubmodelElementsEndpointsTest(RepositoryEndpointTestBase):
         response = format_client.get(f"{self.elements_path(submodel.id, 'ExampleCapability')}?extent=WithBLOBValue")
 
         self.assert_ok(response)
-        self.assertEqual(
-            "ExampleCapability", format_client.field(format_client.parse_object(response), "idShort")
-        )
+        self.assertEqual("ExampleCapability", format_client.field(format_client.parse_object(response), "idShort"))
 
     @with_json_client
     @with_xml_client
@@ -556,9 +550,7 @@ class SubmodelElementsEndpointsTest(RepositoryEndpointTestBase):
         response = format_client.get(f"{self.elements_path(submodel.id, NESTED_PROPERTY)}?extent=WithBLOBValue")
 
         self.assert_ok(response)
-        self.assertEqual(
-            "ExampleProperty", format_client.field(format_client.parse_object(response), "idShort")
-        )
+        self.assertEqual("ExampleProperty", format_client.field(format_client.parse_object(response), "idShort"))
 
     @with_json_client
     @with_xml_client
@@ -640,15 +632,11 @@ class SubmodelElementsEndpointsTest(RepositoryEndpointTestBase):
         submodel = self.add_example_submodel()
         new_element = model.Property("AddedChild", model.datatypes.String, "v")
 
-        response = format_client.post(
-            self.elements_path(submodel.id, NESTED_COLLECTION), obj=new_element
-        )
+        response = format_client.post(self.elements_path(submodel.id, NESTED_COLLECTION), obj=new_element)
 
         self.assertEqual(201, response.status_code)
         retrieved = self._stored_submodel(submodel.id)
-        self.assertIsInstance(
-            self._nested_element(retrieved, f"{NESTED_COLLECTION}.AddedChild"), model.Property
-        )
+        self.assertIsInstance(self._nested_element(retrieved, f"{NESTED_COLLECTION}.AddedChild"), model.Property)
 
     @with_json_client
     @with_xml_client
@@ -656,9 +644,7 @@ class SubmodelElementsEndpointsTest(RepositoryEndpointTestBase):
         submodel = self.add_example_submodel()
         duplicate = model.Property("ExampleProperty", model.datatypes.String, "v")
 
-        response = format_client.post(
-            self.elements_path(submodel.id, NESTED_COLLECTION), obj=duplicate
-        )
+        response = format_client.post(self.elements_path(submodel.id, NESTED_COLLECTION), obj=duplicate)
 
         self.assert_error(response, 409)
 
@@ -690,9 +676,7 @@ class SubmodelElementsEndpointsTest(RepositoryEndpointTestBase):
     @with_json_client
     def test_submodel_element_post_into_non_namespace_returns_400(self, format_client: FormatClient):
         submodel = self.add_example_submodel()
-        payload = json.dumps(
-            model.Property("Child", model.datatypes.String, "v"), cls=AASToJsonEncoder
-        )
+        payload = json.dumps(model.Property("Child", model.datatypes.String, "v"), cls=AASToJsonEncoder)
 
         response = format_client.post(
             self.elements_path(submodel.id, NESTED_PROPERTY),
@@ -710,9 +694,7 @@ class SubmodelElementsEndpointsTest(RepositoryEndpointTestBase):
         submodel = self.add_example_submodel()
         updated = model.Property("ExampleProperty", model.datatypes.String, "updated-value")
 
-        response = format_client.put(
-            self.elements_path(submodel.id, NESTED_PROPERTY), obj=updated
-        )
+        response = format_client.put(self.elements_path(submodel.id, NESTED_PROPERTY), obj=updated)
 
         self.assertEqual(204, response.status_code)
         retrieved = self._nested_property(self._stored_submodel(submodel.id), NESTED_PROPERTY)
@@ -724,9 +706,7 @@ class SubmodelElementsEndpointsTest(RepositoryEndpointTestBase):
         submodel = self.add_example_submodel()
         updated = model.Property("DoesNotExist", model.datatypes.String, "v")
 
-        response = format_client.put(
-            self.elements_path(submodel.id, "DoesNotExist"), obj=updated
-        )
+        response = format_client.put(self.elements_path(submodel.id, "DoesNotExist"), obj=updated)
 
         self.assert_error(response, 404)
 
@@ -835,9 +815,7 @@ class SubmodelElementsEndpointsTest(RepositoryEndpointTestBase):
 
         self.assertEqual(204, response.status_code)
         self.file_store.add_file.assert_called_once_with("/uploaded.pdf", mock.ANY, "application/pdf")
-        self.assertEqual(
-            "/uploaded.pdf", self._nested_file(self._stored_submodel(submodel.id), NESTED_FILE).value
-        )
+        self.assertEqual("/uploaded.pdf", self._nested_file(self._stored_submodel(submodel.id), NESTED_FILE).value)
 
     @with_json_client
     def test_submodel_element_attachment_put_conflict_when_value_present(self, format_client: FormatClient):
@@ -955,9 +933,7 @@ class SubmodelElementsEndpointsTest(RepositoryEndpointTestBase):
     def test_submodel_element_attachment_delete_on_non_attachment_returns_400(self, format_client: FormatClient):
         submodel = self.add_example_submodel()
 
-        response = format_client.delete(
-            f"{self.elements_path(submodel.id, NESTED_PROPERTY)}/attachment"
-        )
+        response = format_client.delete(f"{self.elements_path(submodel.id, NESTED_PROPERTY)}/attachment")
 
         self.assert_error(response, 400)
 
@@ -966,9 +942,7 @@ class SubmodelElementsEndpointsTest(RepositoryEndpointTestBase):
         submodel = self.add_example_submodel()
         self._nested_blob(submodel, NESTED_BLOB).value = None
 
-        response = format_client.delete(
-            f"{self.elements_path(submodel.id, NESTED_BLOB)}/attachment"
-        )
+        response = format_client.delete(f"{self.elements_path(submodel.id, NESTED_BLOB)}/attachment")
 
         self.assert_error(response, 404)
 
@@ -1000,14 +974,11 @@ class SubmodelElementsEndpointsTest(RepositoryEndpointTestBase):
         submodel = self.add_example_submodel()
 
         response = format_client.get(
-            f"{self.elements_path(submodel.id, NESTED_PROPERTY)}/qualifiers/"
-            f"{base64url_encode(EXAMPLE_QUALIFIER_TYPE)}"
+            f"{self.elements_path(submodel.id, NESTED_PROPERTY)}/qualifiers/{base64url_encode(EXAMPLE_QUALIFIER_TYPE)}"
         )
 
         self.assert_ok(response)
-        self.assertEqual(
-            EXAMPLE_QUALIFIER_TYPE, format_client.field(format_client.parse_object(response), "type")
-        )
+        self.assertEqual(EXAMPLE_QUALIFIER_TYPE, format_client.field(format_client.parse_object(response), "type"))
 
     @with_json_client
     @with_xml_client
@@ -1015,8 +986,7 @@ class SubmodelElementsEndpointsTest(RepositoryEndpointTestBase):
         submodel = self.add_example_submodel()
 
         response = format_client.get(
-            f"{self.elements_path(submodel.id, NESTED_PROPERTY)}/qualifiers/"
-            f"{base64url_encode('urn:unknown-qualifier')}"
+            f"{self.elements_path(submodel.id, NESTED_PROPERTY)}/qualifiers/{base64url_encode('urn:unknown-qualifier')}"
         )
 
         self.assert_error(response, 404)
@@ -1027,9 +997,7 @@ class SubmodelElementsEndpointsTest(RepositoryEndpointTestBase):
         submodel = self.add_example_submodel()
         qualifier = model.Qualifier("AddedQualifier", model.datatypes.String, "v")
 
-        response = format_client.post(
-            f"{self.elements_path(submodel.id, NESTED_PROPERTY)}/qualifiers", obj=qualifier
-        )
+        response = format_client.post(f"{self.elements_path(submodel.id, NESTED_PROPERTY)}/qualifiers", obj=qualifier)
 
         self.assertEqual(201, response.status_code)
         retrieved = self._nested_element(self._stored_submodel(submodel.id), NESTED_PROPERTY)
@@ -1041,9 +1009,7 @@ class SubmodelElementsEndpointsTest(RepositoryEndpointTestBase):
         submodel = self.add_example_submodel()
         qualifier = model.Qualifier(EXAMPLE_QUALIFIER_TYPE, model.datatypes.String, "v")
 
-        response = format_client.post(
-            f"{self.elements_path(submodel.id, NESTED_PROPERTY)}/qualifiers", obj=qualifier
-        )
+        response = format_client.post(f"{self.elements_path(submodel.id, NESTED_PROPERTY)}/qualifiers", obj=qualifier)
 
         self.assert_error(response, 409)
 
@@ -1054,8 +1020,7 @@ class SubmodelElementsEndpointsTest(RepositoryEndpointTestBase):
         updated = model.Qualifier(EXAMPLE_QUALIFIER_TYPE, model.datatypes.String, "changed-value")
 
         response = format_client.put(
-            f"{self.elements_path(submodel.id, NESTED_PROPERTY)}/qualifiers/"
-            f"{base64url_encode(EXAMPLE_QUALIFIER_TYPE)}",
+            f"{self.elements_path(submodel.id, NESTED_PROPERTY)}/qualifiers/{base64url_encode(EXAMPLE_QUALIFIER_TYPE)}",
             obj=updated,
         )
 
@@ -1104,8 +1069,7 @@ class SubmodelElementsEndpointsTest(RepositoryEndpointTestBase):
         submodel = self.add_example_submodel()
 
         response = format_client.delete(
-            f"{self.elements_path(submodel.id, NESTED_PROPERTY)}/qualifiers/"
-            f"{base64url_encode(EXAMPLE_QUALIFIER_TYPE)}"
+            f"{self.elements_path(submodel.id, NESTED_PROPERTY)}/qualifiers/{base64url_encode(EXAMPLE_QUALIFIER_TYPE)}"
         )
 
         self.assertEqual(204, response.status_code)
@@ -1118,8 +1082,7 @@ class SubmodelElementsEndpointsTest(RepositoryEndpointTestBase):
         submodel = self.add_example_submodel()
 
         response = format_client.delete(
-            f"{self.elements_path(submodel.id, NESTED_PROPERTY)}/qualifiers/"
-            f"{base64url_encode('urn:unknown-qualifier')}"
+            f"{self.elements_path(submodel.id, NESTED_PROPERTY)}/qualifiers/{base64url_encode('urn:unknown-qualifier')}"
         )
 
         self.assert_error(response, 404)

@@ -48,9 +48,7 @@ NS_AAS = _generic.XML_NS_AAS
 # ##############################################################
 
 
-def _generate_element(
-    name: str, text: Optional[str] = None, attributes: Optional[Dict] = None
-) -> etree._Element:
+def _generate_element(name: str, text: Optional[str] = None, attributes: Optional[Dict] = None) -> etree._Element:
     """
     generate an :class:`~lxml.etree._Element` object
 
@@ -103,9 +101,7 @@ def abstract_classes_to_xml(tag: str, obj: object) -> etree._Element:
             et_extension = _generate_element(NS_AAS + "extensions")
             for extension in obj.extension:
                 if isinstance(extension, model.Extension):
-                    et_extension.append(
-                        extension_to_xml(extension, tag=NS_AAS + "extension")
-                    )
+                    et_extension.append(extension_to_xml(extension, tag=NS_AAS + "extension"))
             elm.append(et_extension)
     if isinstance(obj, model.Referable):
         if obj.category:
@@ -113,13 +109,9 @@ def abstract_classes_to_xml(tag: str, obj: object) -> etree._Element:
         if _generic.serializable_id_short(obj):
             elm.append(_generate_element(name=NS_AAS + "idShort", text=obj.id_short))
         if obj.display_name:
-            elm.append(
-                lang_string_set_to_xml(obj.display_name, tag=NS_AAS + "displayName")
-            )
+            elm.append(lang_string_set_to_xml(obj.display_name, tag=NS_AAS + "displayName"))
         if obj.description:
-            elm.append(
-                lang_string_set_to_xml(obj.description, tag=NS_AAS + "description")
-            )
+            elm.append(lang_string_set_to_xml(obj.description, tag=NS_AAS + "description"))
     if isinstance(obj, model.Identifiable):
         if obj.administration:
             elm.append(administrative_information_to_xml(obj.administration))
@@ -134,31 +126,21 @@ def abstract_classes_to_xml(tag: str, obj: object) -> etree._Element:
         if obj.semantic_id:
             elm.append(reference_to_xml(obj.semantic_id, tag=NS_AAS + "semanticId"))
         if obj.supplemental_semantic_id:
-            et_supplemental_semantic_ids = _generate_element(
-                NS_AAS + "supplementalSemanticIds"
-            )
+            et_supplemental_semantic_ids = _generate_element(NS_AAS + "supplementalSemanticIds")
             for supplemental_semantic_id in obj.supplemental_semantic_id:
-                et_supplemental_semantic_ids.append(
-                    reference_to_xml(supplemental_semantic_id, NS_AAS + "reference")
-                )
+                et_supplemental_semantic_ids.append(reference_to_xml(supplemental_semantic_id, NS_AAS + "reference"))
             elm.append(et_supplemental_semantic_ids)
     if isinstance(obj, model.Qualifiable):
         if obj.qualifier:
             et_qualifier = _generate_element(NS_AAS + "qualifiers")
             for qualifier in obj.qualifier:
-                et_qualifier.append(
-                    qualifier_to_xml(qualifier, tag=NS_AAS + "qualifier")
-                )
+                et_qualifier.append(qualifier_to_xml(qualifier, tag=NS_AAS + "qualifier"))
             elm.append(et_qualifier)
     if isinstance(obj, model.HasDataSpecification):
         if obj.embedded_data_specifications:
-            et_embedded_data_specifications = _generate_element(
-                NS_AAS + "embeddedDataSpecifications"
-            )
+            et_embedded_data_specifications = _generate_element(NS_AAS + "embeddedDataSpecifications")
             for eds in obj.embedded_data_specifications:
-                et_embedded_data_specifications.append(
-                    embedded_data_specification_to_xml(eds)
-                )
+                et_embedded_data_specifications.append(embedded_data_specification_to_xml(eds))
             elm.append(et_embedded_data_specifications)
     return elm
 
@@ -226,19 +208,13 @@ def administrative_information_to_xml(
     """
     et_administration = abstract_classes_to_xml(tag, obj)
     if obj.version:
-        et_administration.append(
-            _generate_element(name=NS_AAS + "version", text=obj.version)
-        )
+        et_administration.append(_generate_element(name=NS_AAS + "version", text=obj.version))
     if obj.revision:
-        et_administration.append(
-            _generate_element(name=NS_AAS + "revision", text=obj.revision)
-        )
+        et_administration.append(_generate_element(name=NS_AAS + "revision", text=obj.revision))
     if obj.creator:
         et_administration.append(reference_to_xml(obj.creator, tag=NS_AAS + "creator"))
     if obj.template_id:
-        et_administration.append(
-            _generate_element(name=NS_AAS + "templateId", text=obj.template_id)
-        )
+        et_administration.append(_generate_element(name=NS_AAS + "templateId", text=obj.template_id))
     return et_administration
 
 
@@ -261,9 +237,7 @@ def data_element_to_xml(obj: model.DataElement) -> etree._Element:
         return file_to_xml(obj)
     if isinstance(obj, model.ReferenceElement):
         return reference_element_to_xml(obj)
-    raise AssertionError(
-        f"Type {obj.__class__.__name__} is not yet supported by the XML serialization!"
-    )
+    raise AssertionError(f"Type {obj.__class__.__name__} is not yet supported by the XML serialization!")
 
 
 def key_to_xml(obj: model.Key, tag: str = NS_AAS + "key") -> etree._Element:
@@ -275,16 +249,12 @@ def key_to_xml(obj: model.Key, tag: str = NS_AAS + "key") -> etree._Element:
     :return: Serialized :class:`~lxml.etree._Element` object
     """
     et_key = _generate_element(tag)
-    et_key.append(
-        _generate_element(name=NS_AAS + "type", text=_generic.KEY_TYPES[obj.type])
-    )
+    et_key.append(_generate_element(name=NS_AAS + "type", text=_generic.KEY_TYPES[obj.type]))
     et_key.append(_generate_element(name=NS_AAS + "value", text=obj.value))
     return et_key
 
 
-def reference_to_xml(
-    obj: model.Reference, tag: str = NS_AAS + "reference"
-) -> etree._Element:
+def reference_to_xml(obj: model.Reference, tag: str = NS_AAS + "reference") -> etree._Element:
     """
     Serialization of objects of class :class:`~basyx.aas.model.base.Reference` to XML
 
@@ -293,13 +263,9 @@ def reference_to_xml(
     :return: Serialized :class:`~lxml.etree._Element` object
     """
     et_reference = _generate_element(tag)
-    et_reference.append(
-        _generate_element(NS_AAS + "type", text=_generic.REFERENCE_TYPES[obj.__class__])
-    )
+    et_reference.append(_generate_element(NS_AAS + "type", text=_generic.REFERENCE_TYPES[obj.__class__]))
     if obj.referred_semantic_id is not None:
-        et_reference.append(
-            reference_to_xml(obj.referred_semantic_id, NS_AAS + "referredSemanticId")
-        )
+        et_reference.append(reference_to_xml(obj.referred_semantic_id, NS_AAS + "referredSemanticId"))
     et_keys = _generate_element(name=NS_AAS + "keys")
     for aas_key in obj.key:
         et_keys.append(key_to_xml(aas_key))
@@ -308,9 +274,7 @@ def reference_to_xml(
     return et_reference
 
 
-def qualifier_to_xml(
-    obj: model.Qualifier, tag: str = NS_AAS + "qualifier"
-) -> etree._Element:
+def qualifier_to_xml(obj: model.Qualifier, tag: str = NS_AAS + "qualifier") -> etree._Element:
     """
     Serialization of objects of class :class:`~basyx.aas.model.base.Qualifier` to XML
 
@@ -319,15 +283,9 @@ def qualifier_to_xml(
     :return: Serialized :class:`~lxml.etree._Element` object
     """
     et_qualifier = abstract_classes_to_xml(tag, obj)
-    et_qualifier.append(
-        _generate_element(NS_AAS + "kind", text=_generic.QUALIFIER_KIND[obj.kind])
-    )
+    et_qualifier.append(_generate_element(NS_AAS + "kind", text=_generic.QUALIFIER_KIND[obj.kind]))
     et_qualifier.append(_generate_element(NS_AAS + "type", text=obj.type))
-    et_qualifier.append(
-        _generate_element(
-            NS_AAS + "valueType", text=model.datatypes.XSD_TYPE_NAMES[obj.value_type]
-        )
-    )
+    et_qualifier.append(_generate_element(NS_AAS + "valueType", text=model.datatypes.XSD_TYPE_NAMES[obj.value_type]))
     if obj.value:
         et_qualifier.append(_value_to_xml(obj.value, obj.value_type))
     if obj.value_id:
@@ -335,9 +293,7 @@ def qualifier_to_xml(
     return et_qualifier
 
 
-def extension_to_xml(
-    obj: model.Extension, tag: str = NS_AAS + "extension"
-) -> etree._Element:
+def extension_to_xml(obj: model.Extension, tag: str = NS_AAS + "extension") -> etree._Element:
     """
     Serialization of objects of class :class:`~basyx.aas.model.base.Extension` to XML
 
@@ -382,9 +338,7 @@ def value_reference_pair_to_xml(
     return et_vrp
 
 
-def value_list_to_xml(
-    obj: model.ValueList, tag: str = NS_AAS + "valueList"
-) -> etree._Element:
+def value_list_to_xml(obj: model.ValueList, tag: str = NS_AAS + "valueList") -> etree._Element:
     """
     Serialization of objects of class :class:`~basyx.aas.model.base.ValueList` to XML
 
@@ -397,11 +351,7 @@ def value_list_to_xml(
     et_value_list = _generate_element(tag)
     et_value_reference_pairs = _generate_element(NS_AAS + "valueReferencePairs")
     for aas_reference_pair in obj:
-        et_value_reference_pairs.append(
-            value_reference_pair_to_xml(
-                aas_reference_pair, NS_AAS + "valueReferencePair"
-            )
-        )
+        et_value_reference_pairs.append(value_reference_pair_to_xml(aas_reference_pair, NS_AAS + "valueReferencePair"))
     et_value_list.append(et_value_reference_pairs)
     return et_value_list
 
@@ -411,9 +361,7 @@ def value_list_to_xml(
 # ##############################################################
 
 
-def specific_asset_id_to_xml(
-    obj: model.SpecificAssetId, tag: str = NS_AAS + "specificAssetId"
-) -> etree._Element:
+def specific_asset_id_to_xml(obj: model.SpecificAssetId, tag: str = NS_AAS + "specificAssetId") -> etree._Element:
     """
     Serialization of objects of class :class:`~basyx.aas.model.base.SpecificAssetId` to XML
 
@@ -423,20 +371,14 @@ def specific_asset_id_to_xml(
     """
     et_asset_information = abstract_classes_to_xml(tag, obj)
     et_asset_information.append(_generate_element(name=NS_AAS + "name", text=obj.name))
-    et_asset_information.append(
-        _generate_element(name=NS_AAS + "value", text=obj.value)
-    )
+    et_asset_information.append(_generate_element(name=NS_AAS + "value", text=obj.value))
     if obj.external_subject_id:
-        et_asset_information.append(
-            reference_to_xml(obj.external_subject_id, NS_AAS + "externalSubjectId")
-        )
+        et_asset_information.append(reference_to_xml(obj.external_subject_id, NS_AAS + "externalSubjectId"))
 
     return et_asset_information
 
 
-def asset_information_to_xml(
-    obj: model.AssetInformation, tag: str = NS_AAS + "assetInformation"
-) -> etree._Element:
+def asset_information_to_xml(obj: model.AssetInformation, tag: str = NS_AAS + "assetInformation") -> etree._Element:
     """
     Serialization of objects of class :class:`~basyx.aas.model.aas.AssetInformation` to XML
 
@@ -445,30 +387,18 @@ def asset_information_to_xml(
     :return: Serialized :class:`~lxml.etree._Element` object
     """
     et_asset_information = abstract_classes_to_xml(tag, obj)
-    et_asset_information.append(
-        _generate_element(
-            name=NS_AAS + "assetKind", text=_generic.ASSET_KIND[obj.asset_kind]
-        )
-    )
+    et_asset_information.append(_generate_element(name=NS_AAS + "assetKind", text=_generic.ASSET_KIND[obj.asset_kind]))
     if obj.global_asset_id:
-        et_asset_information.append(
-            _generate_element(name=NS_AAS + "globalAssetId", text=obj.global_asset_id)
-        )
+        et_asset_information.append(_generate_element(name=NS_AAS + "globalAssetId", text=obj.global_asset_id))
     if obj.specific_asset_id:
         et_specific_asset_id = _generate_element(name=NS_AAS + "specificAssetIds")
         for specific_asset_id in obj.specific_asset_id:
-            et_specific_asset_id.append(
-                specific_asset_id_to_xml(specific_asset_id, NS_AAS + "specificAssetId")
-            )
+            et_specific_asset_id.append(specific_asset_id_to_xml(specific_asset_id, NS_AAS + "specificAssetId"))
         et_asset_information.append(et_specific_asset_id)
     if obj.asset_type:
-        et_asset_information.append(
-            _generate_element(name=NS_AAS + "assetType", text=obj.asset_type)
-        )
+        et_asset_information.append(_generate_element(name=NS_AAS + "assetType", text=obj.asset_type))
     if obj.default_thumbnail:
-        et_asset_information.append(
-            resource_to_xml(obj.default_thumbnail, NS_AAS + "defaultThumbnail")
-        )
+        et_asset_information.append(resource_to_xml(obj.default_thumbnail, NS_AAS + "defaultThumbnail"))
 
     return et_asset_information
 
@@ -504,12 +434,8 @@ def embedded_data_specification_to_xml(
     :return: Serialized :class:`~lxml.etree._Element` object
     """
     et_embedded_data_specification = abstract_classes_to_xml(tag, obj)
-    et_embedded_data_specification.append(
-        reference_to_xml(obj.data_specification, tag=NS_AAS + "dataSpecification")
-    )
-    et_embedded_data_specification.append(
-        data_specification_content_to_xml(obj.data_specification_content)
-    )
+    et_embedded_data_specification.append(reference_to_xml(obj.data_specification, tag=NS_AAS + "dataSpecification"))
+    et_embedded_data_specification.append(data_specification_content_to_xml(obj.data_specification_content))
     return et_embedded_data_specification
 
 
@@ -543,60 +469,38 @@ def data_specification_iec61360_to_xml(
     :return: Serialized :class:`~lxml.etree._Element` object
     """
     et_data_specification_iec61360 = abstract_classes_to_xml(tag, obj)
-    et_data_specification_iec61360.append(
-        lang_string_set_to_xml(obj.preferred_name, NS_AAS + "preferredName")
-    )
+    et_data_specification_iec61360.append(lang_string_set_to_xml(obj.preferred_name, NS_AAS + "preferredName"))
     if obj.short_name is not None:
-        et_data_specification_iec61360.append(
-            lang_string_set_to_xml(obj.short_name, NS_AAS + "shortName")
-        )
+        et_data_specification_iec61360.append(lang_string_set_to_xml(obj.short_name, NS_AAS + "shortName"))
     if obj.unit is not None:
-        et_data_specification_iec61360.append(
-            _generate_element(NS_AAS + "unit", text=obj.unit)
-        )
+        et_data_specification_iec61360.append(_generate_element(NS_AAS + "unit", text=obj.unit))
     if obj.unit_id is not None:
-        et_data_specification_iec61360.append(
-            reference_to_xml(obj.unit_id, NS_AAS + "unitId")
-        )
+        et_data_specification_iec61360.append(reference_to_xml(obj.unit_id, NS_AAS + "unitId"))
     if obj.source_of_definition is not None:
         et_data_specification_iec61360.append(
-            _generate_element(
-                NS_AAS + "sourceOfDefinition", text=obj.source_of_definition
-            )
+            _generate_element(NS_AAS + "sourceOfDefinition", text=obj.source_of_definition)
         )
     if obj.symbol is not None:
-        et_data_specification_iec61360.append(
-            _generate_element(NS_AAS + "symbol", text=obj.symbol)
-        )
+        et_data_specification_iec61360.append(_generate_element(NS_AAS + "symbol", text=obj.symbol))
     if obj.data_type is not None:
         et_data_specification_iec61360.append(
-            _generate_element(
-                NS_AAS + "dataType", text=_generic.IEC61360_DATA_TYPES[obj.data_type]
-            )
+            _generate_element(NS_AAS + "dataType", text=_generic.IEC61360_DATA_TYPES[obj.data_type])
         )
     if obj.definition is not None:
-        et_data_specification_iec61360.append(
-            lang_string_set_to_xml(obj.definition, NS_AAS + "definition")
-        )
+        et_data_specification_iec61360.append(lang_string_set_to_xml(obj.definition, NS_AAS + "definition"))
 
     if obj.value_format is not None:
-        et_data_specification_iec61360.append(
-            _generate_element(NS_AAS + "valueFormat", text=obj.value_format)
-        )
+        et_data_specification_iec61360.append(_generate_element(NS_AAS + "valueFormat", text=obj.value_format))
     # this can be either None or an empty set, both of which are equivalent to the bool false
     # thus we don't check 'is not None' for this property
     if obj.value_list:
         et_data_specification_iec61360.append(value_list_to_xml(obj.value_list))
     if obj.value is not None:
-        et_data_specification_iec61360.append(
-            _generate_element(NS_AAS + "value", text=obj.value)
-        )
+        et_data_specification_iec61360.append(_generate_element(NS_AAS + "value", text=obj.value))
     if obj.level_types:
         et_level_types = _generate_element(NS_AAS + "levelType")
         for k, v in _generic.IEC61360_LEVEL_TYPES.items():
-            et_level_types.append(
-                _generate_element(NS_AAS + v, text=boolean_to_xml(k in obj.level_types))
-            )
+            et_level_types.append(_generate_element(NS_AAS + v, text=boolean_to_xml(k in obj.level_types)))
         et_data_specification_iec61360.append(et_level_types)
     return et_data_specification_iec61360
 
@@ -614,9 +518,7 @@ def asset_administration_shell_to_xml(
     et_aas = abstract_classes_to_xml(tag, obj)
     if obj.derived_from:
         et_aas.append(reference_to_xml(obj.derived_from, tag=NS_AAS + "derivedFrom"))
-    et_aas.append(
-        asset_information_to_xml(obj.asset_information, tag=NS_AAS + "assetInformation")
-    )
+    et_aas.append(asset_information_to_xml(obj.asset_information, tag=NS_AAS + "assetInformation"))
     if obj.submodel:
         et_submodels = _generate_element(NS_AAS + "submodels")
         for reference in obj.submodel:
@@ -655,14 +557,10 @@ def submodel_element_to_xml(obj: model.SubmodelElement) -> etree._Element:
         return submodel_element_collection_to_xml(obj)
     if isinstance(obj, model.SubmodelElementList):
         return submodel_element_list_to_xml(obj)
-    raise AssertionError(
-        f"Type {obj.__class__.__name__} is not yet supported by the XML serialization!"
-    )
+    raise AssertionError(f"Type {obj.__class__.__name__} is not yet supported by the XML serialization!")
 
 
-def submodel_to_xml(
-    obj: model.Submodel, tag: str = NS_AAS + "submodel"
-) -> etree._Element:
+def submodel_to_xml(obj: model.Submodel, tag: str = NS_AAS + "submodel") -> etree._Element:
     """
     Serialization of objects of class :class:`~basyx.aas.model.submodel.Submodel` to XML
 
@@ -679,9 +577,7 @@ def submodel_to_xml(
     return et_submodel
 
 
-def property_to_xml(
-    obj: model.Property, tag: str = NS_AAS + "property"
-) -> etree._Element:
+def property_to_xml(obj: model.Property, tag: str = NS_AAS + "property") -> etree._Element:
     """
     Serialization of objects of class :class:`~basyx.aas.model.submodel.Property` to XML
 
@@ -690,11 +586,7 @@ def property_to_xml(
     :return: Serialized :class:`~lxml.etree._Element` object
     """
     et_property = abstract_classes_to_xml(tag, obj)
-    et_property.append(
-        _generate_element(
-            NS_AAS + "valueType", text=model.datatypes.XSD_TYPE_NAMES[obj.value_type]
-        )
-    )
+    et_property.append(_generate_element(NS_AAS + "valueType", text=model.datatypes.XSD_TYPE_NAMES[obj.value_type]))
     if obj.value is not None:
         et_property.append(_value_to_xml(obj.value, obj.value_type))
     if obj.value_id:
@@ -714,13 +606,9 @@ def multi_language_property_to_xml(
     """
     et_multi_language_property = abstract_classes_to_xml(tag, obj)
     if obj.value:
-        et_multi_language_property.append(
-            lang_string_set_to_xml(obj.value, tag=NS_AAS + "value")
-        )
+        et_multi_language_property.append(lang_string_set_to_xml(obj.value, tag=NS_AAS + "value"))
     if obj.value_id:
-        et_multi_language_property.append(
-            reference_to_xml(obj.value_id, NS_AAS + "valueId")
-        )
+        et_multi_language_property.append(reference_to_xml(obj.value_id, NS_AAS + "valueId"))
     return et_multi_language_property
 
 
@@ -780,9 +668,7 @@ def file_to_xml(obj: model.File, tag: str = NS_AAS + "file") -> etree._Element:
     return et_file
 
 
-def resource_to_xml(
-    obj: model.Resource, tag: str = NS_AAS + "resource"
-) -> etree._Element:
+def resource_to_xml(obj: model.Resource, tag: str = NS_AAS + "resource") -> etree._Element:
     """
     Serialization of objects of class :class:`~basyx.aas.model.base.Resource` to XML
 
@@ -793,15 +679,11 @@ def resource_to_xml(
     et_resource = abstract_classes_to_xml(tag, obj)
     et_resource.append(_generate_element(NS_AAS + "path", text=obj.path))
     if obj.content_type:
-        et_resource.append(
-            _generate_element(NS_AAS + "contentType", text=obj.content_type)
-        )
+        et_resource.append(_generate_element(NS_AAS + "contentType", text=obj.content_type))
     return et_resource
 
 
-def reference_element_to_xml(
-    obj: model.ReferenceElement, tag: str = NS_AAS + "referenceElement"
-) -> etree._Element:
+def reference_element_to_xml(obj: model.ReferenceElement, tag: str = NS_AAS + "referenceElement") -> etree._Element:
     """
     Serialization of objects of class :class:`~basyx.aas.model.submodel.ReferenceElement` to XMl
 
@@ -846,14 +728,10 @@ def submodel_element_list_to_xml(
     :return: Serialized :class:`~lxml.etree._Element` object
     """
     et_submodel_element_list = abstract_classes_to_xml(tag, obj)
-    et_submodel_element_list.append(
-        _generate_element(NS_AAS + "orderRelevant", boolean_to_xml(obj.order_relevant))
-    )
+    et_submodel_element_list.append(_generate_element(NS_AAS + "orderRelevant", boolean_to_xml(obj.order_relevant)))
     if obj.semantic_id_list_element is not None:
         et_submodel_element_list.append(
-            reference_to_xml(
-                obj.semantic_id_list_element, NS_AAS + "semanticIdListElement"
-            )
+            reference_to_xml(obj.semantic_id_list_element, NS_AAS + "semanticIdListElement")
         )
     et_submodel_element_list.append(
         _generate_element(
@@ -914,9 +792,7 @@ def annotated_relationship_element_to_xml(
     return et_annotated_relationship_element
 
 
-def operation_variable_to_xml(
-    obj: model.SubmodelElement, tag: str = NS_AAS + "operationVariable"
-) -> etree._Element:
+def operation_variable_to_xml(obj: model.SubmodelElement, tag: str = NS_AAS + "operationVariable") -> etree._Element:
     """
     Serialization of :class:`~basyx.aas.model.submodel.SubmodelElement` to the XML OperationVariable representation
     Since we don't implement the ``OperationVariable`` class, which is just a wrapper for a single
@@ -934,9 +810,7 @@ def operation_variable_to_xml(
     return et_operation_variable
 
 
-def operation_to_xml(
-    obj: model.Operation, tag: str = NS_AAS + "operation"
-) -> etree._Element:
+def operation_to_xml(obj: model.Operation, tag: str = NS_AAS + "operation") -> etree._Element:
     """
     Serialization of objects of class :class:`~basyx.aas.model.submodel.Operation` to XML
 
@@ -958,9 +832,7 @@ def operation_to_xml(
     return et_operation
 
 
-def capability_to_xml(
-    obj: model.Capability, tag: str = NS_AAS + "capability"
-) -> etree._Element:
+def capability_to_xml(obj: model.Capability, tag: str = NS_AAS + "capability") -> etree._Element:
     """
     Serialization of objects of class :class:`~basyx.aas.model.submodel.Capability` to XML
 
@@ -986,28 +858,18 @@ def entity_to_xml(obj: model.Entity, tag: str = NS_AAS + "entity") -> etree._Ele
             et_statements.append(submodel_element_to_xml(statement))
         et_entity.append(et_statements)
     if obj.entity_type:
-        et_entity.append(
-            _generate_element(
-                NS_AAS + "entityType", text=_generic.ENTITY_TYPES[obj.entity_type]
-            )
-        )
+        et_entity.append(_generate_element(NS_AAS + "entityType", text=_generic.ENTITY_TYPES[obj.entity_type]))
     if obj.global_asset_id:
-        et_entity.append(
-            _generate_element(NS_AAS + "globalAssetId", text=obj.global_asset_id)
-        )
+        et_entity.append(_generate_element(NS_AAS + "globalAssetId", text=obj.global_asset_id))
     if obj.specific_asset_id:
         et_specific_asset_id = _generate_element(name=NS_AAS + "specificAssetIds")
         for specific_asset_id in obj.specific_asset_id:
-            et_specific_asset_id.append(
-                specific_asset_id_to_xml(specific_asset_id, NS_AAS + "specificAssetId")
-            )
+            et_specific_asset_id.append(specific_asset_id_to_xml(specific_asset_id, NS_AAS + "specificAssetId"))
         et_entity.append(et_specific_asset_id)
     return et_entity
 
 
-def basic_event_element_to_xml(
-    obj: model.BasicEventElement, tag: str = NS_AAS + "basicEventElement"
-) -> etree._Element:
+def basic_event_element_to_xml(obj: model.BasicEventElement, tag: str = NS_AAS + "basicEventElement") -> etree._Element:
     """
     Serialization of objects of class :class:`~basyx.aas.model.submodel.BasicEventElement` to XML
 
@@ -1017,37 +879,23 @@ def basic_event_element_to_xml(
     """
     et_basic_event_element = abstract_classes_to_xml(tag, obj)
     et_basic_event_element.append(reference_to_xml(obj.observed, NS_AAS + "observed"))
-    et_basic_event_element.append(
-        _generate_element(NS_AAS + "direction", text=_generic.DIRECTION[obj.direction])
-    )
-    et_basic_event_element.append(
-        _generate_element(NS_AAS + "state", text=_generic.STATE_OF_EVENT[obj.state])
-    )
+    et_basic_event_element.append(_generate_element(NS_AAS + "direction", text=_generic.DIRECTION[obj.direction]))
+    et_basic_event_element.append(_generate_element(NS_AAS + "state", text=_generic.STATE_OF_EVENT[obj.state]))
     if obj.message_topic is not None:
-        et_basic_event_element.append(
-            _generate_element(NS_AAS + "messageTopic", text=obj.message_topic)
-        )
+        et_basic_event_element.append(_generate_element(NS_AAS + "messageTopic", text=obj.message_topic))
     if obj.message_broker is not None:
-        et_basic_event_element.append(
-            reference_to_xml(obj.message_broker, NS_AAS + "messageBroker")
-        )
+        et_basic_event_element.append(reference_to_xml(obj.message_broker, NS_AAS + "messageBroker"))
     if obj.last_update is not None:
         et_basic_event_element.append(
-            _generate_element(
-                NS_AAS + "lastUpdate", text=model.datatypes.xsd_repr(obj.last_update)
-            )
+            _generate_element(NS_AAS + "lastUpdate", text=model.datatypes.xsd_repr(obj.last_update))
         )
     if obj.min_interval is not None:
         et_basic_event_element.append(
-            _generate_element(
-                NS_AAS + "minInterval", text=model.datatypes.xsd_repr(obj.min_interval)
-            )
+            _generate_element(NS_AAS + "minInterval", text=model.datatypes.xsd_repr(obj.min_interval))
         )
     if obj.max_interval is not None:
         et_basic_event_element.append(
-            _generate_element(
-                NS_AAS + "maxInterval", text=model.datatypes.xsd_repr(obj.max_interval)
-            )
+            _generate_element(NS_AAS + "maxInterval", text=model.datatypes.xsd_repr(obj.max_interval))
         )
     return et_basic_event_element
 
@@ -1057,12 +905,8 @@ def basic_event_element_to_xml(
 # ##############################################################
 
 
-def _write_element(
-    file: _generic.PathOrBinaryIO, element: etree._Element, **kwargs
-) -> None:
-    etree.ElementTree(element).write(
-        file, encoding="UTF-8", xml_declaration=True, method="xml", **kwargs
-    )
+def _write_element(file: _generic.PathOrBinaryIO, element: etree._Element, **kwargs) -> None:
+    etree.ElementTree(element).write(file, encoding="UTF-8", xml_declaration=True, method="xml", **kwargs)
 
 
 def object_to_xml_element(obj: object) -> etree._Element:
@@ -1147,13 +991,9 @@ def object_store_to_xml_element(data: model.AbstractObjectStore) -> etree._Eleme
     # serialize objects to XML
     root = etree.Element(NS_AAS + "environment", nsmap=_generic.XML_NS_MAP)
     if asset_administration_shells:
-        et_asset_administration_shells = etree.Element(
-            NS_AAS + "assetAdministrationShells"
-        )
+        et_asset_administration_shells = etree.Element(NS_AAS + "assetAdministrationShells")
         for aas_obj in asset_administration_shells:
-            et_asset_administration_shells.append(
-                asset_administration_shell_to_xml(aas_obj)
-            )
+            et_asset_administration_shells.append(asset_administration_shell_to_xml(aas_obj))
         root.append(et_asset_administration_shells)
     if submodels:
         et_submodels = etree.Element(NS_AAS + "submodels")
@@ -1169,9 +1009,7 @@ def object_store_to_xml_element(data: model.AbstractObjectStore) -> etree._Eleme
     return root
 
 
-def write_aas_xml_file(
-    file: _generic.PathOrBinaryIO, data: model.AbstractObjectStore, **kwargs
-) -> None:
+def write_aas_xml_file(file: _generic.PathOrBinaryIO, data: model.AbstractObjectStore, **kwargs) -> None:
     """
     Write a set of AAS objects to an Asset Administration Shell XML file according to 'Details of the Asset
     Administration Shell', chapter 5.4

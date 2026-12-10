@@ -27,9 +27,7 @@ from typing import (
 
 from ... import model
 
-_LIST_OR_COLLECTION = TypeVar(
-    "_LIST_OR_COLLECTION", model.SubmodelElementList, model.SubmodelElementCollection
-)
+_LIST_OR_COLLECTION = TypeVar("_LIST_OR_COLLECTION", model.SubmodelElementList, model.SubmodelElementCollection)
 
 
 class CheckResult(NamedTuple):
@@ -42,8 +40,7 @@ class CheckResult(NamedTuple):
             "OK  " if self.result else "FAIL",
             self.expectation,
             ", ".join(
-                "{}={}".format(k, pprint.pformat(v, depth=2, width=2**14, compact=True))
-                for k, v in self.data.items()
+                "{}={}".format(k, pprint.pformat(v, depth=2, width=2**14, compact=True)) for k, v in self.data.items()
             ),
         )
 
@@ -56,12 +53,12 @@ class DataChecker:
 
     .. code-block:: python
 
-        data = {'a': 1, 'b': 2}
+        data = {"a": 1, "b": 2}
         dc = DataChecker()
         dc.check(len(data) > 0, "data is not empty")
-        if dc.check('a' in data, "a is in data", keys=list(data.keys())):
-            dc.check(data['a'] == data['b'], "a == b", a=data['a'], b=data['b'])
-            dc.check(data['a'] > 0, "a is positive", a=data['a'])
+        if dc.check("a" in data, "a is in data", keys=list(data.keys())):
+            dc.check(data["a"] == data["b"], "a == b", a=data["a"], b=data["b"])
+            dc.check(data["a"] > 0, "a is positive", a=data["a"])
 
         for result in dc.failed_checks:
             print(result)
@@ -121,15 +118,14 @@ class AASDataChecker(DataChecker):
         super().__init__(**kwargs)
         self.check_extensions = check_extensions
 
-    def _check_submodel_element(
-        self, object_: model.SubmodelElement, expected_object: model.SubmodelElement
-    ):
+    def _check_submodel_element(self, object_: model.SubmodelElement, expected_object: model.SubmodelElement):
         if self.check_is_instance(object_, expected_object.__class__):
             if isinstance(object_, model.Property):
                 return self.check_property_equal(object_, expected_object)  # type: ignore
             if isinstance(object_, model.MultiLanguageProperty):
                 return self.check_multi_language_property_equal(
-                    object_, expected_object  # type: ignore
+                    object_,
+                    expected_object,  # type: ignore
                 )
             if isinstance(object_, model.Range):
                 return self.check_range_equal(object_, expected_object)  # type: ignore
@@ -141,13 +137,15 @@ class AASDataChecker(DataChecker):
                 return self.check_reference_element_equal(object_, expected_object)  # type: ignore
             if isinstance(object_, model.SubmodelElementCollection):
                 return self.check_submodel_element_collection_equal(
-                    object_, expected_object  # type: ignore
+                    object_,
+                    expected_object,  # type: ignore
                 )
             if isinstance(object_, model.SubmodelElementList):
                 return self.check_submodel_element_list_equal(object_, expected_object)  # type: ignore
             if isinstance(object_, model.AnnotatedRelationshipElement):
                 return self.check_annotated_relationship_element_equal(
-                    object_, expected_object  # type: ignore
+                    object_,
+                    expected_object,  # type: ignore
                 )
             if isinstance(object_, model.RelationshipElement):
                 return self.check_relationship_element_equal(object_, expected_object)  # type: ignore
@@ -162,9 +160,7 @@ class AASDataChecker(DataChecker):
             else:
                 raise AttributeError("Submodel Element class not implemented")
 
-    def _check_has_extension_equal(
-        self, object_: model.HasExtension, expected_object: model.HasExtension
-    ):
+    def _check_has_extension_equal(self, object_: model.HasExtension, expected_object: model.HasExtension):
         """
         Checks if the HasExtension object_ has the same HasExtension attributes as the expected_value object and
         adds / stores the check result for later analysis.
@@ -175,26 +171,20 @@ class AASDataChecker(DataChecker):
         """
         if not self.check_extensions:
             return
-        self.check_contained_element_length(
-            object_, "extension", model.Extension, len(expected_object.extension)
-        )
+        self.check_contained_element_length(object_, "extension", model.Extension, len(expected_object.extension))
         for expected_extension in expected_object.extension:
             extension = object_.extension.get("name", expected_extension.name)
             if self.check(extension is not None, f"{expected_extension!r} must exist"):
                 self._check_extension_equal(extension, expected_extension)  # type: ignore
 
-        found_extensions = self._find_extra_namespace_set_elements_by_name(
-            object_.extension, expected_object.extension
-        )
+        found_extensions = self._find_extra_namespace_set_elements_by_name(object_.extension, expected_object.extension)
         self.check(
             found_extensions == set(),
             f"{object_!r} must not have extra extensions",
             value=found_extensions,
         )
 
-    def _check_extension_equal(
-        self, object_: model.Extension, expected_object: model.Extension
-    ):
+    def _check_extension_equal(self, object_: model.Extension, expected_object: model.Extension):
         """
         Checks if the Extension object_ has the same Extension attributes as the expected_value object and
         adds / stores the check result for later analysis.
@@ -209,9 +199,7 @@ class AASDataChecker(DataChecker):
         self.check_attribute_equal(object_, "value", expected_object.value)
         self.check_attribute_equal(object_, "refers_to", expected_object.refers_to)
 
-    def _check_referable_equal(
-        self, object_: model.Referable, expected_object: model.Referable
-    ):
+    def _check_referable_equal(self, object_: model.Referable, expected_object: model.Referable):
         """
         Checks if the referable object_ has the same referable attributes as the expected_value object and
         adds / stores the check result for later analysis.
@@ -226,14 +214,10 @@ class AASDataChecker(DataChecker):
             self.check_attribute_equal(object_, "id_short", expected_object.id_short)
         self.check_attribute_equal(object_, "category", expected_object.category)
         self.check_attribute_equal(object_, "description", expected_object.description)
-        self.check_attribute_equal(
-            object_, "display_name", expected_object.display_name
-        )
+        self.check_attribute_equal(object_, "display_name", expected_object.display_name)
         self._check_has_extension_equal(object_, expected_object)
 
-    def _check_identifiable_equal(
-        self, object_: model.Identifiable, expected_object: model.Identifiable
-    ):
+    def _check_identifiable_equal(self, object_: model.Identifiable, expected_object: model.Identifiable):
         """
         Checks if the identifiable object_ has the same identifiable attributes as the expected_value object and
         adds / stores the check result for later analysis.
@@ -243,21 +227,12 @@ class AASDataChecker(DataChecker):
         :return: The value of expression to be used in control statements
         """
         self._check_referable_equal(object_, expected_object)
-        self.check_attribute_equal(
-            object_, "administration", expected_object.administration
-        )
-        if (
-            object_.administration is not None
-            and expected_object.administration is not None
-        ):
-            self._check_has_data_specification_equal(
-                object_.administration, expected_object.administration
-            )
+        self.check_attribute_equal(object_, "administration", expected_object.administration)
+        if object_.administration is not None and expected_object.administration is not None:
+            self._check_has_data_specification_equal(object_.administration, expected_object.administration)
         self.check_attribute_equal(object_, "id", expected_object.id)
 
-    def _check_has_semantics_equal(
-        self, object_: model.HasSemantics, expected_object: model.HasSemantics
-    ):
+    def _check_has_semantics_equal(self, object_: model.HasSemantics, expected_object: model.HasSemantics):
         """
         Checks if the HasSemantic object_ has the same HasSemantics attributes as the expected_value object and
         adds / stores the check result for later analysis.
@@ -280,9 +255,7 @@ class AASDataChecker(DataChecker):
                 ),
             )
         for suppl_semantic_id in expected_object.supplemental_semantic_id:
-            given_semantic_id = self._find_reference(
-                suppl_semantic_id, object_.supplemental_semantic_id
-            )
+            given_semantic_id = self._find_reference(suppl_semantic_id, object_.supplemental_semantic_id)
             self.check(
                 given_semantic_id is not None,
                 f"{object_!r} must have supplementalSemanticId",
@@ -300,9 +273,7 @@ class AASDataChecker(DataChecker):
             value=found_elements,
         )
 
-    def _check_has_kind_equal(
-        self, object_: model.HasKind, expected_object: model.HasKind
-    ):
+    def _check_has_kind_equal(self, object_: model.HasKind, expected_object: model.HasKind):
         """
         Checks if the HasKind object_ has the same HasKind attributes as the expected_value object and
         adds / stores the check result for later analysis.
@@ -313,9 +284,7 @@ class AASDataChecker(DataChecker):
         """
         self.check_attribute_equal(object_, "kind", expected_object.kind)
 
-    def _check_qualifiable_equal(
-        self, object_: model.Qualifiable, expected_object: model.Qualifiable
-    ):
+    def _check_qualifiable_equal(self, object_: model.Qualifiable, expected_object: model.Qualifiable):
         """
         Checks if the qualifiable object_ has the same qualifiables attributes as the expected_value object and
         adds / stores the check result for later analysis.
@@ -324,16 +293,10 @@ class AASDataChecker(DataChecker):
         :param expected_object: The expected qualifiable object
         :return: The value of expression to be used in control statements
         """
-        self.check_contained_element_length(
-            object_, "qualifier", model.Qualifier, len(expected_object.qualifier)
-        )
+        self.check_contained_element_length(object_, "qualifier", model.Qualifier, len(expected_object.qualifier))
         for expected_element in expected_object.qualifier:
-            element = self._find_element_by_attribute(
-                expected_element, list(object_.qualifier), "type"
-            )
-            if self.check(
-                element is not None, "{} must exist".format(repr(expected_element))
-            ):
+            element = self._find_element_by_attribute(expected_element, list(object_.qualifier), "type")
+            if self.check(element is not None, "{} must exist".format(repr(expected_element))):
                 if isinstance(element, model.Qualifier):
                     self._check_qualifier_equal(element, expected_element)  # type: ignore
                 else:
@@ -429,18 +392,14 @@ class AASDataChecker(DataChecker):
                     "Submodel Element {} must exist".format(repr(expected_element)),
                 )
 
-        found_elements = self._find_extra_namespace_set_elements_by_id_short(
-            object_.value, expected_value.value
-        )
+        found_elements = self._find_extra_namespace_set_elements_by_id_short(object_.value, expected_value.value)
         self.check(
             found_elements == set(),
             "{} must not have extra elements".format(repr(object_)),
             value=found_elements,
         )
 
-    def check_property_equal(
-        self, object_: model.Property, expected_value: model.Property
-    ):
+    def check_property_equal(self, object_: model.Property, expected_value: model.Property):
         """
         Checks if the given Property objects are equal
 
@@ -506,9 +465,7 @@ class AASDataChecker(DataChecker):
         self.check_attribute_equal(object_, "value", expected_value.value)
         self.check_attribute_equal(object_, "content_type", expected_value.content_type)
 
-    def check_resource_equal(
-        self, object_: model.Resource, expected_value: model.Resource
-    ):
+    def check_resource_equal(self, object_: model.Resource, expected_value: model.Resource):
         """
         Checks if the given Resource objects are equal
 
@@ -519,9 +476,7 @@ class AASDataChecker(DataChecker):
         self.check_attribute_equal(object_, "path", expected_value.path)
         self.check_attribute_equal(object_, "content_type", expected_value.content_type)
 
-    def check_reference_element_equal(
-        self, object_: model.ReferenceElement, expected_value: model.ReferenceElement
-    ):
+    def check_reference_element_equal(self, object_: model.ReferenceElement, expected_value: model.ReferenceElement):
         """
         Checks if the given ReferenceElement objects are equal
 
@@ -546,9 +501,7 @@ class AASDataChecker(DataChecker):
         """
         # the submodel elements are compared unordered, as collections are unordered
         self._check_abstract_attributes_submodel_element_equal(object_, expected_value)
-        self.check_contained_element_length(
-            object_, "value", model.SubmodelElement, len(expected_value.value)
-        )
+        self.check_contained_element_length(object_, "value", model.SubmodelElement, len(expected_value.value))
         self._check_submodel_elements_equal_unordered(object_, expected_value)
 
     def check_submodel_element_list_equal(
@@ -564,27 +517,17 @@ class AASDataChecker(DataChecker):
         :return:
         """
         self._check_abstract_attributes_submodel_element_equal(object_, expected_value)
-        self.check_attribute_equal(
-            object_, "order_relevant", expected_value.order_relevant
-        )
-        self.check_attribute_equal(
-            object_, "semantic_id_list_element", expected_value.semantic_id_list_element
-        )
-        self.check_attribute_equal(
-            object_, "value_type_list_element", expected_value.value_type_list_element
-        )
-        self.check_attribute_equal(
-            object_, "type_value_list_element", expected_value.type_value_list_element
-        )
+        self.check_attribute_equal(object_, "order_relevant", expected_value.order_relevant)
+        self.check_attribute_equal(object_, "semantic_id_list_element", expected_value.semantic_id_list_element)
+        self.check_attribute_equal(object_, "value_type_list_element", expected_value.value_type_list_element)
+        self.check_attribute_equal(object_, "type_value_list_element", expected_value.type_value_list_element)
         self.check_contained_element_length(
             object_, "value", object_.type_value_list_element, len(expected_value.value)
         )
         if not object_.order_relevant or not expected_value.order_relevant:
             # It is impossible to compare SubmodelElementLists with order_relevant=False, since it is impossible
             # to know which element should be compared against which other element.
-            raise NotImplementedError(
-                "A SubmodelElementList with order_relevant=False cannot be compared!"
-            )
+            raise NotImplementedError("A SubmodelElementList with order_relevant=False cannot be compared!")
 
         # compare ordered
         for se1, se2 in zip(object_.value, expected_value.value):
@@ -619,9 +562,7 @@ class AASDataChecker(DataChecker):
         :return:
         """
         self.check_relationship_element_equal(object_, expected_value)
-        self.check_contained_element_length(
-            object_, "annotation", model.DataElement, len(expected_value.annotation)
-        )
+        self.check_contained_element_length(object_, "annotation", model.DataElement, len(expected_value.annotation))
         for expected_data_element in expected_value.annotation:
             try:
                 object_.get_referable(expected_data_element.id_short)
@@ -636,15 +577,11 @@ class AASDataChecker(DataChecker):
         )
         self.check(
             found_elements == set(),
-            "Annotated Reference {} must not have extra references".format(
-                repr(object_)
-            ),
+            "Annotated Reference {} must not have extra references".format(repr(object_)),
             value=found_elements,
         )
 
-    def _check_reference_equal(
-        self, object_: model.Reference, expected_value: model.Reference
-    ):
+    def _check_reference_equal(self, object_: model.Reference, expected_value: model.Reference):
         """
         Checks if the given Reference objects are equal
 
@@ -657,9 +594,7 @@ class AASDataChecker(DataChecker):
             "{} must be == {}".format(repr(object_), repr(expected_value)),
         )
 
-    def _find_reference(
-        self, object_: model.Reference, search_list: Iterable
-    ) -> Union[model.Reference, None]:
+    def _find_reference(self, object_: model.Reference, search_list: Iterable) -> Union[model.Reference, None]:
         """
         Find a reference in a list
 
@@ -687,9 +622,7 @@ class AASDataChecker(DataChecker):
                 return element
         return None
 
-    def _find_element_by_attribute(
-        self, object_: object, search_list: Iterable, *attribute: str
-    ) -> object:
+    def _find_element_by_attribute(self, object_: object, search_list: Iterable, *attribute: str) -> object:
         """
         Find an element in a list
 
@@ -708,9 +641,7 @@ class AASDataChecker(DataChecker):
                     return element
         return None
 
-    def _find_extra_object(
-        self, object_list: Iterable, search_list: Iterable, type_
-    ) -> Union[Set, None]:
+    def _find_extra_object(self, object_list: Iterable, search_list: Iterable, type_) -> Union[Set, None]:
         """
         Find extra objects that are in object_list but still in search_list
 
@@ -751,9 +682,7 @@ class AASDataChecker(DataChecker):
             found = False
             for search_list_element in search_list:
                 for attr in attribute:
-                    if getattr(object_list_element, attr) != getattr(
-                        search_list_element, attr
-                    ):
+                    if getattr(object_list_element, attr) != getattr(search_list_element, attr):
                         found = False
                     else:
                         found = True
@@ -779,9 +708,7 @@ class AASDataChecker(DataChecker):
         """
         found_elements = set()
         for object_list_element in object_list:
-            element = search_list.get(
-                attr_name, getattr(object_list_element, attr_name)
-            )
+            element = search_list.get(attr_name, getattr(object_list_element, attr_name))
             if element is None:
                 found_elements.add(object_list_element)
         return found_elements
@@ -796,9 +723,7 @@ class AASDataChecker(DataChecker):
         :param search_list: List which should be searched
         :return: Set of elements that are in object_list but not in search_list
         """
-        return self._find_extra_namespace_set_elements_by_attribute(
-            object_list, search_list, "id_short"
-        )
+        return self._find_extra_namespace_set_elements_by_attribute(object_list, search_list, "id_short")
 
     def _find_extra_namespace_set_elements_by_name(
         self, object_list: model.NamespaceSet, search_list: model.NamespaceSet
@@ -810,13 +735,9 @@ class AASDataChecker(DataChecker):
         :param search_list: List which should be searched
         :return: Set of elements that are in object_list but not in search_list
         """
-        return self._find_extra_namespace_set_elements_by_attribute(
-            object_list, search_list, "name"
-        )
+        return self._find_extra_namespace_set_elements_by_attribute(object_list, search_list, "name")
 
-    def check_operation_equal(
-        self, object_: model.Operation, expected_value: model.Operation
-    ):
+    def check_operation_equal(self, object_: model.Operation, expected_value: model.Operation):
         """
         Checks if the given Operation objects are equal
 
@@ -838,15 +759,11 @@ class AASDataChecker(DataChecker):
                 "in_output_variable",
             ),
         ):
-            self.check_contained_element_length(
-                object_, attr_name, model.SubmodelElement, len(expected_nss)
-            )
+            self.check_contained_element_length(object_, attr_name, model.SubmodelElement, len(expected_nss))
             for var1, var2 in zip(input_nss, expected_nss):
                 self._check_submodel_element(var1, var2)
 
-    def check_capability_equal(
-        self, object_: model.Capability, expected_value: model.Capability
-    ):
+    def check_capability_equal(self, object_: model.Capability, expected_value: model.Capability):
         """
         Checks if the given Capability objects are equal
 
@@ -866,20 +783,12 @@ class AASDataChecker(DataChecker):
         """
         self._check_abstract_attributes_submodel_element_equal(object_, expected_value)
         self.check_attribute_equal(object_, "entity_type", expected_value.entity_type)
-        self.check_attribute_equal(
-            object_, "global_asset_id", expected_value.global_asset_id
-        )
-        self._check_specific_asset_ids_equal(
-            object_.specific_asset_id, expected_value.specific_asset_id, object_
-        )
-        self.check_contained_element_length(
-            object_, "statement", model.SubmodelElement, len(expected_value.statement)
-        )
+        self.check_attribute_equal(object_, "global_asset_id", expected_value.global_asset_id)
+        self._check_specific_asset_ids_equal(object_.specific_asset_id, expected_value.specific_asset_id, object_)
+        self.check_contained_element_length(object_, "statement", model.SubmodelElement, len(expected_value.statement))
         for expected_element in expected_value.statement:
             element = object_.get_referable(expected_element.id_short)
-            self.check(
-                element is not None, f"Entity {repr(expected_element)} must exist"
-            )
+            self.check(element is not None, f"Entity {repr(expected_element)} must exist")
 
         found_elements = self._find_extra_namespace_set_elements_by_id_short(
             object_.statement, expected_value.statement
@@ -898,23 +807,17 @@ class AASDataChecker(DataChecker):
     ):
         for expected_pair in expected_value:
             pair = self._find_specific_asset_id(expected_pair, object_)
-            if self.check(
-                pair is not None, f"SpecificAssetId {repr(expected_pair)} must exist"
-            ):
+            if self.check(pair is not None, f"SpecificAssetId {repr(expected_pair)} must exist"):
                 self.check_specific_asset_id(pair, expected_pair)  # type: ignore
 
-        found_elements = self._find_extra_object(
-            object_, expected_value, model.SpecificAssetId
-        )
+        found_elements = self._find_extra_object(object_, expected_value, model.SpecificAssetId)
         self.check(
             found_elements == set(),
             f"{repr(object_parent)} must not have extra specificAssetIds",
             value=found_elements,
         )
 
-    def _check_event_element_equal(
-        self, object_: model.EventElement, expected_value: model.EventElement
-    ):
+    def _check_event_element_equal(self, object_: model.EventElement, expected_value: model.EventElement):
         """
         Checks if the given EventElement objects are equal
 
@@ -939,19 +842,13 @@ class AASDataChecker(DataChecker):
         self.check_attribute_equal(object_, "observed", expected_value.observed)
         self.check_attribute_equal(object_, "direction", expected_value.direction)
         self.check_attribute_equal(object_, "state", expected_value.state)
-        self.check_attribute_equal(
-            object_, "message_topic", expected_value.message_topic
-        )
-        self.check_attribute_equal(
-            object_, "message_broker", expected_value.message_broker
-        )
+        self.check_attribute_equal(object_, "message_topic", expected_value.message_topic)
+        self.check_attribute_equal(object_, "message_broker", expected_value.message_broker)
         self.check_attribute_equal(object_, "last_update", expected_value.last_update)
         self.check_attribute_equal(object_, "min_interval", expected_value.min_interval)
         self.check_attribute_equal(object_, "max_interval", expected_value.max_interval)
 
-    def check_submodel_equal(
-        self, object_: model.Submodel, expected_value: model.Submodel
-    ):
+    def check_submodel_equal(self, object_: model.Submodel, expected_value: model.Submodel):
         """
         Checks if the given Submodel objects are equal
 
@@ -989,9 +886,7 @@ class AASDataChecker(DataChecker):
             value=found_elements,
         )
 
-    def _check_qualifier_equal(
-        self, object_: model.Qualifier, expected_value: model.Qualifier
-    ):
+    def _check_qualifier_equal(self, object_: model.Qualifier, expected_value: model.Qualifier):
         """
         Checks if the given Qualifier objects are equal
 
@@ -1005,9 +900,7 @@ class AASDataChecker(DataChecker):
         self.check_attribute_equal(object_, "value_id", expected_value.value_id)
         self.check_attribute_equal(object_, "kind", expected_value.kind)
 
-    def check_specific_asset_id(
-        self, object_: model.SpecificAssetId, expected_value: model.SpecificAssetId
-    ):
+    def check_specific_asset_id(self, object_: model.SpecificAssetId, expected_value: model.SpecificAssetId):
         """
         Checks if the given SpecificAssetId objects are equal
 
@@ -1017,14 +910,10 @@ class AASDataChecker(DataChecker):
         """
         self.check_attribute_equal(object_, "name", expected_value.name)
         self.check_attribute_equal(object_, "value", expected_value.value)
-        self.check_attribute_equal(
-            object_, "external_subject_id", expected_value.external_subject_id
-        )
+        self.check_attribute_equal(object_, "external_subject_id", expected_value.external_subject_id)
         self.check_attribute_equal(object_, "semantic_id", expected_value.semantic_id)
 
-    def check_asset_information_equal(
-        self, object_: model.AssetInformation, expected_value: model.AssetInformation
-    ):
+    def check_asset_information_equal(self, object_: model.AssetInformation, expected_value: model.AssetInformation):
         """
         Checks if the given AssetInformation objects are equal
 
@@ -1033,30 +922,22 @@ class AASDataChecker(DataChecker):
         :return:
         """
         self.check_attribute_equal(object_, "asset_kind", expected_value.asset_kind)
-        self.check_attribute_equal(
-            object_, "global_asset_id", expected_value.global_asset_id
-        )
+        self.check_attribute_equal(object_, "global_asset_id", expected_value.global_asset_id)
         self.check_contained_element_length(
             object_,
             "specific_asset_id",
             model.SpecificAssetId,
             len(expected_value.specific_asset_id),
         )
-        self._check_specific_asset_ids_equal(
-            object_.specific_asset_id, expected_value.specific_asset_id, object_
-        )
+        self._check_specific_asset_ids_equal(object_.specific_asset_id, expected_value.specific_asset_id, object_)
         self.check_attribute_equal(object_, "asset_type", object_.asset_type)
         if object_.default_thumbnail and expected_value.default_thumbnail:
-            self.check_resource_equal(
-                object_.default_thumbnail, expected_value.default_thumbnail
-            )
+            self.check_resource_equal(object_.default_thumbnail, expected_value.default_thumbnail)
         else:
             if object_.default_thumbnail:
                 self.check(
                     expected_value.default_thumbnail is not None,
-                    "defaultThumbnail object {} must exist".format(
-                        repr(object_.default_thumbnail)
-                    ),
+                    "defaultThumbnail object {} must exist".format(repr(object_.default_thumbnail)),
                     value=expected_value.default_thumbnail,
                 )
             else:
@@ -1080,14 +961,10 @@ class AASDataChecker(DataChecker):
         """
         self._check_identifiable_equal(object_, expected_value)
         self._check_has_data_specification_equal(object_, expected_value)
-        self.check_asset_information_equal(
-            object_.asset_information, expected_value.asset_information
-        )
+        self.check_asset_information_equal(object_.asset_information, expected_value.asset_information)
 
         self.check_attribute_equal(object_, "derived_from", expected_value.derived_from)
-        self.check_contained_element_length(
-            object_, "submodel", model.ModelReference, len(expected_value.submodel)
-        )
+        self.check_contained_element_length(object_, "submodel", model.ModelReference, len(expected_value.submodel))
         for expected_ref in expected_value.submodel:
             ref = self._find_reference(expected_ref, object_.submodel)
             if self.check(
@@ -1096,13 +973,10 @@ class AASDataChecker(DataChecker):
             ):
                 self._check_reference_equal(ref, expected_ref)  # type: ignore
 
-        found_elements = self._find_extra_object(
-            object_.submodel, expected_value.submodel, model.ModelReference
-        )
+        found_elements = self._find_extra_object(object_.submodel, expected_value.submodel, model.ModelReference)
         self.check(
             found_elements == set(),
-            "Asset Administration Shell {} must not have extra submodel "
-            "references".format(repr(object_)),
+            "Asset Administration Shell {} must not have extra submodel references".format(repr(object_)),
             value=found_elements,
         )
 
@@ -1120,26 +994,19 @@ class AASDataChecker(DataChecker):
         """
         self._check_identifiable_equal(object_, expected_value)
         self._check_has_data_specification_equal(object_, expected_value)
-        self.check_contained_element_length(
-            object_, "is_case_of", model.Reference, len(expected_value.is_case_of)
-        )
+        self.check_contained_element_length(object_, "is_case_of", model.Reference, len(expected_value.is_case_of))
         for expected_ref in expected_value.is_case_of:
             ref = self._find_reference(expected_ref, object_.is_case_of)
             if self.check(
                 ref is not None,
-                "Concept Description Reference {} must exist".format(
-                    repr(expected_ref)
-                ),
+                "Concept Description Reference {} must exist".format(repr(expected_ref)),
             ):
                 self._check_reference_equal(ref, expected_ref)  # type: ignore
 
-        found_elements = self._find_extra_object(
-            object_.is_case_of, expected_value.is_case_of, model.ModelReference
-        )
+        found_elements = self._find_extra_object(object_.is_case_of, expected_value.is_case_of, model.ModelReference)
         self.check(
             found_elements == set(),
-            "Concept Description Reference {} must not have extra "
-            "is case of references".format(repr(object_)),
+            "Concept Description Reference {} must not have extra is case of references".format(repr(object_)),
             value=found_elements,
         )
 
@@ -1174,17 +1041,13 @@ class AASDataChecker(DataChecker):
         :param expected_value: expected IEC61360ConceptDescription object
         :return:
         """
-        self.check_attribute_equal(
-            object_, "preferred_name", expected_value.preferred_name
-        )
+        self.check_attribute_equal(object_, "preferred_name", expected_value.preferred_name)
         self.check_attribute_equal(object_, "short_name", expected_value.short_name)
         self.check_attribute_equal(object_, "data_type", expected_value.data_type)
         self.check_attribute_equal(object_, "definition", expected_value.definition)
         self.check_attribute_equal(object_, "unit", expected_value.unit)
         self.check_attribute_equal(object_, "unit_id", expected_value.unit_id)
-        self.check_attribute_equal(
-            object_, "source_of_definition", expected_value.source_of_definition
-        )
+        self.check_attribute_equal(object_, "source_of_definition", expected_value.source_of_definition)
         self.check_attribute_equal(object_, "symbol", expected_value.symbol)
         self.check_attribute_equal(object_, "value_format", expected_value.value_format)
         self.check_attribute_equal(object_, "value", expected_value.value)
@@ -1193,13 +1056,12 @@ class AASDataChecker(DataChecker):
         if expected_value.value_list is not None:
             if self.check(
                 object_.value_list is not None,
-                "ValueList must contain {} ValueReferencePairs".format(
-                    len(expected_value.value_list)
-                ),
+                "ValueList must contain {} ValueReferencePairs".format(len(expected_value.value_list)),
                 value=expected_value.value_list,
             ):
                 self._check_value_list_equal(
-                    object_.value_list, expected_value.value_list  # type: ignore
+                    object_.value_list,
+                    expected_value.value_list,  # type: ignore
                 )
 
         if object_.value_list is not None:
@@ -1209,12 +1071,11 @@ class AASDataChecker(DataChecker):
                 value=len(object_.value_list),
             ):
                 self._check_value_list_equal(
-                    object_.value_list, expected_value.value_list  # type: ignore
+                    object_.value_list,
+                    expected_value.value_list,  # type: ignore
                 )
 
-    def _check_value_list_equal(
-        self, object_: model.ValueList, expected_value: model.ValueList
-    ):
+    def _check_value_list_equal(self, object_: model.ValueList, expected_value: model.ValueList):
         """
         Checks if the given ValueList objects are equal
 
@@ -1223,9 +1084,7 @@ class AASDataChecker(DataChecker):
         :return:
         """
         for expected_pair in expected_value:
-            pair = self._find_element_by_attribute(
-                expected_pair, object_, "value", "value_id"
-            )
+            pair = self._find_element_by_attribute(expected_pair, object_, "value", "value_id")
             self.check(
                 pair is not None,
                 "ValueReferencePair[value={}, value_id={}] must exist".format(
@@ -1233,9 +1092,7 @@ class AASDataChecker(DataChecker):
                 ),
             )
 
-        found_elements = self._find_extra_elements_by_attribute(
-            object_, expected_value, "value", "value_id"
-        )
+        found_elements = self._find_extra_elements_by_attribute(object_, expected_value, "value", "value_id")
         self.check(
             found_elements == set(),
             "ValueList must not have extra ValueReferencePairs",
@@ -1286,18 +1143,14 @@ class AASDataChecker(DataChecker):
             shell_1 = identifiable_store_1.get(shell_2.id)
             if self.check(
                 shell_1 is not None,
-                "Asset administration shell {} must exist in given asset administration"
-                "shell list".format(shell_2),
+                "Asset administration shell {} must exist in given asset administrationshell list".format(shell_2),
             ):
                 self.check_asset_administration_shell_equal(shell_1, shell_2)  # type: ignore
 
-        found_elements = self._find_extra_elements_by_attribute(
-            shell_list_1, shell_list_2, "id"
-        )
+        found_elements = self._find_extra_elements_by_attribute(shell_list_1, shell_list_2, "id")
         self.check(
             found_elements == set(),
-            "Given asset administration shell list must not have extra asset "
-            "administration shells",
+            "Given asset administration shell list must not have extra asset administration shells",
             value=found_elements,
         )
 
@@ -1309,9 +1162,7 @@ class AASDataChecker(DataChecker):
             ):
                 self.check_submodel_equal(submodel_1, submodel_2)  # type: ignore
 
-        found_elements = self._find_extra_elements_by_attribute(
-            submodel_list_1, submodel_list_2, "id"
-        )
+        found_elements = self._find_extra_elements_by_attribute(submodel_list_1, submodel_list_2, "id")
         self.check(
             found_elements == set(),
             "Given submodel list must not have extra submodels",
@@ -1322,8 +1173,7 @@ class AASDataChecker(DataChecker):
             cd_1 = identifiable_store_1.get(cd_2.id)
             if self.check(
                 cd_1 is not None,
-                "Concept description {} must exist in given concept description "
-                "list".format(cd_2),
+                "Concept description {} must exist in given concept description list".format(cd_2),
             ):
                 self.check_concept_description_equal(cd_1, cd_2)  # type: ignore
 
@@ -1336,9 +1186,7 @@ class AASDataChecker(DataChecker):
             value=found_elements,
         )
 
-    def check_attribute_equal(
-        self, object_: object, attribute_name: str, expected_value: object, **kwargs
-    ) -> bool:
+    def check_attribute_equal(self, object_: object, attribute_name: str, expected_value: object, **kwargs) -> bool:
         """
         Checks if the value of the attribute in ``object_`` is the same as ``expected_value`` and adds / stores the
         check result for later analysis.
@@ -1351,8 +1199,7 @@ class AASDataChecker(DataChecker):
         """
         # TODO: going by attribute name here isn't exactly pretty...
         if (
-            attribute_name
-            in ("value_type", "value_type_list_element", "type_value_list_element")
+            attribute_name in ("value_type", "value_type_list_element", "type_value_list_element")
             and getattr(object_, attribute_name) is not None
         ):
             # value_type_list_element can be None and doesn't have the __name__ attribute in this case
@@ -1360,7 +1207,9 @@ class AASDataChecker(DataChecker):
             return self.check(
                 getattr(object_, attribute_name) is expected_value,  # type:ignore
                 "Attribute {} of {} must be == {}".format(
-                    attribute_name, repr(object_), expected_value.__name__  # type:ignore
+                    attribute_name,
+                    repr(object_),
+                    expected_value.__name__,  # type:ignore
                 ),
                 **kwargs,
             )
@@ -1368,15 +1217,11 @@ class AASDataChecker(DataChecker):
             kwargs["value"] = getattr(object_, attribute_name)
             return self.check(
                 getattr(object_, attribute_name) == expected_value,
-                "Attribute {} of {} must be == {}".format(
-                    attribute_name, repr(object_), expected_value
-                ),
+                "Attribute {} of {} must be == {}".format(attribute_name, repr(object_), expected_value),
                 **kwargs,
             )
 
-    def check_element_in(
-        self, object_: model.Referable, parent: object, **kwargs
-    ) -> bool:
+    def check_element_in(self, object_: model.Referable, parent: object, **kwargs) -> bool:
         """
         Checks if ``object_`` exist in ``parent`` and adds / stores the check result for later analysis.
 
@@ -1417,9 +1262,7 @@ class AASDataChecker(DataChecker):
         kwargs["count"] = count
         return self.check(
             count == length,
-            "Attribute {} of {} must contain {} {}s".format(
-                attribute_name, repr(object_), length, class_name.__name__
-            ),
+            "Attribute {} of {} must contain {} {}s".format(attribute_name, repr(object_), length, class_name.__name__),
             **kwargs,
         )
 
@@ -1439,9 +1282,7 @@ class AASDataChecker(DataChecker):
             **kwargs,
         )
 
-    def check_attribute_is_none(
-        self, object_: object, attribute_name: str, **kwargs
-    ) -> bool:
+    def check_attribute_is_none(self, object_: object, attribute_name: str, **kwargs) -> bool:
         """
         Checks if the value of the attribute in ``object_`` is :class:`None` and adds / stores the check result for
         later analysis.

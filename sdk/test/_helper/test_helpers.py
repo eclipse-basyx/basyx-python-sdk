@@ -30,9 +30,7 @@ REQUIRE_SCHEMAS = os.environ.get("REQUIRE_SCHEMA_TESTS", "false").lower() in {"1
 # Check if CouchDB database is available. Otherwise, skip tests.
 try:
     request = urllib.request.Request(
-        "{}/{}".format(
-            TEST_CONFIG["couchdb"]["url"], TEST_CONFIG["couchdb"]["database"]
-        ),
+        "{}/{}".format(TEST_CONFIG["couchdb"]["url"], TEST_CONFIG["couchdb"]["database"]),
         headers={
             "Authorization": "Basic %s"
             % base64.b64encode(

@@ -16,9 +16,7 @@ class StringConstraintsTest(unittest.TestCase):
         identifier: model.Identifier = ""
         with self.assertRaises(ValueError) as cm:
             _string_constraints.check_identifier(identifier)
-        self.assertEqual(
-            "Identifier has a minimum length of 1! (length: 0)", cm.exception.args[0]
-        )
+        self.assertEqual("Identifier has a minimum length of 1! (length: 0)", cm.exception.args[0])
         identifier = "a" * 2049
         with self.assertRaises(ValueError) as cm:
             _string_constraints.check_identifier(identifier)
@@ -33,15 +31,11 @@ class StringConstraintsTest(unittest.TestCase):
         version: model.VersionType = ""
         with self.assertRaises(ValueError) as cm:
             _string_constraints.check_version_type(version)
-        self.assertEqual(
-            "VersionType has a minimum length of 1! (length: 0)", cm.exception.args[0]
-        )
+        self.assertEqual("VersionType has a minimum length of 1! (length: 0)", cm.exception.args[0])
         version = "1" * 5
         with self.assertRaises(ValueError) as cm:
             _string_constraints.check_version_type(version)
-        self.assertEqual(
-            "VersionType has a maximum length of 4! (length: 5)", cm.exception.args[0]
-        )
+        self.assertEqual("VersionType has a maximum length of 4! (length: 5)", cm.exception.args[0])
         version = "0" * 4
         with self.assertRaises(ValueError) as cm:
             _string_constraints.check_version_type(version)
@@ -118,9 +112,7 @@ class StringConstraintsDecoratorTest(unittest.TestCase):
             class DummyClass:
                 foo = property()
 
-        self.assertEqual(
-            "DummyClass already has an attribute named 'foo'", cm.exception.args[0]
-        )
+        self.assertEqual("DummyClass already has an attribute named 'foo'", cm.exception.args[0])
 
         with self.assertRaises(AttributeError) as cm:
 
@@ -130,9 +122,7 @@ class StringConstraintsDecoratorTest(unittest.TestCase):
                 def bar(self):
                     return "baz"
 
-        self.assertEqual(
-            "DummyClass2 already has an attribute named 'bar'", cm.exception.args[0]
-        )
+        self.assertEqual("DummyClass2 already has an attribute named 'bar'", cm.exception.args[0])
 
 
 class StringConstraintsAttributeTest(unittest.TestCase):
@@ -148,9 +138,7 @@ class StringConstraintsAttributeTest(unittest.TestCase):
             cm.exception.args[0],
         )
         with self.assertRaises(ValueError) as cm:
-            _string_constraints.check_version_type(
-                "v1", attribute="AdministrativeInformation.version"
-            )
+            _string_constraints.check_version_type("v1", attribute="AdministrativeInformation.version")
         self.assertEqual(
             "AdministrativeInformation.version (VersionType) must match the pattern "
             "'([0-9]|[1-9][0-9]*)'! (value: 'v1')",
@@ -174,18 +162,14 @@ class StringConstraintsAttributeTest(unittest.TestCase):
             lambda: model.Property(
                 "Prop", model.datatypes.Int, category="a" * 129
             ): "Property.category (NameType) has a maximum length of 128! (length: 129)",
-            lambda: model.Submodel(
-                ""
-            ): "Submodel.id (Identifier) has a minimum length of 1! (length: 0)",
+            lambda: model.Submodel(""): "Submodel.id (Identifier) has a minimum length of 1! (length: 0)",
             lambda: model.File(
                 "File", "a" * 129
             ): "File.content_type (ContentType) has a maximum length of 128! (length: 129)",
             lambda: model.Qualifier(
                 "", model.datatypes.Int
             ): "Qualifier.type (QualifierType) has a minimum length of 1! (length: 0)",
-            lambda: model.Extension(
-                "a" * 129
-            ): "Extension.name (NameType) has a maximum length of 128! (length: 129)",
+            lambda: model.Extension("a" * 129): "Extension.name (NameType) has a maximum length of 128! (length: 129)",
             lambda: model.Key(
                 model.KeyTypes.SUBMODEL, ""
             ): "Key.value (Identifier) has a minimum length of 1! (length: 0)",

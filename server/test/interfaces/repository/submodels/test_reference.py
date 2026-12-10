@@ -205,9 +205,7 @@ class SubmodelsReferenceEndpointsTest(ReferenceEndpointTestBase):
     @with_json_client
     @with_xml_client
     def test_submodel_reference_get_not_found(self, format_client: FormatClient):
-        response = format_client.get(
-            f"/submodels/{base64url_encode(UNKNOWN_SUBMODEL_ID)}/$reference"
-        )
+        response = format_client.get(f"/submodels/{base64url_encode(UNKNOWN_SUBMODEL_ID)}/$reference")
 
         self.assert_error(response, 404)
 

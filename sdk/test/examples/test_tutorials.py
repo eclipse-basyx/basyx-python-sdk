@@ -49,13 +49,11 @@ class TutorialTest(unittest.TestCase):
 
     def test_tutorial_serialization_deserialization_json(self):
         with temporary_workingdirectory():
-
             pass
         # The tutorial already includes assert statements for the relevant points. So no further checks are required.
 
     def test_tutorial_aasx(self):
         with temporary_workingdirectory():
-
             pass
         # The tutorial already includes assert statements for the relevant points. So no further checks are required.
 

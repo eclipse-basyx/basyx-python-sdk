@@ -101,9 +101,7 @@ class NamespaceIRIGenerator(AbstractIdentifierGenerator):
         counter: int = self._counter_cache.get(proposal, 0)
         while True:
             if counter or not proposal:
-                iri = "{}{}{}{:04d}".format(
-                    self._namespace, proposal, "_" if proposal else "", counter
-                )
+                iri = "{}{}{}{:04d}".format(self._namespace, proposal, "_" if proposal else "", counter)
             else:
                 iri = "{}{}".format(self._namespace, proposal)
             # Try to find iri in provider. If it does not exist (KeyError), we found a unique one to return
@@ -149,9 +147,7 @@ _iri_segment_quote_table_tmpl: Dict[Union[str, int], Optional[str]] = {
 # Remove ASCII control characters
 _iri_segment_quote_table_tmpl.update({i: None for i in range(0x1F)})
 _iri_segment_quote_table_tmpl[0x7F] = None
-_iri_segment_quote_table: Dict[int, Optional[str]] = str.maketrans(
-    _iri_segment_quote_table_tmpl
-)
+_iri_segment_quote_table: Dict[int, Optional[str]] = str.maketrans(_iri_segment_quote_table_tmpl)
 
 
 def _quote_iri_segment(segment: str) -> str:

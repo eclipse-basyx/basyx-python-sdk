@@ -91,9 +91,7 @@ def delete_couchdb_revision(url: str):
         del _revision_store[url]
 
 
-class CouchDBIdentifiableStore(
-    model.AbstractObjectStore[model.Identifier, model.Identifiable]
-):
+class CouchDBIdentifiableStore(model.AbstractObjectStore[model.Identifier, model.Identifiable]):
     """
     An ObjectStore implementation for :class:`~basyx.aas.model.base.Identifiable` BaSyx Python SDK objects backed
     by a CouchDB database server.
@@ -119,9 +117,9 @@ class CouchDBIdentifiableStore(
         # local replication of each object is kept in the application and retrieving an object from the store always
         # returns the **same** (not only equal) object. Still, objects are forgotten, when they are not referenced
         # anywhere else to save memory.
-        self._object_cache: weakref.WeakValueDictionary[
-            model.Identifier, model.Identifiable
-        ] = weakref.WeakValueDictionary()
+        self._object_cache: weakref.WeakValueDictionary[model.Identifier, model.Identifiable] = (
+            weakref.WeakValueDictionary()
+        )
         self._object_cache_lock = threading.Lock()
 
     def check_database(self, create=False):
@@ -168,24 +166,16 @@ class CouchDBIdentifiableStore(
             )
         except CouchDBServerError as e:
             if e.code == 404:
-                raise KeyError(
-                    "No Identifiable with couchdb-id {} found in CouchDB database".format(
-                        couchdb_id
-                    )
-                ) from e
+                raise KeyError("No Identifiable with couchdb-id {} found in CouchDB database".format(couchdb_id)) from e
             raise
 
         obj = data["data"]
         if not isinstance(obj, model.Identifiable):
             raise CouchDBResponseError(
-                "The CouchDB document with id {} does not contain an identifiable AAS object.".format(
-                    couchdb_id
-                )
+                "The CouchDB document with id {} does not contain an identifiable AAS object.".format(couchdb_id)
             )
         set_couchdb_revision(
-            "{}/{}/{}".format(
-                self.url, self.database_name, urllib.parse.quote(couchdb_id, safe="")
-            ),
+            "{}/{}/{}".format(self.url, self.database_name, urllib.parse.quote(couchdb_id, safe="")),
             data["_rev"],
         )
 
@@ -207,15 +197,9 @@ class CouchDBIdentifiableStore(
             if identifier in self._object_cache:
                 return self._object_cache[identifier]
         try:
-            return self.get_identifiable_by_couchdb_id(
-                self._transform_id(identifier, False)
-            )
+            return self.get_identifiable_by_couchdb_id(self._transform_id(identifier, False))
         except KeyError as e:
-            raise KeyError(
-                "No Identifiable with id {} found in CouchDB database".format(
-                    identifier
-                )
-            ) from e
+            raise KeyError("No Identifiable with id {} found in CouchDB database".format(identifier)) from e
 
     def add(self, x: model.Identifiable) -> None:
         """
@@ -233,26 +217,18 @@ class CouchDBIdentifiableStore(
 
         try:
             response = self._do_request(
-                "{}/{}/{}".format(
-                    self.url, self.database_name, self._transform_id(x.id)
-                ),
+                "{}/{}/{}".format(self.url, self.database_name, self._transform_id(x.id)),
                 "PUT",
                 {"Content-type": "application/json"},
                 data.encode("utf-8"),
             )
             set_couchdb_revision(
-                "{}/{}/{}".format(
-                    self.url, self.database_name, self._transform_id(x.id)
-                ),
+                "{}/{}/{}".format(self.url, self.database_name, self._transform_id(x.id)),
                 response["rev"],
             )
         except CouchDBServerError as e:
             if e.code == 409:
-                raise KeyError(
-                    "Identifiable with id {} already exists in CouchDB database".format(
-                        x.id
-                    )
-                ) from e
+                raise KeyError("Identifiable with id {} already exists in CouchDB database".format(x.id)) from e
             raise
         with self._object_cache_lock:
             self._object_cache[x.id] = x
@@ -267,16 +243,10 @@ class CouchDBIdentifiableStore(
         :raises CouchDBError: If error occur during the request to the CouchDB server
                               (see ``_do_request()`` for details)
         """
-        doc_url = "{}/{}/{}".format(
-            self.url, self.database_name, self._transform_id(x.id)
-        )
+        doc_url = "{}/{}/{}".format(self.url, self.database_name, self._transform_id(x.id))
         rev = get_couchdb_revision(doc_url)
         if rev is None:
-            raise KeyError(
-                "No revision found for object with id {} — not fetched from this store".format(
-                    x.id
-                )
-            )
+            raise KeyError("No revision found for object with id {} — not fetched from this store".format(x.id))
         data = json.dumps({"data": x}, cls=json_serialization.AASToJsonEncoder)
         try:
             response = self._do_request(
@@ -288,14 +258,10 @@ class CouchDBIdentifiableStore(
             set_couchdb_revision(doc_url, response["rev"])
         except CouchDBServerError as e:
             if e.code == 404:
-                raise KeyError(
-                    "No AAS object with id {} exists in CouchDB database".format(x.id)
-                ) from e
+                raise KeyError("No AAS object with id {} exists in CouchDB database".format(x.id)) from e
             elif e.code == 409:
                 raise CouchDBConflictError(
-                    "Object with id {} has been modified in the database since it was last fetched.".format(
-                        x.id
-                    )
+                    "Object with id {} has been modified in the database since it was last fetched.".format(x.id)
                 ) from e
             raise
 
@@ -314,14 +280,10 @@ class CouchDBIdentifiableStore(
                               (see ``_do_request()`` for details)
         """
         logger.debug("Deleting object %s from CouchDB database ...", repr(x))
-        rev = get_couchdb_revision(
-            "{}/{}/{}".format(self.url, self.database_name, self._transform_id(x.id))
-        )
+        rev = get_couchdb_revision("{}/{}/{}".format(self.url, self.database_name, self._transform_id(x.id)))
 
         if rev is not None and safe_delete:
-            logger.debug(
-                "using the object's stored revision token %s for deletion." % rev
-            )
+            logger.debug("using the object's stored revision token %s for deletion." % rev)
         elif safe_delete:
             raise CouchDBConflictError("No CouchDBRevision found for the object")
         else:
@@ -330,41 +292,29 @@ class CouchDBIdentifiableStore(
             try:
                 logger.debug("fetching the current object revision for deletion ...")
                 headers = self._do_request(
-                    "{}/{}/{}".format(
-                        self.url, self.database_name, self._transform_id(x.id)
-                    ),
+                    "{}/{}/{}".format(self.url, self.database_name, self._transform_id(x.id)),
                     "HEAD",
                 )
                 rev = headers["ETag"][1:-1]
             except CouchDBServerError as e:
                 if e.code == 404:
-                    raise KeyError(
-                        "No AAS object with id {} exists in CouchDB database".format(
-                            x.id
-                        )
-                    ) from e
+                    raise KeyError("No AAS object with id {} exists in CouchDB database".format(x.id)) from e
                 raise
         try:
             self._do_request(
-                "{}/{}/{}?rev={}".format(
-                    self.url, self.database_name, self._transform_id(x.id), rev
-                ),
+                "{}/{}/{}?rev={}".format(self.url, self.database_name, self._transform_id(x.id), rev),
                 "DELETE",
             )
         except CouchDBServerError as e:
             if e.code == 404:
-                raise KeyError(
-                    "No AAS object with id {} exists in CouchDB database".format(x.id)
-                ) from e
+                raise KeyError("No AAS object with id {} exists in CouchDB database".format(x.id)) from e
             elif e.code == 409:
                 raise CouchDBConflictError(
                     "Object with id {} has been modified in the database since "
                     "the version requested to be deleted.".format(x.id)
                 ) from e
             raise
-        delete_couchdb_revision(
-            "{}/{}/{}".format(self.url, self.database_name, self._transform_id(x.id))
-        )
+        delete_couchdb_revision("{}/{}/{}".format(self.url, self.database_name, self._transform_id(x.id)))
         with self._object_cache_lock:
             del self._object_cache[x.id]
 
@@ -398,21 +348,15 @@ class CouchDBIdentifiableStore(
         headers["Accept"] = "application/json"
         headers.update(additional_headers)
         try:
-            response = _http_pool_manager.request(
-                method, url, headers=headers, body=body
-            )
+            response = _http_pool_manager.request(method, url, headers=headers, body=body)
         except (
             urllib3.exceptions.TimeoutError,
             urllib3.exceptions.SSLError,
             urllib3.exceptions.ProtocolError,
         ) as e:
-            raise CouchDBConnectionError(
-                "Error while connecting to the CouchDB server: {}".format(e)
-            ) from e
+            raise CouchDBConnectionError("Error while connecting to the CouchDB server: {}".format(e)) from e
         except urllib3.exceptions.HTTPError as e:
-            raise CouchDBResponseError(
-                "Error while connecting to the CouchDB server: {}".format(e)
-            ) from e
+            raise CouchDBResponseError("Error while connecting to the CouchDB server: {}".format(e)) from e
 
         if not (200 <= response.status < 300):
             logger.debug(
@@ -429,23 +373,17 @@ class CouchDBIdentifiableStore(
                 )
 
             if method == "HEAD":
-                raise CouchDBServerError(
-                    response.status, "", "", "HTTP {}".format(response.status)
-                )
+                raise CouchDBServerError(response.status, "", "", "HTTP {}".format(response.status))
 
             try:
                 data = json.loads(response.data.decode("utf-8"))
             except json.JSONDecodeError:
-                raise CouchDBResponseError(
-                    "Could not parse error message of HTTP {}".format(response.status)
-                )
+                raise CouchDBResponseError("Could not parse error message of HTTP {}".format(response.status))
             raise CouchDBServerError(
                 response.status,
                 data["error"],
                 data["reason"],
-                "HTTP {}: {} (reason: {})".format(
-                    response.status, data["error"], data["reason"]
-                ),
+                "HTTP {}: {} (reason: {})".format(response.status, data["error"], data["reason"]),
             )
 
         # Check response & parse data
@@ -461,9 +399,7 @@ class CouchDBIdentifiableStore(
                 cls=json_deserialization.AASFromJsonDecoder,
             )
         except json.JSONDecodeError as e:
-            raise CouchDBResponseError(
-                "Could not parse CouchDB server response as JSON data."
-            ) from e
+            raise CouchDBResponseError("Could not parse CouchDB server response as JSON data.") from e
         return data
 
     def __contains__(self, x: object) -> bool:
@@ -487,9 +423,7 @@ class CouchDBIdentifiableStore(
 
         try:
             self._do_request(
-                "{}/{}/{}".format(
-                    self.url, self.database_name, self._transform_id(identifier)
-                ),
+                "{}/{}/{}".format(self.url, self.database_name, self._transform_id(identifier)),
                 "HEAD",
             )
         except CouchDBServerError as e:
@@ -584,11 +518,9 @@ class CouchDBConnectionError(CouchDBError):
     """Exception raised when the CouchDB server could not be reached"""
 
 
-
 class CouchDBResponseError(CouchDBError):
     """Exception raised by when an HTTP of the CouchDB server could not be handled (e.g.
     no JSON body)"""
-
 
 
 class CouchDBServerError(CouchDBError):
@@ -603,4 +535,3 @@ class CouchDBServerError(CouchDBError):
 
 class CouchDBConflictError(CouchDBError):
     """Exception raised when an object could not be committed due to a concurrent modification in the database"""
-

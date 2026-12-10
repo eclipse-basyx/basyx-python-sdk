@@ -31,9 +31,7 @@ def create_full_example() -> model.DictIdentifiableStore:
 
     :return: :class:`~basyx.aas.model.provider.DictIdentifiableStore`
     """
-    identifiable_store: model.DictIdentifiableStore[model.Identifiable] = (
-        model.DictIdentifiableStore()
-    )
+    identifiable_store: model.DictIdentifiableStore[model.Identifiable] = model.DictIdentifiableStore()
     identifiable_store.add(create_example_submodel())
     identifiable_store.add(create_example_empty_submodel())
     identifiable_store.add(create_example_concept_description())
@@ -59,17 +57,11 @@ def create_example_submodel() -> model.Submodel:
         category="PARAMETER", id_short="ExampleMultiLanguageProperty"
     )
 
-    submodel_element_range = model.Range(
-        id_short="ExampleRange", category="PARAMETER", value_type=model.datatypes.Int
-    )
+    submodel_element_range = model.Range(id_short="ExampleRange", category="PARAMETER", value_type=model.datatypes.Int)
 
-    submodel_element_blob = model.Blob(
-        id_short="ExampleBlob", content_type="application/pdf"
-    )
+    submodel_element_blob = model.Blob(id_short="ExampleBlob", content_type="application/pdf")
 
-    submodel_element_file = model.File(
-        id_short="ExampleFile", content_type="application/pdf"
-    )
+    submodel_element_file = model.File(id_short="ExampleFile", content_type="application/pdf")
 
     submodel_element_reference_element = model.ReferenceElement(
         category="PARAMETER", id_short="ExampleReferenceElement"
@@ -99,30 +91,28 @@ def create_example_submodel() -> model.Submodel:
         ),
     )
 
-    submodel_element_annotated_relationship_element = (
-        model.AnnotatedRelationshipElement(
-            id_short="ExampleAnnotatedRelationshipElement",
-            first=model.ModelReference(
-                (
-                    model.Key(
-                        type_=model.KeyTypes.SUBMODEL,
-                        value="http://example.org/Test_Submodel",
-                    ),
-                    model.Key(type_=model.KeyTypes.PROPERTY, value="ExampleProperty"),
+    submodel_element_annotated_relationship_element = model.AnnotatedRelationshipElement(
+        id_short="ExampleAnnotatedRelationshipElement",
+        first=model.ModelReference(
+            (
+                model.Key(
+                    type_=model.KeyTypes.SUBMODEL,
+                    value="http://example.org/Test_Submodel",
                 ),
-                model.Property,
+                model.Key(type_=model.KeyTypes.PROPERTY, value="ExampleProperty"),
             ),
-            second=model.ModelReference(
-                (
-                    model.Key(
-                        type_=model.KeyTypes.SUBMODEL,
-                        value="http://example.org/Test_Submodel",
-                    ),
-                    model.Key(type_=model.KeyTypes.PROPERTY, value="ExampleProperty"),
+            model.Property,
+        ),
+        second=model.ModelReference(
+            (
+                model.Key(
+                    type_=model.KeyTypes.SUBMODEL,
+                    value="http://example.org/Test_Submodel",
                 ),
-                model.Property,
+                model.Key(type_=model.KeyTypes.PROPERTY, value="ExampleProperty"),
             ),
-        )
+            model.Property,
+        ),
     )
 
     submodel_element_operation = model.Operation(id_short="ExampleOperation")
@@ -157,9 +147,7 @@ def create_example_submodel() -> model.Submodel:
         ),
     )
 
-    submodel_element_submodel_element_collection_2 = model.SubmodelElementCollection(
-        id_short=None, value=()
-    )
+    submodel_element_submodel_element_collection_2 = model.SubmodelElementCollection(id_short=None, value=())
 
     submodel_element_submodel_element_list = model.SubmodelElementList(
         id_short="ExampleSubmodelList",
@@ -206,9 +194,7 @@ def create_example_concept_description() -> model.ConceptDescription:
 
     :return: example concept description
     """
-    concept_description = model.ConceptDescription(
-        id_="https://example.org/Test_ConceptDescription_Mandatory"
-    )
+    concept_description = model.ConceptDescription(id_="https://example.org/Test_ConceptDescription_Mandatory")
     return concept_description
 
 
@@ -259,9 +245,7 @@ def create_example_empty_asset_administration_shell() -> model.AssetAdministrati
     :return: example :class:`~basyx.aas.model.aas.AssetAdministrationShell`
     """
     asset_administration_shell = model.AssetAdministrationShell(
-        asset_information=model.AssetInformation(
-            global_asset_id="http://example.org/TestAsset2_Mandatory/"
-        ),
+        asset_information=model.AssetInformation(global_asset_id="http://example.org/TestAsset2_Mandatory/"),
         id_="https://example.org/Test_AssetAdministrationShell2_Mandatory",
     )
     return asset_administration_shell
@@ -270,18 +254,12 @@ def create_example_empty_asset_administration_shell() -> model.AssetAdministrati
 ##############################################################################
 # check functions for checking if a given object is the same as the example #
 ##############################################################################
-def check_example_concept_description(
-    checker: AASDataChecker, concept_description: model.ConceptDescription
-) -> None:
+def check_example_concept_description(checker: AASDataChecker, concept_description: model.ConceptDescription) -> None:
     expected_concept_description = create_example_concept_description()
-    checker.check_concept_description_equal(
-        concept_description, expected_concept_description
-    )
+    checker.check_concept_description_equal(concept_description, expected_concept_description)
 
 
-def check_example_asset_administration_shell(
-    checker: AASDataChecker, shell: model.AssetAdministrationShell
-) -> None:
+def check_example_asset_administration_shell(checker: AASDataChecker, shell: model.AssetAdministrationShell) -> None:
     expected_shell = create_example_asset_administration_shell()
     checker.check_asset_administration_shell_equal(shell, expected_shell)
 
@@ -298,15 +276,11 @@ def check_example_submodel(checker: AASDataChecker, submodel: model.Submodel) ->
     checker.check_submodel_equal(submodel, expected_submodel)
 
 
-def check_example_empty_submodel(
-    checker: AASDataChecker, submodel: model.Submodel
-) -> None:
+def check_example_empty_submodel(checker: AASDataChecker, submodel: model.Submodel) -> None:
     expected_submodel = create_example_empty_submodel()
     checker.check_submodel_equal(submodel, expected_submodel)
 
 
-def check_full_example(
-    checker: AASDataChecker, identifiable_store: model.DictIdentifiableStore
-) -> None:
+def check_full_example(checker: AASDataChecker, identifiable_store: model.DictIdentifiableStore) -> None:
     expected_data = create_full_example()
     checker.check_identifiable_store(identifiable_store, expected_data)

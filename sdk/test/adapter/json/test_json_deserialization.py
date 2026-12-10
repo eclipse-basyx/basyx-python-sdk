@@ -176,9 +176,7 @@ class JsonDeserializationTest(unittest.TestCase):
         sm_id = "http://example.org/test_submodel"
 
         def get_clean_store() -> model.DictIdentifiableStore:
-            store: model.DictIdentifiableStore[model.Identifiable] = (
-                model.DictIdentifiableStore()
-            )
+            store: model.DictIdentifiableStore[model.Identifiable] = model.DictIdentifiableStore()
             submodel_ = model.Submodel(sm_id, id_short="test123")
             store.add(submodel_)
             return store

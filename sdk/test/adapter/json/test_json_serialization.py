@@ -28,9 +28,7 @@ from jsonschema import validate  # type: ignore
 
 from test._helper.test_helpers import REQUIRE_SCHEMAS
 
-JSON_SCHEMA_FILE = os.path.join(
-    os.path.dirname(__file__), "../schemas/aasJSONSchema.json"
-)
+JSON_SCHEMA_FILE = os.path.join(os.path.dirname(__file__), "../schemas/aasJSONSchema.json")
 
 
 class JsonSerializationTest(unittest.TestCase):
@@ -39,9 +37,7 @@ class JsonSerializationTest(unittest.TestCase):
             "test_id_short",
             model.datatypes.String,
             category="PARAMETER",
-            description=model.MultiLanguageTextType(
-                {"en-US": "Germany", "de": "Deutschland"}
-            ),
+            description=model.MultiLanguageTextType({"en-US": "Germany", "de": "Deutschland"}),
         )
         json.dumps(test_object, cls=AASToJsonEncoder)
 
@@ -69,7 +65,6 @@ class JsonSerializationTest(unittest.TestCase):
             cls=AASToJsonEncoder,
         )
         json.loads(json_data)
-
 
     def test_entity_omits_empty_specific_asset_ids(self) -> None:
         # An Entity without specific asset ids must leave specificAssetIds out
@@ -120,9 +115,7 @@ class JsonSerializationSchemaTest(unittest.TestCase):
                 raise RuntimeError(
                     f"REQUIRE_SCHEMA_TESTS is set, but the JSON Schema does not exist at {JSON_SCHEMA_FILE}"
                 )
-            raise unittest.SkipTest(
-                f"JSON Schema does not exist at {JSON_SCHEMA_FILE}, skipping test"
-            )
+            raise unittest.SkipTest(f"JSON Schema does not exist at {JSON_SCHEMA_FILE}, skipping test")
 
     def test_random_object_serialization(self) -> None:
         aas_identifier = "AAS1"
@@ -178,9 +171,7 @@ class JsonSerializationSchemaTest(unittest.TestCase):
         validate(instance=json_data, schema=aas_json_schema)
 
     def test_submodel_template_serialization(self) -> None:
-        data: model.DictIdentifiableStore[model.Identifiable] = (
-            model.DictIdentifiableStore()
-        )
+        data: model.DictIdentifiableStore[model.Identifiable] = model.DictIdentifiableStore()
         data.add(example_submodel_template.create_example_submodel_template())
         file = io.StringIO()
         write_aas_json_file(file=file, data=data)
@@ -223,9 +214,7 @@ class JsonSerializationSchemaTest(unittest.TestCase):
         validate(instance=json_data, schema=aas_json_schema)
 
     def test_concept_description_serialization(self) -> None:
-        data: model.DictIdentifiableStore[model.Identifiable] = (
-            model.DictIdentifiableStore()
-        )
+        data: model.DictIdentifiableStore[model.Identifiable] = model.DictIdentifiableStore()
         data.add(example_aas.create_example_concept_description())
         file = io.StringIO()
         write_aas_json_file(file=file, data=data)
@@ -255,9 +244,7 @@ class JsonSerializationSchemaTest(unittest.TestCase):
 
 
 class JsonSerializationStrippedObjectsTest(unittest.TestCase):
-    def _checkNormalAndStripped(
-        self, attributes: Union[Set[str], str], obj: object
-    ) -> None:
+    def _checkNormalAndStripped(self, attributes: Union[Set[str], str], obj: object) -> None:
         if isinstance(attributes, str):
             attributes = {attributes}
 
@@ -285,16 +272,12 @@ class JsonSerializationStrippedObjectsTest(unittest.TestCase):
         self._checkNormalAndStripped("qualifiers", operation)
 
     def test_stripped_annotated_relationship_element(self) -> None:
-        mlp = model.MultiLanguageProperty(
-            "test_multi_language_property", category="PARAMETER"
-        )
+        mlp = model.MultiLanguageProperty("test_multi_language_property", category="PARAMETER")
         ref = model.ModelReference(
             (model.Key(model.KeyTypes.SUBMODEL, "http://example.org/test_ref"),),
             model.Submodel,
         )
-        are = model.AnnotatedRelationshipElement(
-            "test_annotated_relationship_element", ref, ref, annotation=[mlp]
-        )
+        are = model.AnnotatedRelationshipElement("test_annotated_relationship_element", ref, ref, annotation=[mlp])
 
         self._checkNormalAndStripped("annotations", are)
 
@@ -305,22 +288,14 @@ class JsonSerializationStrippedObjectsTest(unittest.TestCase):
         self.assertNotIn("second", data)
 
     def test_stripped_entity(self) -> None:
-        mlp = model.MultiLanguageProperty(
-            "test_multi_language_property", category="PARAMETER"
-        )
-        entity = model.Entity(
-            "test_entity", model.EntityType.CO_MANAGED_ENTITY, statement=[mlp]
-        )
+        mlp = model.MultiLanguageProperty("test_multi_language_property", category="PARAMETER")
+        entity = model.Entity("test_entity", model.EntityType.CO_MANAGED_ENTITY, statement=[mlp])
 
         self._checkNormalAndStripped("statements", entity)
 
     def test_stripped_submodel_element_collection(self) -> None:
-        mlp = model.MultiLanguageProperty(
-            "test_multi_language_property", category="PARAMETER"
-        )
-        sec = model.SubmodelElementCollection(
-            "test_submodel_element_collection", value=[mlp]
-        )
+        mlp = model.MultiLanguageProperty("test_multi_language_property", category="PARAMETER")
+        sec = model.SubmodelElementCollection("test_submodel_element_collection", value=[mlp])
 
         self._checkNormalAndStripped("value", sec)
 
@@ -382,15 +357,11 @@ class TestAASToJsonEncoderBlobValue(unittest.TestCase):
 
 
 def _external_reference(*values: str) -> model.ExternalReference:
-    return model.ExternalReference(
-        tuple(model.Key(model.KeyTypes.GLOBAL_REFERENCE, value) for value in values)
-    )
+    return model.ExternalReference(tuple(model.Key(model.KeyTypes.GLOBAL_REFERENCE, value) for value in values))
 
 
 def _submodel_reference(identifier: str) -> model.ModelReference:
-    return model.ModelReference(
-        (model.Key(model.KeyTypes.SUBMODEL, identifier),), model.Submodel
-    )
+    return model.ModelReference((model.Key(model.KeyTypes.SUBMODEL, identifier),), model.Submodel)
 
 
 class TestAASToJsonEncoderOrder(unittest.TestCase):
@@ -402,9 +373,7 @@ class TestAASToJsonEncoderOrder(unittest.TestCase):
 
     def test_referables_start_with_modelType_ok(self) -> None:
         referables = [
-            model.AssetAdministrationShell(
-                model.AssetInformation(global_asset_id="urn:asset"), "urn:aas"
-            ),
+            model.AssetAdministrationShell(model.AssetInformation(global_asset_id="urn:asset"), "urn:aas"),
             model.Submodel("urn:sm"),
             model.ConceptDescription("urn:cd"),
             model.Property("prop", model.datatypes.String),
@@ -446,9 +415,7 @@ class TestAASToJsonEncoderOrder(unittest.TestCase):
         self.assertEqual(["e0", "e1", "e2"], [e["name"] for e in data["extensions"]])
 
     def test_embedded_data_specifications_sorted_by_data_specification_ok(self) -> None:
-        content = model.DataSpecificationIEC61360(
-            model.PreferredNameTypeIEC61360({"en": "name"})
-        )
+        content = model.DataSpecificationIEC61360(model.PreferredNameTypeIEC61360({"en": "name"}))
         submodel = model.Submodel(
             "urn:sm",
             embedded_data_specifications=[
@@ -461,12 +428,8 @@ class TestAASToJsonEncoderOrder(unittest.TestCase):
 
         self.assertEqual(
             ["urn:ds0", "urn:ds1", "urn:ds2"],
-            [
-                spec["dataSpecification"]["keys"][0]["value"]
-                for spec in data["embeddedDataSpecifications"]
-            ],
+            [spec["dataSpecification"]["keys"][0]["value"] for spec in data["embeddedDataSpecifications"]],
         )
-
 
     def test_lang_string_sets_sorted_by_language_ok(self) -> None:
         prop = model.Property(
@@ -478,20 +441,13 @@ class TestAASToJsonEncoderOrder(unittest.TestCase):
 
         data = json.loads(json.dumps(prop, cls=AASToJsonEncoder))
 
-        self.assertEqual(
-            ["de", "en", "fr"], [s["language"] for s in data["displayName"]]
-        )
-        self.assertEqual(
-            ["de", "en", "fr"], [s["language"] for s in data["description"]]
-        )
+        self.assertEqual(["de", "en", "fr"], [s["language"] for s in data["displayName"]])
+        self.assertEqual(["de", "en", "fr"], [s["language"] for s in data["description"]])
 
     def test_qualifiers_sorted_by_type_ok(self) -> None:
         submodel = model.Submodel(
             "urn:sm",
-            qualifier=[
-                model.Qualifier(type_, model.datatypes.String)
-                for type_ in ["q2", "q1", "q0"]
-            ],
+            qualifier=[model.Qualifier(type_, model.datatypes.String) for type_ in ["q2", "q1", "q0"]],
         )
 
         data = json.loads(json.dumps(submodel, cls=AASToJsonEncoder))
@@ -502,16 +458,12 @@ class TestAASToJsonEncoderOrder(unittest.TestCase):
         entity = model.Entity(
             "entity",
             model.EntityType.SELF_MANAGED_ENTITY,
-            specific_asset_id=[
-                model.SpecificAssetId(name, "v") for name in ["n2", "n1", "n0"]
-            ],
+            specific_asset_id=[model.SpecificAssetId(name, "v") for name in ["n2", "n1", "n0"]],
         )
 
         data = json.loads(json.dumps(entity, cls=AASToJsonEncoder))
 
-        self.assertEqual(
-            ["n0", "n1", "n2"], [s["name"] for s in data["specificAssetIds"]]
-        )
+        self.assertEqual(["n0", "n1", "n2"], [s["name"] for s in data["specificAssetIds"]])
 
     def test_asset_administration_shell_submodels_sorted_ok(self) -> None:
         aas = model.AssetAdministrationShell(
@@ -530,25 +482,17 @@ class TestAASToJsonEncoderOrder(unittest.TestCase):
     def test_submodel_elements_sorted_by_id_short_ok(self) -> None:
         submodel = model.Submodel(
             "urn:sm",
-            submodel_element=[
-                model.Property(id_short, model.datatypes.String)
-                for id_short in ["p2", "p1", "p0"]
-            ],
+            submodel_element=[model.Property(id_short, model.datatypes.String) for id_short in ["p2", "p1", "p0"]],
         )
 
         data = json.loads(json.dumps(submodel, cls=AASToJsonEncoder))
 
-        self.assertEqual(
-            ["p0", "p1", "p2"], [e["idShort"] for e in data["submodelElements"]]
-        )
+        self.assertEqual(["p0", "p1", "p2"], [e["idShort"] for e in data["submodelElements"]])
 
     def test_submodel_element_collection_sorted_by_id_short_ok(self) -> None:
         collection = model.SubmodelElementCollection(
             "smc",
-            value=[
-                model.Property(id_short, model.datatypes.String)
-                for id_short in ["p2", "p1", "p0"]
-            ],
+            value=[model.Property(id_short, model.datatypes.String) for id_short in ["p2", "p1", "p0"]],
         )
 
         data = json.loads(json.dumps(collection, cls=AASToJsonEncoder))
@@ -562,6 +506,4 @@ class TestAASToJsonEncoderOrder(unittest.TestCase):
 
         data = json.loads(object_store_to_json(store))
 
-        self.assertEqual(
-            ["urn:sm0", "urn:sm1", "urn:sm2"], [sm["id"] for sm in data["submodels"]]
-        )
+        self.assertEqual(["urn:sm0", "urn:sm1", "urn:sm2"], [sm["id"] for sm in data["submodels"]])

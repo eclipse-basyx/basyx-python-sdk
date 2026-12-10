@@ -15,6 +15,7 @@ Covers:
 
 ValueOnly-Serialization is JSON-only; XML variants are only used for the ``406 Not Acceptable`` cases.
 """
+
 from typing import cast
 
 from app.util.converters import base64url_encode
@@ -160,9 +161,7 @@ class SubmodelsValueEndpointsTest(ValueEndpointTestBase):
         example_submodel = create_example_submodel()
         self.object_store.add(example_submodel)
 
-        self.assert_rejects_invalid_level(
-            format_client, f"/submodels/{base64url_encode(example_submodel.id)}/$value"
-        )
+        self.assert_rejects_invalid_level(format_client, f"/submodels/{base64url_encode(example_submodel.id)}/$value")
 
     @with_json_client
     def test_submodel_value_get_extent_toggles_blob_value(self, format_client: FormatClient):
@@ -349,17 +348,13 @@ class SubmodelElementsValueEndpointsTest(ValueEndpointTestBase):
     def test_submodel_element_value_get_level_handling(self, format_client: FormatClient):
         submodel = self.add_example_submodel()
 
-        self.assert_level_handling(
-            format_client, f"{self.elements_path(submodel.id, NESTED_COLLECTION)}/$value"
-        )
+        self.assert_level_handling(format_client, f"{self.elements_path(submodel.id, NESTED_COLLECTION)}/$value")
 
     @with_json_client
     def test_submodel_element_value_get_rejects_invalid_level(self, format_client: FormatClient):
         submodel = self.add_example_submodel()
 
-        self.assert_rejects_invalid_level(
-            format_client, f"{self.elements_path(submodel.id, NESTED_PROPERTY)}/$value"
-        )
+        self.assert_rejects_invalid_level(format_client, f"{self.elements_path(submodel.id, NESTED_PROPERTY)}/$value")
 
     @with_json_client
     def test_submodel_element_value_get_blob_extent_toggles_value(self, format_client: FormatClient):

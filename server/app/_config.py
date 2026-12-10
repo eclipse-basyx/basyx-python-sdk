@@ -8,6 +8,7 @@
 Reads config.toml once and exposes the entries as module-level constants.
 Consumers should import the constants directly rather than reading the file.
 """
+
 import tomllib
 from functools import cache
 from importlib.resources import files

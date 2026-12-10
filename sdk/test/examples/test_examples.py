@@ -87,9 +87,7 @@ class ExampleAASTest(unittest.TestCase):
         identifiable_store.add(failed_identifiable)
         with self.assertRaises(KeyError) as cm:
             example_aas.check_full_example(checker, identifiable_store)
-        self.assertIn(
-            "Check for DummyIdentifiable[test] not implemented", str(cm.exception)
-        )
+        self.assertIn("Check for DummyIdentifiable[test] not implemented", str(cm.exception))
         identifiable_store.discard(failed_identifiable)
         example_aas.check_full_example(checker, identifiable_store)
 
@@ -107,21 +105,13 @@ class ExampleAASMandatoryTest(unittest.TestCase):
 
     def test_example_concept_description(self):
         checker = AASDataChecker(raise_immediately=True)
-        concept_description = (
-            example_aas_mandatory_attributes.create_example_concept_description()
-        )
-        example_aas_mandatory_attributes.check_example_concept_description(
-            checker, concept_description
-        )
+        concept_description = example_aas_mandatory_attributes.create_example_concept_description()
+        example_aas_mandatory_attributes.check_example_concept_description(checker, concept_description)
 
     def test_example_asset_administration_shell(self):
         checker = AASDataChecker(raise_immediately=True)
-        shell = (
-            example_aas_mandatory_attributes.create_example_asset_administration_shell()
-        )
-        example_aas_mandatory_attributes.check_example_asset_administration_shell(
-            checker, shell
-        )
+        shell = example_aas_mandatory_attributes.create_example_asset_administration_shell()
+        example_aas_mandatory_attributes.check_example_asset_administration_shell(checker, shell)
 
     def test_full_example(self):
         checker = AASDataChecker(raise_immediately=True)
@@ -131,12 +121,8 @@ class ExampleAASMandatoryTest(unittest.TestCase):
         failed_submodel = model.Submodel(id_="test")
         identifiable_store.add(failed_submodel)
         with self.assertRaises(AssertionError) as cm:
-            example_aas_mandatory_attributes.check_full_example(
-                checker, identifiable_store
-            )
-        self.assertIn(
-            "Given submodel list must not have extra submodels", str(cm.exception)
-        )
+            example_aas_mandatory_attributes.check_full_example(checker, identifiable_store)
+        self.assertIn("Given submodel list must not have extra submodels", str(cm.exception))
         self.assertIn("Submodel[test]", str(cm.exception))
         identifiable_store.discard(failed_submodel)
         example_aas_mandatory_attributes.check_full_example(checker, identifiable_store)
@@ -150,21 +136,13 @@ class ExampleAASMissingTest(unittest.TestCase):
 
     def test_example_concept_description(self):
         checker = AASDataChecker(raise_immediately=True)
-        concept_description = (
-            example_aas_missing_attributes.create_example_concept_description()
-        )
-        example_aas_missing_attributes.check_example_concept_description(
-            checker, concept_description
-        )
+        concept_description = example_aas_missing_attributes.create_example_concept_description()
+        example_aas_missing_attributes.check_example_concept_description(checker, concept_description)
 
     def test_example_asset_administration_shell(self):
         checker = AASDataChecker(raise_immediately=True)
-        shell = (
-            example_aas_missing_attributes.create_example_asset_administration_shell()
-        )
-        example_aas_missing_attributes.check_example_asset_administration_shell(
-            checker, shell
-        )
+        shell = example_aas_missing_attributes.create_example_asset_administration_shell()
+        example_aas_missing_attributes.check_example_asset_administration_shell(checker, shell)
 
     def test_full_example(self):
         checker = AASDataChecker(raise_immediately=True)
@@ -174,12 +152,8 @@ class ExampleAASMissingTest(unittest.TestCase):
         failed_submodel = model.Submodel(id_="test")
         identifiable_store.add(failed_submodel)
         with self.assertRaises(AssertionError) as cm:
-            example_aas_missing_attributes.check_full_example(
-                checker, identifiable_store
-            )
-        self.assertIn(
-            "Given submodel list must not have extra submodels", str(cm.exception)
-        )
+            example_aas_missing_attributes.check_full_example(checker, identifiable_store)
+        self.assertIn("Given submodel list must not have extra submodels", str(cm.exception))
         self.assertIn("Submodel[test]", str(cm.exception))
         identifiable_store.discard(failed_submodel)
         example_aas_missing_attributes.check_full_example(checker, identifiable_store)
@@ -193,21 +167,15 @@ class ExampleSubmodelTemplate(unittest.TestCase):
 
     def test_full_example(self):
         checker = AASDataChecker(raise_immediately=True)
-        identifiable_store: model.DictIdentifiableStore[model.Identifiable] = (
-            model.DictIdentifiableStore()
-        )
-        identifiable_store.add(
-            example_submodel_template.create_example_submodel_template()
-        )
+        identifiable_store: model.DictIdentifiableStore[model.Identifiable] = model.DictIdentifiableStore()
+        identifiable_store.add(example_submodel_template.create_example_submodel_template())
         example_submodel_template.check_full_example(checker, identifiable_store)
 
         failed_submodel = model.Submodel(id_="test")
         identifiable_store.add(failed_submodel)
         with self.assertRaises(AssertionError) as cm:
             example_submodel_template.check_full_example(checker, identifiable_store)
-        self.assertIn(
-            "Given submodel list must not have extra submodels", str(cm.exception)
-        )
+        self.assertIn("Given submodel list must not have extra submodels", str(cm.exception))
         self.assertIn("Submodel[test]", str(cm.exception))
         identifiable_store.discard(failed_submodel)
 

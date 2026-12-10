@@ -38,14 +38,17 @@ class TestAASToJsonEncoderCore(unittest.TestCase):
         out_str = json.dumps(self.submodel, cls=AASToJsonEncoder, deep=False)
         parsed_output = json.loads(out_str)
 
-        self.assertCountEqual([
-            "ExampleRelationshipElement",
-            "ExampleAnnotatedRelationshipElement",
-            "ExampleOperation",
-            "ExampleCapability",
-            "ExampleBasicEventElement",
-            "ExampleSubmodelCollection",
-        ], [element["idShort"] for element in parsed_output["submodelElements"]])
+        self.assertCountEqual(
+            [
+                "ExampleRelationshipElement",
+                "ExampleAnnotatedRelationshipElement",
+                "ExampleOperation",
+                "ExampleCapability",
+                "ExampleBasicEventElement",
+                "ExampleSubmodelCollection",
+            ],
+            [element["idShort"] for element in parsed_output["submodelElements"]],
+        )
 
     def test_submodel_keeps_own_attributes_ok(self):
         expected = {key: value for key, value in self.deep_submodel.items() if key != "submodelElements"}
@@ -244,15 +247,18 @@ class TestAASToJsonEncoderCore(unittest.TestCase):
         out_str = json.dumps(smc, cls=CustomEncoder)
         parsed_output = json.loads(out_str)
 
-        self.assertCountEqual([
-            "Blob",
-            "File",
-            "File",
-            "MultiLanguageProperty",
-            "Range",
-            "ReferenceElement",
-            "SubmodelElementList",
-        ], parsed_output["childTypes"])
+        self.assertCountEqual(
+            [
+                "Blob",
+                "File",
+                "File",
+                "MultiLanguageProperty",
+                "Range",
+                "ReferenceElement",
+                "SubmodelElementList",
+            ],
+            parsed_output["childTypes"],
+        )
 
     def test_subclass_mapping_override_applies_to_children_ok(self):
         class CustomCoreEncoder(AASToJsonEncoder):

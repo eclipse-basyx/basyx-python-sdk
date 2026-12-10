@@ -31,17 +31,13 @@ class TestAASXUtils(unittest.TestCase):
             self.assertEqual("/TestFile.pdf", saved_file_name)
             f.seek(0)
             # Add the same file again with the same name
-            same_file_with_same_name = container.add_file(
-                "/TestFile.pdf", f, "application/pdf"
-            )
+            same_file_with_same_name = container.add_file("/TestFile.pdf", f, "application/pdf")
         # Name should not be modified, since there is still no conflict
         self.assertEqual("/TestFile.pdf", same_file_with_same_name)
 
         # Add other file with the same name to create a conflict
         with open(__file__, "rb") as f:
-            saved_file_name_2 = container.add_file(
-                "/TestFile.pdf", f, "application/pdf"
-            )
+            saved_file_name_2 = container.add_file("/TestFile.pdf", f, "application/pdf")
         # Now, we have a conflict
         self.assertNotEqual(saved_file_name, saved_file_name_2)
         self.assertIn(saved_file_name_2, container)
@@ -104,12 +100,8 @@ class TestAASXUtils(unittest.TestCase):
     def test_supplementary_file_container_refcount(self) -> None:
         container = aasx.DictSupplementaryFileContainer()
         data = b"test content"
-        name1 = container.add_file(
-            "/file1.bin", io.BytesIO(data), "application/octet-stream"
-        )
-        name2 = container.add_file(
-            "/file2.bin", io.BytesIO(data), "application/octet-stream"
-        )
+        name1 = container.add_file("/file1.bin", io.BytesIO(data), "application/octet-stream")
+        name2 = container.add_file("/file2.bin", io.BytesIO(data), "application/octet-stream")
         content_hash = container.get_sha256(name1)
 
         # Both names point to same content — backing store must be present
@@ -172,19 +164,13 @@ class AASXWriterTest(unittest.TestCase):
             # assert warning is present in failsafe mode
             with self.assertLogs(level="WARNING") as log:
                 with aasx.AASXWriter(tmpdir_path / "tmp.aasx", failsafe=True) as writer:
-                    writer.write_all_aas_objects(
-                        "/aasx/data.xml", data, empty_file_store
-                    )
+                    writer.write_all_aas_objects("/aasx/data.xml", data, empty_file_store)
             self.assertIn("Could not find file", log.output[0])
 
             # assert exception is rose in non-failsafe mode
             with self.assertRaises(KeyError) as cm:
-                with aasx.AASXWriter(
-                    tmpdir_path / "tmp.aasx", failsafe=False
-                ) as writer:
-                    writer.write_all_aas_objects(
-                        "/aasx/data.xml", data, empty_file_store
-                    )
+                with aasx.AASXWriter(tmpdir_path / "tmp.aasx", failsafe=False) as writer:
+                    writer.write_all_aas_objects("/aasx/data.xml", data, empty_file_store)
             self.assertIn("Could not find file", cm.exception.args[0])
 
     def test_writing_file_twice(self) -> None:
@@ -194,9 +180,7 @@ class AASXWriterTest(unittest.TestCase):
             # ---- Arange ----
             file_store = aasx.DictSupplementaryFileContainer()
             with open(Path(__file__).parent / "TestFile.pdf", "rb") as pdf:
-                resulting_file_name = file_store.add_file(
-                    "/TestFile.pdf", pdf, "application/pdf"
-                )
+                resulting_file_name = file_store.add_file("/TestFile.pdf", pdf, "application/pdf")
 
             # create two submodels that reference the same file in file_store
             first_submodel = model.Submodel(
@@ -219,8 +203,8 @@ class AASXWriterTest(unittest.TestCase):
                     )
                 ],
             )
-            data: model.DictIdentifiableStore[model.Identifiable] = (
-                model.DictIdentifiableStore([first_submodel, second_submodel])
+            data: model.DictIdentifiableStore[model.Identifiable] = model.DictIdentifiableStore(
+                [first_submodel, second_submodel]
             )
 
             # ---- Act & Assert ----
@@ -243,25 +227,16 @@ class AASXWriterTest(unittest.TestCase):
             with self.assertLogs(level="WARNING") as log:
                 with aasx.AASXWriter(tmpdir_path / "tmp.aasx", failsafe=True) as writer:
                     # try to write a non AAS object
-                    writer.write_aas(
-                        "https://example.org/Test_Submodel", data, file_store
-                    )
-            self.assertIn(
-                "Skipping AAS https://example.org/Test_Submodel", log.output[0]
-            )
+                    writer.write_aas("https://example.org/Test_Submodel", data, file_store)
+            self.assertIn("Skipping AAS https://example.org/Test_Submodel", log.output[0])
 
             # assert exception is rose in non-failsafe mode
             with self.assertRaises(TypeError) as cm:
-                with aasx.AASXWriter(
-                    tmpdir_path / "tmp.aasx", failsafe=False
-                ) as writer:
+                with aasx.AASXWriter(tmpdir_path / "tmp.aasx", failsafe=False) as writer:
                     # try to write a non AAS object
-                    writer.write_aas(
-                        "https://example.org/Test_Submodel", data, file_store
-                    )
+                    writer.write_aas("https://example.org/Test_Submodel", data, file_store)
             self.assertIn(
-                "Identifier https://example.org/Test_Submodel does not belong "
-                "to an AssetAdministrationShell",
+                "Identifier https://example.org/Test_Submodel does not belong to an AssetAdministrationShell",
                 cm.exception.args[0],
             )
 
@@ -293,9 +268,7 @@ class AASXWriterTest(unittest.TestCase):
 
             # assert exception is rose in non-failsafe mode
             with self.assertRaises(KeyError) as cm:
-                with aasx.AASXWriter(
-                    tmpdir_path / "tmp.aasx", failsafe=False
-                ) as writer:
+                with aasx.AASXWriter(tmpdir_path / "tmp.aasx", failsafe=False) as writer:
                     writer.write_aas(
                         "https://example.org/Test_AssetAdministrationShell",
                         data,
@@ -335,17 +308,13 @@ class AASXWriterTest(unittest.TestCase):
 
             # assert exception is rose in non-failsafe mode
             with self.assertRaises(KeyError) as cm:
-                with aasx.AASXWriter(
-                    tmpdir_path / "tmp.aasx", failsafe=False
-                ) as writer:
+                with aasx.AASXWriter(tmpdir_path / "tmp.aasx", failsafe=False) as writer:
                     writer.write_aas(
                         "https://example.org/Test_AssetAdministrationShell",
                         data,
                         file_store,
                     )
-            self.assertIn(
-                "https://example.org/Test_ConceptDescription", cm.exception.args[0]
-            )
+            self.assertIn("https://example.org/Test_ConceptDescription", cm.exception.args[0])
             self.assertRegex(cm.exception.args[0], "ConceptDescription .* not found")
 
     def test_write_aas_false_semantic_id(self) -> None:
@@ -392,9 +361,7 @@ class AASXWriterTest(unittest.TestCase):
 
             # assert exception is rose in non-failsafe mode
             with self.assertRaises(TypeError) as cm:
-                with aasx.AASXWriter(
-                    tmpdir_path / "tmp.aasx", failsafe=False
-                ) as writer:
+                with aasx.AASXWriter(tmpdir_path / "tmp.aasx", failsafe=False) as writer:
                     writer.write_aas(
                         "https://example.org/Test_AssetAdministrationShell",
                         data,
@@ -419,9 +386,7 @@ class AASXWriterTest(unittest.TestCase):
                 with self.assertRaises(RuntimeError) as cm:
                     writer.write_core_properties(cp)
 
-            self.assertIn(
-                "Core Properties have already been written", cm.exception.args[0]
-            )
+            self.assertIn("Core Properties have already been written", cm.exception.args[0])
 
     def test_write_thumbnail_twice(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -433,32 +398,20 @@ class AASXWriterTest(unittest.TestCase):
 
             # ---- Act & Assert ----
             with aasx.AASXWriter(tmpdir_path / "tmp.aasx") as writer:
-                writer.write_thumbnail(
-                    "/aasx/thumbnail.png", bytearray(thumbnail), "image/png"
-                )
+                writer.write_thumbnail("/aasx/thumbnail.png", bytearray(thumbnail), "image/png")
 
                 # expect RuntimeError on second write
                 with self.assertRaises(RuntimeError) as cm:
-                    writer.write_thumbnail(
-                        "/aasx/thumbnail.png", bytearray(thumbnail), "image/png"
-                    )
+                    writer.write_thumbnail("/aasx/thumbnail.png", bytearray(thumbnail), "image/png")
 
-            self.assertIn(
-                "package thumbnail has already been written", cm.exception.args[0]
-            )
+            self.assertIn("package thumbnail has already been written", cm.exception.args[0])
 
     def test_writing_reading_example_aas(self) -> None:
         # Create example data and file_store
-        data = (
-            example_aas.create_full_example()
-        )  # creates a complete, valid example AAS
-        files = (
-            aasx.DictSupplementaryFileContainer()
-        )  # in-memory store for attached files
+        data = example_aas.create_full_example()  # creates a complete, valid example AAS
+        files = aasx.DictSupplementaryFileContainer()  # in-memory store for attached files
         with open(os.path.join(os.path.dirname(__file__), "TestFile.pdf"), "rb") as f:
-            files.add_file(
-                "/TestFile.pdf", f, "application/pdf"
-            )  # add a real supplementary pdf file
+            files.add_file("/TestFile.pdf", f, "application/pdf")  # add a real supplementary pdf file
             f.seek(0)
         # Create OPC/AASX core properties
         # create AASX metadata (core properties)
@@ -486,20 +439,15 @@ class AASXWriterTest(unittest.TestCase):
                         )
                         writer.write_core_properties(cp)
 
-                assert isinstance(
-                    w, list
-                )  # This should be True due to the record=True parameter
+                assert isinstance(w, list)  # This should be True due to the record=True parameter
                 self.assertEqual(
                     0,
                     len(w),
-                    f"Warnings were issued while writing the AASX file: "
-                    f"{[warning.message for warning in w]}",
+                    f"Warnings were issued while writing the AASX file: {[warning.message for warning in w]}",
                 )
 
                 # Read AASX file
-                new_data: model.DictIdentifiableStore[model.Identifiable] = (
-                    model.DictIdentifiableStore()
-                )
+                new_data: model.DictIdentifiableStore[model.Identifiable] = model.DictIdentifiableStore()
                 new_files = aasx.DictSupplementaryFileContainer()
                 with aasx.AASXReader(filename) as reader:
                     reader.read_into(new_data, new_files)
@@ -512,23 +460,17 @@ class AASXWriterTest(unittest.TestCase):
                 # Check core properties
                 assert isinstance(cp.created, datetime.datetime)  # to make mypy happy
                 self.assertIsInstance(new_cp.created, datetime.datetime)
-                assert isinstance(
-                    new_cp.created, datetime.datetime
-                )  # to make mypy happy
+                assert isinstance(new_cp.created, datetime.datetime)  # to make mypy happy
                 self.assertAlmostEqual(
                     new_cp.created,
                     cp.created,
                     delta=datetime.timedelta(milliseconds=20),
                 )
-                self.assertEqual(
-                    new_cp.creator, "Eclipse BaSyx Python Testing Framework"
-                )
+                self.assertEqual(new_cp.creator, "Eclipse BaSyx Python Testing Framework")
                 self.assertIsNone(new_cp.lastModifiedBy)
 
                 # Check files
-                self.assertEqual(
-                    new_files.get_content_type("/TestFile.pdf"), "application/pdf"
-                )
+                self.assertEqual(new_files.get_content_type("/TestFile.pdf"), "application/pdf")
                 file_content = io.BytesIO()
                 new_files.write_file("/TestFile.pdf", file_content)
                 self.assertEqual(
@@ -601,17 +543,13 @@ class AASXReaderTest(unittest.TestCase):
             # ---- Arange ----
             tmpdir_path = Path(tmpdir)
 
-            data: model.DictIdentifiableStore[model.Identifiable] = (
-                model.DictIdentifiableStore(
-                    [
-                        model.AssetAdministrationShell(
-                            id_="http://example.org/Test_AAS",
-                            asset_information=model.AssetInformation(
-                                global_asset_id="http://example.org/Test_Asset"
-                            ),
-                        )
-                    ]
-                )
+            data: model.DictIdentifiableStore[model.Identifiable] = model.DictIdentifiableStore(
+                [
+                    model.AssetAdministrationShell(
+                        id_="http://example.org/Test_AAS",
+                        asset_information=model.AssetInformation(global_asset_id="http://example.org/Test_Asset"),
+                    )
+                ]
             )
 
             with aasx.AASXWriter(tmpdir_path / "test_thumbnail.aasx") as writer:
@@ -623,9 +561,7 @@ class AASXReaderTest(unittest.TestCase):
                 )
                 with open(Path(__file__).parent / "test.png", "rb") as png:
                     thumbnail = png.read()
-                    writer.write_thumbnail(
-                        "/aasx/thumbnail.png", bytearray(thumbnail), "image/png"
-                    )
+                    writer.write_thumbnail("/aasx/thumbnail.png", bytearray(thumbnail), "image/png")
 
             # ---- Act ----
             with aasx.AASXReader(tmpdir_path / "test_thumbnail.aasx") as reader:
@@ -652,9 +588,7 @@ class AASXReaderTest(unittest.TestCase):
         filename = self._create_test_aasx()
 
         try:
-            objects: model.DictIdentifiableStore[model.Identifiable] = (
-                model.DictIdentifiableStore()
-            )
+            objects: model.DictIdentifiableStore[model.Identifiable] = model.DictIdentifiableStore()
             files = aasx.DictSupplementaryFileContainer()
 
             with warnings.catch_warnings(record=True) as w:
@@ -675,9 +609,7 @@ class AASXReaderTest(unittest.TestCase):
         filename = self._create_test_aasx()
 
         try:
-            objects: model.DictIdentifiableStore[model.Identifiable] = (
-                model.DictIdentifiableStore()
-            )
+            objects: model.DictIdentifiableStore[model.Identifiable] = model.DictIdentifiableStore()
             files = aasx.DictSupplementaryFileContainer()
 
             with aasx.AASXReader(filename) as reader:
@@ -716,9 +648,7 @@ class AASXWriterReferencedSubmodelsTest(unittest.TestCase):
         )
 
         # IdentifiableStore containing all objects
-        identifiable_store = model.DictIdentifiableStore(
-            [aas, referenced_submodel, unreferenced_submodel]
-        )
+        identifiable_store = model.DictIdentifiableStore([aas, referenced_submodel, unreferenced_submodel])
 
         # Empty SupplementaryFileContainer (no files needed)
         file_store = aasx.DictSupplementaryFileContainer()
@@ -740,20 +670,14 @@ class AASXWriterReferencedSubmodelsTest(unittest.TestCase):
                         )
 
                 # Read back
-                new_data: model.DictIdentifiableStore[model.Identifiable] = (
-                    model.DictIdentifiableStore()
-                )
+                new_data: model.DictIdentifiableStore[model.Identifiable] = model.DictIdentifiableStore()
                 new_files = aasx.DictSupplementaryFileContainer()
                 with aasx.AASXReader(filename) as reader:
                     reader.read_into(new_data, new_files)
 
                 # Assertions
-                self.assertIn(
-                    referenced_submodel.id, new_data
-                )  # referenced Submodel is included
-                self.assertNotIn(
-                    unreferenced_submodel.id, new_data
-                )  # unreferenced Submodel is excluded
+                self.assertIn(referenced_submodel.id, new_data)  # referenced Submodel is included
+                self.assertNotIn(unreferenced_submodel.id, new_data)  # unreferenced Submodel is excluded
 
                 os.unlink(filename)
 
@@ -773,16 +697,12 @@ class AASXWriterReferencedSubmodelsTest(unittest.TestCase):
                         )
 
                 # Read back
-                new_data: model.DictIdentifiableStore[model.Identifiable] = (
-                    model.DictIdentifiableStore()
-                )
+                new_data: model.DictIdentifiableStore[model.Identifiable] = model.DictIdentifiableStore()
                 new_files = aasx.DictSupplementaryFileContainer()
                 with aasx.AASXReader(filename) as reader:
                     reader.read_into(new_data, new_files)
 
                 # Assertions
                 self.assertIn(referenced_submodel.id, new_data)
-                self.assertIn(
-                    unreferenced_submodel.id, new_data
-                )  # all objects are written
+                self.assertIn(unreferenced_submodel.id, new_data)  # all objects are written
                 os.unlink(filename)

@@ -73,18 +73,14 @@ class ConceptDescription(base.Identifiable, base.HasDataSpecification):
 
         super().__init__()
         self.id: base.Identifier = id_
-        self.is_case_of: Set[base.Reference] = (
-            set() if is_case_of is None else is_case_of
-        )
+        self.is_case_of: Set[base.Reference] = set() if is_case_of is None else is_case_of
         self.id_short = id_short
         self.display_name: Optional[base.MultiLanguageNameType] = display_name
         self.category = category
         self.description: Optional[base.MultiLanguageTextType] = description
         self.parent: Optional[base.UniqueIdShortNamespace] = parent
         self.administration: Optional[base.AdministrativeInformation] = administration
-        self.embedded_data_specifications: List[base.EmbeddedDataSpecification] = list(
-            embedded_data_specifications
-        )
+        self.embedded_data_specifications: List[base.EmbeddedDataSpecification] = list(embedded_data_specifications)
         self.extension = base.NamespaceSet(self, [("name", True)], extension)
 
     def _set_category(self, category: Optional[str]):

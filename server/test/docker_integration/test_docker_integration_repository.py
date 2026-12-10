@@ -24,9 +24,7 @@ from .._helper.test_helpers import REQUIRE_SERVER, SERVER_ERROR, SERVER_OKAY, TE
 SERVER_BASE_URL = TEST_CONFIG["server"]["url"]
 
 
-@unittest.skipUnless(
-    SERVER_OKAY or REQUIRE_SERVER, f"No server reachable at {SERVER_BASE_URL}: {SERVER_ERROR}"
-)
+@unittest.skipUnless(SERVER_OKAY or REQUIRE_SERVER, f"No server reachable at {SERVER_BASE_URL}: {SERVER_ERROR}")
 class ServerDockerIntegrationTest(unittest.TestCase):
     """
     Tests against a real, already-running server instance, analogous to how ``test_couchdb.py`` tests

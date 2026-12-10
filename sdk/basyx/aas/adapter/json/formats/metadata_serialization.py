@@ -8,6 +8,7 @@
 Module for serializing Asset Administration Shell objects to the JSON format "Metadata" (content modifier
 ``$metadata``)
 """
+
 from typing import Callable, Dict, Type
 
 from basyx.aas import model
@@ -38,34 +39,26 @@ class MetadataJsonEncoder(AASToJsonEncoder):
         return mapping
 
     @classmethod
-    def _asset_administration_shell_to_json(
-        cls, obj: model.AssetAdministrationShell
-    ) -> Dict[str, object]:
+    def _asset_administration_shell_to_json(cls, obj: model.AssetAdministrationShell) -> Dict[str, object]:
         data = super()._asset_administration_shell_to_json(obj)
         data.pop("assetInformation", None)
         data.pop("submodels", None)
         return data
 
     @classmethod
-    def _submodel_to_json(
-        cls, obj: model.Submodel
-    ) -> Dict[str, object]:
+    def _submodel_to_json(cls, obj: model.Submodel) -> Dict[str, object]:
         data = super()._submodel_to_json(obj)
         data.pop("submodelElements", None)
         return data
 
     @classmethod
-    def _submodel_element_collection_to_json(
-        cls, obj: model.SubmodelElementCollection
-    ) -> Dict[str, object]:
+    def _submodel_element_collection_to_json(cls, obj: model.SubmodelElementCollection) -> Dict[str, object]:
         data = super()._submodel_element_collection_to_json(obj)
         data.pop("value", None)
         return data
 
     @classmethod
-    def _submodel_element_list_to_json(
-        cls, obj: model.SubmodelElementList
-    ) -> Dict[str, object]:
+    def _submodel_element_list_to_json(cls, obj: model.SubmodelElementList) -> Dict[str, object]:
         data = super()._submodel_element_list_to_json(obj)
         data.pop("value", None)
         return data
@@ -79,9 +72,7 @@ class MetadataJsonEncoder(AASToJsonEncoder):
         return data
 
     @classmethod
-    def _basic_event_element_to_json(
-        cls, obj: model.BasicEventElement
-    ) -> Dict[str, object]:
+    def _basic_event_element_to_json(cls, obj: model.BasicEventElement) -> Dict[str, object]:
         data = super()._basic_event_element_to_json(obj)
         data.pop("observed", None)
         return data
@@ -108,26 +99,20 @@ class MetadataJsonEncoder(AASToJsonEncoder):
         return data
 
     @classmethod
-    def _reference_element_to_json(
-        cls, obj: model.ReferenceElement
-    ) -> Dict[str, object]:
+    def _reference_element_to_json(cls, obj: model.ReferenceElement) -> Dict[str, object]:
         data = super()._reference_element_to_json(obj)
         data.pop("value", None)
         return data
 
     @classmethod
-    def _relationship_element_to_json(
-        cls, obj: model.RelationshipElement
-    ) -> Dict[str, object]:
+    def _relationship_element_to_json(cls, obj: model.RelationshipElement) -> Dict[str, object]:
         data = super()._relationship_element_to_json(obj)
         data.pop("first", None)
         data.pop("second", None)
         return data
 
     @classmethod
-    def _annotated_relationship_element_to_json(
-        cls, obj: model.AnnotatedRelationshipElement
-    ) -> Dict[str, object]:
+    def _annotated_relationship_element_to_json(cls, obj: model.AnnotatedRelationshipElement) -> Dict[str, object]:
         data = super()._annotated_relationship_element_to_json(obj)
         data.pop("first", None)
         data.pop("second", None)

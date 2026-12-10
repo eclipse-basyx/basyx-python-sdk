@@ -141,9 +141,7 @@ class SubmodelsPathEndpointsTest(RepositoryEndpointTestBase):
         example_submodel = create_example_submodel()
         self.object_store.add(example_submodel)
 
-        response = format_client.get(
-            f"/submodels/{base64url_encode(example_submodel.id)}/$path?level=bogus"
-        )
+        response = format_client.get(f"/submodels/{base64url_encode(example_submodel.id)}/$path?level=bogus")
 
         self.assert_error(response, 400)
 
@@ -152,17 +150,13 @@ class SubmodelsPathEndpointsTest(RepositoryEndpointTestBase):
         example_submodel = create_example_submodel()
         self.object_store.add(example_submodel)
 
-        response = format_client.get(
-            f"/submodels/{base64url_encode(example_submodel.id)}/$path?extent=withBlobValue"
-        )
+        response = format_client.get(f"/submodels/{base64url_encode(example_submodel.id)}/$path?extent=withBlobValue")
 
         self.assert_error(response, 400)
 
     @with_json_client
     def test_submodel_path_get_not_found(self, format_client: FormatClient):
-        response = format_client.get(
-            f"/submodels/{base64url_encode('https://example.org/unknown')}/$path"
-        )
+        response = format_client.get(f"/submodels/{base64url_encode('https://example.org/unknown')}/$path")
 
         self.assert_error(response, 404)
 
@@ -296,20 +290,23 @@ class SubmodelElementsPathEndpointsTest(RepositoryEndpointTestBase):
         Adds a Submodel with a SubmodelElementList of two SubmodelElementCollections: ``List[0]`` has no idShort,
         ``List[1]`` has the idShort ``Named``.
         """
-        submodel = model.Submodel("https://example.org/Test_Submodel_List", submodel_element=[
-            model.SubmodelElementList(
-                LIST_ID_SHORT,
-                type_value_list_element=model.SubmodelElementCollection,
-                value=[
-                    model.SubmodelElementCollection(
-                        None, value=[model.Property("Unnamed", model.datatypes.String, "x")]
-                    ),
-                    model.SubmodelElementCollection(
-                        "Named", value=[model.Property("Child", model.datatypes.String, "y")]
-                    ),
-                ],
-            )
-        ])
+        submodel = model.Submodel(
+            "https://example.org/Test_Submodel_List",
+            submodel_element=[
+                model.SubmodelElementList(
+                    LIST_ID_SHORT,
+                    type_value_list_element=model.SubmodelElementCollection,
+                    value=[
+                        model.SubmodelElementCollection(
+                            None, value=[model.Property("Unnamed", model.datatypes.String, "x")]
+                        ),
+                        model.SubmodelElementCollection(
+                            "Named", value=[model.Property("Child", model.datatypes.String, "y")]
+                        ),
+                    ],
+                )
+            ],
+        )
         self.object_store.add(submodel)
         return submodel
 
@@ -391,9 +388,7 @@ class SubmodelElementsPathEndpointsTest(RepositoryEndpointTestBase):
 
     @with_json_client
     def test_submodel_element_path_get_submodel_not_found(self, format_client: FormatClient):
-        response = format_client.get(
-            f"{self.elements_path('https://example.org/unknown', NESTED_COLLECTION)}/$path"
-        )
+        response = format_client.get(f"{self.elements_path('https://example.org/unknown', NESTED_COLLECTION)}/$path")
 
         self.assert_error(response, 404)
 

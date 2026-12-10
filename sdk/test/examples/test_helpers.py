@@ -40,16 +40,12 @@ class DataCheckerTest(unittest.TestCase):
         checker.check(2 == 3, "Assertion test")
         with self.assertRaises(AssertionError) as cm:
             checker.raise_failed()
-        self.assertEqual(
-            "('1 of 2 checks failed', ['Assertion test'])", str(cm.exception)
-        )
+        self.assertEqual("('1 of 2 checks failed', ['Assertion test'])", str(cm.exception))
 
 
 class AASDataCheckerTest(unittest.TestCase):
     def test_qualifiable_checker(self):
-        qualifier_expected = model.Qualifier(
-            type_="test", value_type=model.datatypes.String, value="test value"
-        )
+        qualifier_expected = model.Qualifier(type_="test", value_type=model.datatypes.String, value="test value")
         property_expected = model.Property(
             id_short="Prop1",
             value_type=model.datatypes.String,
@@ -57,9 +53,7 @@ class AASDataCheckerTest(unittest.TestCase):
             qualifier={qualifier_expected},
         )
 
-        property = model.Property(
-            id_short="Prop1", value_type=model.datatypes.String, value="test"
-        )
+        property = model.Property(id_short="Prop1", value_type=model.datatypes.String, value="test")
 
         checker = AASDataChecker(raise_immediately=False)
 
@@ -71,9 +65,7 @@ class AASDataCheckerTest(unittest.TestCase):
             "FAIL: Attribute qualifier of Property[Prop1] must contain 1 Qualifiers (count=0)",
             repr(next(checker_iterator)),
         )
-        self.assertEqual(
-            "FAIL: Qualifier(type=test) must exist ()", repr(next(checker_iterator))
-        )
+        self.assertEqual("FAIL: Qualifier(type=test) must exist ()", repr(next(checker_iterator)))
 
     def test_submodel_element_list_checker(self):
 
@@ -124,8 +116,7 @@ class AASDataCheckerTest(unittest.TestCase):
         self.assertEqual(1, sum(1 for _ in checker.failed_checks))
         checker_iterator = checker.failed_checks
         self.assertEqual(
-            "FAIL: Attribute order_relevant of SubmodelElementList[test_list] must be == True "
-            "(value=False)",
+            "FAIL: Attribute order_relevant of SubmodelElementList[test_list] must be == True (value=False)",
             repr(next(checker_iterator)),
         )
 
@@ -145,8 +136,7 @@ class AASDataCheckerTest(unittest.TestCase):
         self.assertEqual(1, sum(1 for _ in checker.failed_checks))
         checker_iterator = checker.failed_checks
         self.assertEqual(
-            "FAIL: Attribute value_type_list_element of SubmodelElementList[test_list] must be == str "
-            "(value='Int')",
+            "FAIL: Attribute value_type_list_element of SubmodelElementList[test_list] must be == str (value='Int')",
             repr(next(checker_iterator)),
         )
 
@@ -217,21 +207,11 @@ class AASDataCheckerTest(unittest.TestCase):
         self.assertEqual(0, sum(1 for _ in checker.failed_checks))
 
     def test_submodel_element_collection_checker(self):
-        property = model.Property(
-            id_short="Prop1", value_type=model.datatypes.String, value="test"
-        )
-        range_ = model.Range(
-            id_short="Range1", value_type=model.datatypes.Int, min=100, max=200
-        )
-        collection = model.SubmodelElementCollection(
-            id_short="Collection", value=(range_,)
-        )
-        property_expected = model.Property(
-            id_short="Prop1", value_type=model.datatypes.String, value="test"
-        )
-        range_expected = model.Range(
-            id_short="Range1", value_type=model.datatypes.Int, min=100, max=200
-        )
+        property = model.Property(id_short="Prop1", value_type=model.datatypes.String, value="test")
+        range_ = model.Range(id_short="Range1", value_type=model.datatypes.Int, min=100, max=200)
+        collection = model.SubmodelElementCollection(id_short="Collection", value=(range_,))
+        property_expected = model.Property(id_short="Prop1", value_type=model.datatypes.String, value="test")
+        range_expected = model.Range(id_short="Range1", value_type=model.datatypes.Int, min=100, max=200)
         collection_expected = model.SubmodelElementCollection(
             id_short="Collection", value=(property_expected, range_expected)
         )
@@ -241,8 +221,7 @@ class AASDataCheckerTest(unittest.TestCase):
         self.assertEqual(2, sum(1 for _ in checker.failed_checks))
         checker_iterator = checker.failed_checks
         self.assertEqual(
-            "FAIL: Attribute value of SubmodelElementCollection[Collection] must contain 2 "
-            "SubmodelElements (count=1)",
+            "FAIL: Attribute value of SubmodelElementCollection[Collection] must contain 2 SubmodelElements (count=1)",
             repr(next(checker_iterator)),
         )
         self.assertEqual(
@@ -264,9 +243,7 @@ class AASDataCheckerTest(unittest.TestCase):
         submodel_collection.value.add(dummy_submodel_element)
         checker = AASDataChecker(raise_immediately=True)
         with self.assertRaises(AttributeError) as cm:
-            checker.check_submodel_element_collection_equal(
-                submodel_collection, submodel_collection
-            )
+            checker.check_submodel_element_collection_equal(submodel_collection, submodel_collection)
         self.assertEqual("Submodel Element class not implemented", str(cm.exception))
 
     def test_annotated_relationship_element(self):
@@ -329,8 +306,7 @@ class AASDataCheckerTest(unittest.TestCase):
         self.assertEqual(2, sum(1 for _ in checker.failed_checks))
         checker_iterator = checker.failed_checks
         self.assertEqual(
-            "FAIL: Attribute annotation of AnnotatedRelationshipElement[test] must contain 1 DataElements "
-            "(count=0)",
+            "FAIL: Attribute annotation of AnnotatedRelationshipElement[test] must contain 1 DataElements (count=0)",
             repr(next(checker_iterator)),
         )
         self.assertEqual(
@@ -340,20 +316,15 @@ class AASDataCheckerTest(unittest.TestCase):
 
     def test_submodel_checker(self):
         submodel = model.Submodel(id_="test")
-        property_expected = model.Property(
-            id_short="Prop1", value_type=model.datatypes.String, value="test"
-        )
-        submodel_expected = model.Submodel(
-            id_="test", submodel_element=(property_expected,)
-        )
+        property_expected = model.Property(id_short="Prop1", value_type=model.datatypes.String, value="test")
+        submodel_expected = model.Submodel(id_="test", submodel_element=(property_expected,))
 
         checker = AASDataChecker(raise_immediately=False)
         checker.check_submodel_equal(submodel, submodel_expected)
         self.assertEqual(2, sum(1 for _ in checker.failed_checks))
         checker_iterator = checker.failed_checks
         self.assertEqual(
-            "FAIL: Attribute submodel_element of Submodel[test] must contain 1 "
-            "SubmodelElements (count=0)",
+            "FAIL: Attribute submodel_element of Submodel[test] must contain 1 SubmodelElements (count=0)",
             repr(next(checker_iterator)),
         )
         self.assertEqual(
@@ -380,13 +351,11 @@ class AASDataCheckerTest(unittest.TestCase):
         self.assertEqual(2, sum(1 for _ in checker.failed_checks))
         checker_iterator = checker.failed_checks
         self.assertEqual(
-            "FAIL: Attribute submodel of AssetAdministrationShell[test] must contain 1 "
-            "ModelReferences (count=0)",
+            "FAIL: Attribute submodel of AssetAdministrationShell[test] must contain 1 ModelReferences (count=0)",
             repr(next(checker_iterator)),
         )
         self.assertEqual(
-            "FAIL: Submodel Reference ModelReference<Submodel>(key=(Key(type=SUBMODEL,"
-            " value=test),)) must exist ()",
+            "FAIL: Submodel Reference ModelReference<Submodel>(key=(Key(type=SUBMODEL, value=test),)) must exist ()",
             repr(next(checker_iterator)),
         )
 
@@ -394,19 +363,14 @@ class AASDataCheckerTest(unittest.TestCase):
         cd = model.ConceptDescription(id_="test")
         cd_expected = model.ConceptDescription(
             id_="test",
-            is_case_of={
-                model.ExternalReference(
-                    (model.Key(type_=model.KeyTypes.GLOBAL_REFERENCE, value="test"),)
-                )
-            },
+            is_case_of={model.ExternalReference((model.Key(type_=model.KeyTypes.GLOBAL_REFERENCE, value="test"),))},
         )
         checker = AASDataChecker(raise_immediately=False)
         checker.check_concept_description_equal(cd, cd_expected)
         self.assertEqual(2, sum(1 for _ in checker.failed_checks))
         checker_iterator = checker.failed_checks
         self.assertEqual(
-            "FAIL: Attribute is_case_of of ConceptDescription[test] must contain "
-            "1 References (count=0)",
+            "FAIL: Attribute is_case_of of ConceptDescription[test] must contain 1 References (count=0)",
             repr(next(checker_iterator)),
         )
         self.assertEqual(

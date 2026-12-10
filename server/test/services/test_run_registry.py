@@ -16,12 +16,10 @@ from app.model import AssetAdministrationShellDescriptor, DictDescriptorStore
 from ..adapter.descriptor_utils import example_aas_descriptor
 from .support import run_module, write_registry_input
 
-DEFAULT_ENV = dict({
-    "STORAGE_PERSISTENCY": "false"
-})
+DEFAULT_ENV = dict({"STORAGE_PERSISTENCY": "false"})
+
 
 class RegistryEntrypointTest(unittest.TestCase):
-
     def test_loads_input_directory(self) -> None:
         with tempfile.TemporaryDirectory() as input_dir:
             expected_ids = write_registry_input(input_dir)
@@ -34,7 +32,7 @@ class RegistryEntrypointTest(unittest.TestCase):
                 self.assertEqual(expected_ids, {identifiable.id for identifiable in storage})
 
     def test_missing_input_directory(self) -> None:
-        with (tempfile.TemporaryDirectory() as input_dir):
+        with tempfile.TemporaryDirectory() as input_dir:
             env = dict(DEFAULT_ENV)
             env["INPUT"] = os.path.join(input_dir, "non_existent")
             with self.assertLogs("app.services.run_registry", level="WARNING") as logs:
@@ -64,12 +62,14 @@ class RegistryEntrypointTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as input_dir, tempfile.TemporaryDirectory() as tmp_dir:
             expected_ids = write_registry_input(input_dir)
             storage_dir = os.path.join(tmp_dir, "storage")
-            env = dict({
-                "INPUT": input_dir,
-                "STORAGE": storage_dir,
-                "STORAGE_PERSISTENCY": "true",
-                "STORAGE_OVERWRITE": "false"
-            })
+            env = dict(
+                {
+                    "INPUT": input_dir,
+                    "STORAGE": storage_dir,
+                    "STORAGE_PERSISTENCY": "true",
+                    "STORAGE_OVERWRITE": "false",
+                }
+            )
             with run_module("app.services.run_registry", env) as registry_run:
                 storage = registry_run.application.object_store
 
@@ -91,12 +91,14 @@ class RegistryEntrypointTest(unittest.TestCase):
             local_storage.add(aasd)
             del local_storage
 
-            env = dict({
-                "INPUT": input_dir,
-                "STORAGE": storage_dir,
-                "STORAGE_PERSISTENCY": "true",
-                "STORAGE_OVERWRITE": "false"
-            })
+            env = dict(
+                {
+                    "INPUT": input_dir,
+                    "STORAGE": storage_dir,
+                    "STORAGE_PERSISTENCY": "true",
+                    "STORAGE_OVERWRITE": "false",
+                }
+            )
             with run_module("app.services.run_registry", env) as registry_run:
                 storage = registry_run.application.object_store
 
@@ -110,13 +112,12 @@ class RegistryEntrypointTest(unittest.TestCase):
                 self.fail("No AAS descriptor in synced storage!")
             self.assertEqual(aasd.asset_type, retrieved_aasd.asset_type)
 
-
     def test_overwrite(self) -> None:
         with tempfile.TemporaryDirectory() as input_dir, tempfile.TemporaryDirectory() as tmp_dir:
             expected_ids = write_registry_input(input_dir)
             storage_dir = os.path.join(tmp_dir, "storage")
 
-            #Add altered AAS descriptor to storage directory
+            # Add altered AAS descriptor to storage directory
             local_storage = LocalFileDescriptorStore(storage_dir)
             local_storage.check_directory(create=True)
             aasd = example_aas_descriptor("https://example.org/AASDescriptor")
@@ -124,12 +125,9 @@ class RegistryEntrypointTest(unittest.TestCase):
             local_storage.add(aasd)
             del local_storage
 
-            env = dict({
-                "INPUT": input_dir,
-                "STORAGE": storage_dir,
-                "STORAGE_PERSISTENCY": "true",
-                "STORAGE_OVERWRITE": "true"
-            })
+            env = dict(
+                {"INPUT": input_dir, "STORAGE": storage_dir, "STORAGE_PERSISTENCY": "true", "STORAGE_OVERWRITE": "true"}
+            )
             with run_module("app.services.run_registry", env) as registry_run:
                 storage = registry_run.application.object_store
 
@@ -144,10 +142,7 @@ class RegistryEntrypointTest(unittest.TestCase):
             self.assertNotEqual(aasd.asset_type, retrieved_aasd.asset_type)
 
     def test_base_path(self) -> None:
-        env = dict({
-            **DEFAULT_ENV,
-            "API_BASE_PATH": "/custom-path"
-        })
+        env = dict({**DEFAULT_ENV, "API_BASE_PATH": "/custom-path"})
         with mock.patch("app.interfaces.registry.RegistryAPI", autospec=True) as app_mock:
             with run_module("app.services.run_registry", env):
                 app_mock.assert_called_with(mock.ANY, base_path="/custom-path")

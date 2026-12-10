@@ -28,18 +28,20 @@ class TestPagination(unittest.TestCase):
     @staticmethod
     def _build_request(limit: Optional[str] = None, cursor: Optional[str] = None):
         request = mock.Mock()
-        def mock_get(key, default = None):
+
+        def mock_get(key, default=None):
             if key == "limit":
                 return limit or default
             elif key == "cursor":
                 return cursor or default
             else:
                 return default
+
         request.args.get.side_effect = mock_get
         return request
 
     def test_pagination_on_empty_set(self):
-        page, metadata = base.BaseWSGIApp._get_slice(self._build_request('3'), [])
+        page, metadata = base.BaseWSGIApp._get_slice(self._build_request("3"), [])
         self.assertEqual(0, len(list(page)))
         if not metadata:
             self.fail("no metadata")
@@ -58,7 +60,7 @@ class TestPagination(unittest.TestCase):
         pages: list[list] = []
         cursor = None
         for _ in range(1000):
-            page, metadata = base.BaseWSGIApp._get_slice(self._build_request('6', cursor), all_objects)
+            page, metadata = base.BaseWSGIApp._get_slice(self._build_request("6", cursor), all_objects)
             result = list(page)
             pages.append(result)
             if not metadata:
@@ -76,15 +78,14 @@ class TestPagination(unittest.TestCase):
 
     def test_pagination_requires_positive_limit(self):
         with self.assertRaises(BadRequest):
-            base.BaseWSGIApp._get_slice(self._build_request('-1'), [])
+            base.BaseWSGIApp._get_slice(self._build_request("-1"), [])
 
     def test_pagination_requires_positive_cursor(self):
         with self.assertRaises(BadRequest):
-            base.BaseWSGIApp._get_slice(self._build_request('5', '-1'), [])
+            base.BaseWSGIApp._get_slice(self._build_request("5", "-1"), [])
 
 
 class TestJsonResponse(unittest.TestCase):
-
     def test_empty_response(self):
         response = base.JsonResponse(None)
         self.assertEqual(204, response.status_code)
@@ -102,10 +103,12 @@ class TestJsonResponse(unittest.TestCase):
         self.assertEqual("https://example.org/Example_Submodel", parsed_body["id"])
 
     def test_example_list(self):
-        response = base.JsonResponse([
-            model.Submodel(id_="https://example.org/Example_Submodel"),
-            model.Submodel(id_="https://example.org/Second_Submodel")
-        ])
+        response = base.JsonResponse(
+            [
+                model.Submodel(id_="https://example.org/Example_Submodel"),
+                model.Submodel(id_="https://example.org/Second_Submodel"),
+            ]
+        )
 
         self.assertEqual("application/json", response.content_type)
         self.assertEqual(200, response.status_code)
@@ -130,7 +133,7 @@ class TestJsonResponse(unittest.TestCase):
     def test_paging_metadata(self):
         response = base.JsonResponse(
             obj=[model.Submodel(id_="https://example.org/Example_Submodel")],
-            paging_metadata=base.PagingMetadata(cursor="asdf")
+            paging_metadata=base.PagingMetadata(cursor="asdf"),
         )
 
         self.assertEqual("application/json", response.content_type)
@@ -159,9 +162,7 @@ class TestJsonResponse(unittest.TestCase):
 
     def test_result(self):
         response = base.JsonResponse(
-            base.Result(False, [
-                base.Message("BAD_CODE", "test", base.MessageType.ERROR, datetime.datetime.now())
-            ])
+            base.Result(False, [base.Message("BAD_CODE", "test", base.MessageType.ERROR, datetime.datetime.now())])
         )
 
         self.assertEqual("application/json", response.content_type)
@@ -179,8 +180,8 @@ class TestJsonResponse(unittest.TestCase):
         isodatetime = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}$")
         self.assertIsNotNone(isodatetime.match(message["timestamp"]))
 
-class TestXmlResponse(unittest.TestCase):
 
+class TestXmlResponse(unittest.TestCase):
     def test_empty_response(self):
         response = base.XmlResponse(None)
         self.assertEqual(204, response.status_code)
@@ -290,8 +291,8 @@ class TestXmlResponse(unittest.TestCase):
         isodatetime = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}$")
         self.assertIsNotNone(isodatetime.match(messages[0].findtext("timestamp") or ""))
 
-class TestJsonReferenceResponse(unittest.TestCase):
 
+class TestJsonReferenceResponse(unittest.TestCase):
     def test_paginated_list(self):
         # Test that Reference Serialization and Result Serialization is combined correctly
         response = base.JsonResponse(
