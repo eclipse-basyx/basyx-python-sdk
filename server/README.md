@@ -37,7 +37,7 @@ $ docker build -t basyx-python-repository -f docker/repository/Dockerfile --buil
 Note that the image is built from the `server` directory. The local `sdk` directory is passed in as an additional build context named `sdk`.
 To include the package license, a second additional build context `license` passes in the repository root.
 
-Note that when cloning this repository on Windows, Git may convert the line separators to CRLF. This breaks [`entrypoint.sh`](docker/repository/entrypoint.sh) and [`stop-supervisor.sh`](docker/common/stop-supervisor.sh). Ensure both files use LF line separators (`\n`) before building. 
+Note that when cloning this repository on Windows, Git may convert the line separators to CRLF. This breaks [`entrypoint.sh`](docker/common/entrypoint.sh) and [`stop-supervisor.sh`](docker/common/stop-supervisor.sh). Ensure both files use LF line separators (`\n`) before building. 
 
 ## Running
 
@@ -117,6 +117,19 @@ The server can also be run directly on the host system without Docker, NGINX and
    ```
 
 The server can be accessed at http://localhost:8080/api/v3.1/ from your host system. 
+
+## Serialization Modifiers
+All serialization modifiers of the specification are implemented for the Submodel Repository routes (`$reference`
+also for the Asset Administration Shell Repository routes):
+
+- Content (`$metadata`, `$value`, `$reference`, `$path`)
+- Level (`?level=deep`, `?level=core`)
+- Extent (`?extent=WithBLOBValue`, `?extent=WithoutBLOBValue`)
+
+All combinations are supported with `Accept: application/json`. With `Accept: application/xml`, the server supports
+the Normal serialization with `?extent=WithBLOBValue` and `?level=deep` (the default), as well as `$reference`. All
+other combinations are rejected with `406 Not Acceptable`. Note that the specification only defines JSON for these
+routes, so XML support is an extension of this server.
 
 ## Currently Unimplemented
 Several features and routes are currently not supported:
