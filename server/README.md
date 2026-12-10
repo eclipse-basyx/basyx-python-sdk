@@ -134,19 +134,20 @@ routes, so XML support is an extension of this server.
 ## Currently Unimplemented
 Several features and routes are currently not supported:
 
-1. Correlation ID: Not implemented because it was deemed unnecessary for this server.
+- Correlation ID: Not implemented because it was deemed unnecessary for this server.
 
-2. Route `/shells/{aasIdentifier}/asset-information/thumbnail`: Not implemented because the specification lacks clarity.
+- Extent Parameter (`withBlobValue/withoutBlobValue`):
+   Not implemented due to the lack of support in JSON/XML serialization.
 
-3. Serialization and Description Routes:
+- Serialization and Description Routes:
    - `/serialization`
    - `/description`
    These routes are not implemented at this time.
 
-4. PATCH Routes:
-   - All `PATCH` routes, including `/…/$metadata` and `/…/$value`, are currently not implemented.
+- Value, Path, and PATCH Routes:
+   - All `/…/value$`, `/…/path$`, and `PATCH` routes are currently not implemented.
 
-5. Operation Invocation Routes: The following routes are not implemented because operation invocation
+- Operation Invocation Routes: The following routes are not implemented because operation invocation
    is not yet supported by the `basyx-python-sdk`:
    - `POST /submodels/{submodelIdentifier}/submodel-elements/{idShortPath}/invoke`
    - `POST /submodels/{submodelIdentifier}/submodel-elements/{idShortPath}/invoke/$value`
