@@ -147,9 +147,7 @@ class ConceptDescriptionsEndpointsTest(RepositoryEndpointTestBase):
     @with_json_client
     @with_xml_client
     def test_concept_description_get_not_found(self, format_client: FormatClient):
-        response = format_client.get(
-            f"/concept-descriptions/{base64url_encode('https://example.org/unknown')}"
-        )
+        response = format_client.get(f"/concept-descriptions/{base64url_encode('https://example.org/unknown')}")
 
         self.assert_error(response, 404)
 
@@ -182,9 +180,7 @@ class ConceptDescriptionsEndpointsTest(RepositoryEndpointTestBase):
         updated_cd = create_example_concept_description()
         updated_cd.id_short = "UpdatedIdShort"
 
-        response = format_client.put(
-            f"/concept-descriptions/{base64url_encode(updated_cd.id)}", obj=updated_cd
-        )
+        response = format_client.put(f"/concept-descriptions/{base64url_encode(updated_cd.id)}", obj=updated_cd)
 
         self.assertEqual(204, response.status_code)
         retrieved_cd = self.object_store.get(updated_cd.id, None)
@@ -198,9 +194,7 @@ class ConceptDescriptionsEndpointsTest(RepositoryEndpointTestBase):
         updated_cd = create_example_concept_description()
         updated_cd.id = "https://example.org/unknown"
 
-        response = format_client.put(
-            f"/concept-descriptions/{base64url_encode(updated_cd.id)}", obj=updated_cd
-        )
+        response = format_client.put(f"/concept-descriptions/{base64url_encode(updated_cd.id)}", obj=updated_cd)
 
         self.assert_error(response, 404)
 
@@ -220,8 +214,6 @@ class ConceptDescriptionsEndpointsTest(RepositoryEndpointTestBase):
     @with_json_client
     @with_xml_client
     def test_concept_description_delete_not_found(self, format_client: FormatClient):
-        response = format_client.delete(
-            f"/concept-descriptions/{base64url_encode('https://example.org/unknown')}"
-        )
+        response = format_client.delete(f"/concept-descriptions/{base64url_encode('https://example.org/unknown')}")
 
         self.assert_error(response, 404)

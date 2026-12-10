@@ -45,8 +45,7 @@ class EntityTest(unittest.TestCase):
                 global_asset_id="https://example.org/TestAsset",
             )
         self.assertEqual(
-            "A co-managed entity has to have neither a globalAssetId nor a specificAssetId "
-            "(Constraint AASd-014)",
+            "A co-managed entity has to have neither a globalAssetId nor a specificAssetId (Constraint AASd-014)",
             str(cm.exception),
         )
         with self.assertRaises(model.AASConstraintViolation) as cm:
@@ -56,8 +55,7 @@ class EntityTest(unittest.TestCase):
                 specific_asset_id=(model.SpecificAssetId("test", "test"),),
             )
         self.assertEqual(
-            "A co-managed entity has to have neither a globalAssetId nor a specificAssetId "
-            "(Constraint AASd-014)",
+            "A co-managed entity has to have neither a globalAssetId nor a specificAssetId (Constraint AASd-014)",
             str(cm.exception),
         )
         with self.assertRaises(model.AASConstraintViolation) as cm:
@@ -68,8 +66,7 @@ class EntityTest(unittest.TestCase):
                 specific_asset_id=(model.SpecificAssetId("test", "test"),),
             )
         self.assertEqual(
-            "A co-managed entity has to have neither a globalAssetId nor a specificAssetId "
-            "(Constraint AASd-014)",
+            "A co-managed entity has to have neither a globalAssetId nor a specificAssetId (Constraint AASd-014)",
             str(cm.exception),
         )
 
@@ -107,17 +104,13 @@ class EntityTest(unittest.TestCase):
         with self.assertRaises(model.AASConstraintViolation) as cm:
             entity.global_asset_id = "https://example.org/TestAsset"
         self.assertEqual(
-            "A co-managed entity has to have neither a globalAssetId nor a specificAssetId "
-            "(Constraint AASd-014)",
+            "A co-managed entity has to have neither a globalAssetId nor a specificAssetId (Constraint AASd-014)",
             str(cm.exception),
         )
         with self.assertRaises(model.AASConstraintViolation) as cm:
-            entity.specific_asset_id = model.ConstrainedList(
-                (model.SpecificAssetId("test", "test"),)
-            )
+            entity.specific_asset_id = model.ConstrainedList((model.SpecificAssetId("test", "test"),))
         self.assertEqual(
-            "A co-managed entity has to have neither a globalAssetId nor a specificAssetId "
-            "(Constraint AASd-014)",
+            "A co-managed entity has to have neither a globalAssetId nor a specificAssetId (Constraint AASd-014)",
             str(cm.exception),
         )
 
@@ -139,15 +132,13 @@ class EntityTest(unittest.TestCase):
         with self.assertRaises(model.AASConstraintViolation) as cm:
             entity.specific_asset_id.append(model.SpecificAssetId("test", "test"))
         self.assertEqual(
-            "A co-managed entity has to have neither a globalAssetId nor a specificAssetId "
-            "(Constraint AASd-014)",
+            "A co-managed entity has to have neither a globalAssetId nor a specificAssetId (Constraint AASd-014)",
             str(cm.exception),
         )
         with self.assertRaises(model.AASConstraintViolation) as cm:
             entity.specific_asset_id.extend((model.SpecificAssetId("test", "test"),))
         self.assertEqual(
-            "A co-managed entity has to have neither a globalAssetId nor a specificAssetId "
-            "(Constraint AASd-014)",
+            "A co-managed entity has to have neither a globalAssetId nor a specificAssetId (Constraint AASd-014)",
             str(cm.exception),
         )
 
@@ -175,8 +166,7 @@ class EntityTest(unittest.TestCase):
         with self.assertRaises(model.AASConstraintViolation) as cm:
             entity.specific_asset_id[:] = (model.SpecificAssetId("test", "test"),)
         self.assertEqual(
-            "A co-managed entity has to have neither a globalAssetId nor a specificAssetId "
-            "(Constraint AASd-014)",
+            "A co-managed entity has to have neither a globalAssetId nor a specificAssetId (Constraint AASd-014)",
             str(cm.exception),
         )
         entity.specific_asset_id[:] = ()
@@ -242,9 +232,7 @@ class SubmodelElementListTest(unittest.TestCase):
         # AASd-107
         mlp = model.MultiLanguageProperty(
             None,
-            semantic_id=model.ExternalReference(
-                (model.Key(model.KeyTypes.GLOBAL_REFERENCE, "urn:x-test:invalid"),)
-            ),
+            semantic_id=model.ExternalReference((model.Key(model.KeyTypes.GLOBAL_REFERENCE, "urn:x-test:invalid"),)),
         )
         with self.assertRaises(model.AASConstraintViolation) as cm:
             model.SubmodelElementList(
@@ -291,12 +279,8 @@ class SubmodelElementListTest(unittest.TestCase):
         # AASd-108
         are = model.AnnotatedRelationshipElement(
             None,
-            model.ExternalReference(
-                (model.Key(model.KeyTypes.GLOBAL_REFERENCE, "urn:x-test:test-first"),)
-            ),
-            model.ExternalReference(
-                (model.Key(model.KeyTypes.GLOBAL_REFERENCE, "urn:x-test:test-second"),)
-            ),
+            model.ExternalReference((model.Key(model.KeyTypes.GLOBAL_REFERENCE, "urn:x-test:test-first"),)),
+            model.ExternalReference((model.Key(model.KeyTypes.GLOBAL_REFERENCE, "urn:x-test:test-second"),)),
         )
         # This tests checks if subclasses of the required type are rejected in a SubmodelElementList.
         # Thus, a requirement is that AnnotatedRelationshipElement is a subclass of RelationshipElement:
@@ -309,9 +293,7 @@ class SubmodelElementListTest(unittest.TestCase):
             "(Constraint AASd-108)",
             str(cm.exception),
         )
-        model.SubmodelElementList(
-            "test_list", model.AnnotatedRelationshipElement, {are}
-        )
+        model.SubmodelElementList("test_list", model.AnnotatedRelationshipElement, {are})
 
         # AASd-109
         # Pass an item to the constructor to assert that this constraint is checked before items are added.
@@ -319,8 +301,7 @@ class SubmodelElementListTest(unittest.TestCase):
         with self.assertRaises(model.AASConstraintViolation) as cm:
             model.SubmodelElementList("test_list", model.Property, [prop])
         self.assertEqual(
-            "type_value_list_element=Property, but value_type_list_element is not set! "
-            "(Constraint AASd-109)",
+            "type_value_list_element=Property, but value_type_list_element is not set! (Constraint AASd-109)",
             str(cm.exception),
         )
         model.SubmodelElementList(
@@ -351,18 +332,12 @@ class SubmodelElementListTest(unittest.TestCase):
         )
 
         # AASd-114
-        semantic_id1 = model.ExternalReference(
-            (model.Key(model.KeyTypes.GLOBAL_REFERENCE, "urn:x-test:test"),)
-        )
-        semantic_id2 = model.ExternalReference(
-            (model.Key(model.KeyTypes.GLOBAL_REFERENCE, "urn:x-test:different"),)
-        )
+        semantic_id1 = model.ExternalReference((model.Key(model.KeyTypes.GLOBAL_REFERENCE, "urn:x-test:test"),))
+        semantic_id2 = model.ExternalReference((model.Key(model.KeyTypes.GLOBAL_REFERENCE, "urn:x-test:different"),))
         mlp1 = model.MultiLanguageProperty(None, semantic_id=semantic_id1)
         mlp2 = model.MultiLanguageProperty(None, semantic_id=semantic_id2)
         with self.assertRaises(model.AASConstraintViolation) as cm:
-            model.SubmodelElementList(
-                "test_list", model.MultiLanguageProperty, [mlp1, mlp2]
-            )
+            model.SubmodelElementList("test_list", model.MultiLanguageProperty, [mlp1, mlp2])
         self.assertEqual(
             "Element to be added MultiLanguageProperty has semantic_id "
             "ExternalReference(key=(Key(type=GLOBAL_REFERENCE, value=urn:x-test:different),)), "
@@ -372,9 +347,7 @@ class SubmodelElementListTest(unittest.TestCase):
             str(cm.exception),
         )
         mlp2.semantic_id = semantic_id1
-        model.SubmodelElementList(
-            "test_list", model.MultiLanguageProperty, [mlp1, mlp2]
-        )
+        model.SubmodelElementList("test_list", model.MultiLanguageProperty, [mlp1, mlp2])
 
     def test_aasd_108_add_set(self):
         prop = model.Property(None, model.datatypes.Int)
@@ -425,9 +398,7 @@ class SubmodelElementListTest(unittest.TestCase):
         with self.assertRaises(AttributeError):
             list_.order_relevant = False
         with self.assertRaises(AttributeError):
-            list_.semantic_id_list_element = model.ExternalReference(
-                (model.Key(model.KeyTypes.GLOBAL_REFERENCE, "t"),)
-            )
+            list_.semantic_id_list_element = model.ExternalReference((model.Key(model.KeyTypes.GLOBAL_REFERENCE, "t"),))
         with self.assertRaises(AttributeError):
             list_.value_type_list_element = model.datatypes.Int
 
@@ -450,9 +421,7 @@ class BasicEventElementTest(unittest.TestCase):
                 model.StateOfEvent.ON,
                 max_interval=model.datatypes.Duration(minutes=10),
             )
-        self.assertEqual(
-            "max_interval is not applicable if direction = input!", str(cm.exception)
-        )
+        self.assertEqual("max_interval is not applicable if direction = input!", str(cm.exception))
         bee = model.BasicEventElement(
             "test_basic_event_element",
             model.ModelReference(
@@ -470,9 +439,7 @@ class BasicEventElementTest(unittest.TestCase):
         )
         with self.assertRaises(ValueError) as cm:
             bee.direction = model.Direction.INPUT
-        self.assertEqual(
-            "max_interval is not applicable if direction = input!", str(cm.exception)
-        )
+        self.assertEqual("max_interval is not applicable if direction = input!", str(cm.exception))
 
         bee.max_interval = None
         bee.direction = model.Direction.INPUT
@@ -489,7 +456,5 @@ class BasicEventElementTest(unittest.TestCase):
             bee.last_update = timestamp
         self.assertEqual("last_update must be specified in UTC!", str(cm.exception))
 
-        timestamp_tzinfo_utc = model.datatypes.DateTime(
-            2022, 11, 13, 23, 45, 30, 123456, dateutil.tz.UTC
-        )
+        timestamp_tzinfo_utc = model.datatypes.DateTime(2022, 11, 13, 23, 45, 30, 123456, dateutil.tz.UTC)
         bee.last_update = timestamp_tzinfo_utc

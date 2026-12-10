@@ -73,9 +73,7 @@ aas = AssetAdministrationShell(
 # `aas.backends.couchdb` to use a CouchDB database server as persistent storage. Both ObjectStore implementations
 # provide the same interface. In addition, the CouchDBIdentifiableStore allows synchronizing the local object with the
 # database via a Backend. See the `tutorial_backend_couchdb.py` for more information.
-identifiable_store: model.DictIdentifiableStore[model.Identifiable] = (
-    model.DictIdentifiableStore()
-)
+identifiable_store: model.DictIdentifiableStore[model.Identifiable] = model.DictIdentifiableStore()
 
 # step 2.2: add submodel and asset administration shell to store
 identifiable_store.add(submodel)
@@ -107,9 +105,7 @@ assert submodel is submodels[0]
 # idShort.
 property_reference = model.ModelReference(
     (
-        model.Key(
-            type_=model.KeyTypes.SUBMODEL, value="https://example.org/Simple_Submodel"
-        ),
+        model.Key(type_=model.KeyTypes.SUBMODEL, value="https://example.org/Simple_Submodel"),
         model.Key(type_=model.KeyTypes.PROPERTY, value="ExampleProperty"),
     ),
     type_=model.Property,

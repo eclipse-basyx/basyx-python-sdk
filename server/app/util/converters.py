@@ -66,10 +66,10 @@ class ContentModifierConverter(werkzeug.routing.BaseConverter):
     """
 
     _TO_PYTHON = {
-        "$metadata":  Content.METADATA,
-        "$value":     Content.VALUE,
+        "$metadata": Content.METADATA,
+        "$value": Content.VALUE,
         "$reference": Content.REFERENCE,
-        "$path":      Content.PATH,
+        "$path": Content.PATH,
     }
     _TO_URL = {v: k for k, v in _TO_PYTHON.items()}
     regex = r"\$(?:metadata|value|reference|path)"

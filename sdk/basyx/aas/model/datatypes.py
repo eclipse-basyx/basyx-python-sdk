@@ -58,9 +58,7 @@ class Date(datetime.date):
         return res
 
     def begin(self) -> datetime.datetime:
-        return datetime.datetime(
-            self.year, self.month, self.day, 0, 0, 0, 0, self.tzinfo
-        )
+        return datetime.datetime(self.year, self.month, self.day, 0, 0, 0, 0, self.tzinfo)
 
     @property
     def tzinfo(self):
@@ -118,9 +116,7 @@ class GYearMonth:
             return Date(self.year, self.month, day, self.tzinfo)
         except ValueError as e:
             if self.year < 0:
-                raise ValueError(
-                    "Negative years are not supported by Python's `datetime` library."
-                ) from e
+                raise ValueError("Negative years are not supported by Python's `datetime` library.") from e
             if self.year > datetime.MAXYEAR:
                 raise ValueError("Year of date exceeds Python's datetime.MAXYEAR.") from e
             raise e
@@ -133,11 +129,7 @@ class GYearMonth:
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, GYearMonth):
             return NotImplemented
-        return (
-            self.year == other.year
-            and self.month == other.month
-            and self.tzinfo == other.tzinfo
-        )
+        return self.year == other.year and self.month == other.month and self.tzinfo == other.tzinfo
 
     # TODO override comparison operators
     # TODO add includes(:Union[DateTime, Date]) -> bool function
@@ -156,9 +148,7 @@ class GYear:
             return Date(self.year, month, day, self.tzinfo)
         except ValueError as e:
             if self.year < 0:
-                raise ValueError(
-                    "Negative years are not supported by Python's `datetime` library."
-                ) from e
+                raise ValueError("Negative years are not supported by Python's `datetime` library.") from e
             if self.year > datetime.MAXYEAR:
                 raise ValueError("Year of date exceeds Python's datetime.MAXYEAR.") from e
             raise e
@@ -183,9 +173,7 @@ class GMonthDay:
     def __init__(self, month: int, day: int, tzinfo: Optional[datetime.tzinfo] = None):
         # TODO normalize tzinfo to '+12:00' through '-11:59'
         if not 1 <= day <= 31:
-            raise ValueError(
-                "{} is out of the allowed range for day of month".format(day)
-            )
+            raise ValueError("{} is out of the allowed range for day of month".format(day))
         if not 1 <= month <= 12:
             raise ValueError("{} is out of the allowed range for month".format(month))
         self.month: int = month
@@ -203,11 +191,7 @@ class GMonthDay:
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, GMonthDay):
             return NotImplemented
-        return (
-            self.month == other.month
-            and self.day == other.day
-            and self.tzinfo == other.tzinfo
-        )
+        return self.month == other.month and self.day == other.day and self.tzinfo == other.tzinfo
 
     # TODO override comparison operators
     # TODO add includes(:Union[DateTime, Date]) -> bool function
@@ -219,9 +203,7 @@ class GDay:
     def __init__(self, day: int, tzinfo: Optional[datetime.tzinfo] = None):
         # TODO normalize tzinfo to '+12:00' through '-11:59'
         if not 1 <= day <= 31:
-            raise ValueError(
-                "{} is out of the allowed range for day of month".format(day)
-            )
+            raise ValueError("{} is out of the allowed range for day of month".format(day))
         self.day: int = day
         self.tzinfo: Optional[datetime.tzinfo] = tzinfo
 
@@ -281,15 +263,12 @@ class Float(float):
     """A 32bit IEEE754 float. This can not be represented with Python"""
 
 
-
 class Long(int):
     def __new__(cls, *args, **kwargs):
         res = int.__new__(cls, *args, **kwargs)
         # [-9223372036854775808, 9223372036854775807]
         if res > 2**63 - 1 or res < -(2**63):
-            raise ValueError(
-                "{} is out of the allowed range for type {}".format(res, cls.__name__)
-            )
+            raise ValueError("{} is out of the allowed range for type {}".format(res, cls.__name__))
         return res
 
 
@@ -298,9 +277,7 @@ class Int(int):
         res = int.__new__(cls, *args, **kwargs)
         # [-2147483648, 2147483647]
         if res > 2**31 - 1 or res < -(2**31):
-            raise ValueError(
-                "{} is out of the allowed range for type {}".format(res, cls.__name__)
-            )
+            raise ValueError("{} is out of the allowed range for type {}".format(res, cls.__name__))
         return res
 
 
@@ -309,9 +286,7 @@ class Short(int):
         res = int.__new__(cls, *args, **kwargs)
         # [-32768, 32767]
         if res > 2**15 - 1 or res < -(2**15):
-            raise ValueError(
-                "{} is out of the allowed range for type {}".format(res, cls.__name__)
-            )
+            raise ValueError("{} is out of the allowed range for type {}".format(res, cls.__name__))
         return res
 
 
@@ -320,9 +295,7 @@ class Byte(int):
         res = int.__new__(cls, *args, **kwargs)
         # [-128,127]
         if res > 2**7 - 1 or res < -(2**7):
-            raise ValueError(
-                "{} is out of the allowed range for type {}".format(res, cls.__name__)
-            )
+            raise ValueError("{} is out of the allowed range for type {}".format(res, cls.__name__))
         return res
 
 
@@ -330,9 +303,7 @@ class NonPositiveInteger(int):
     def __new__(cls, *args, **kwargs):
         res = int.__new__(cls, *args, **kwargs)
         if res > 0:
-            raise ValueError(
-                "{} is out of the allowed range for type {}".format(res, cls.__name__)
-            )
+            raise ValueError("{} is out of the allowed range for type {}".format(res, cls.__name__))
         return res
 
 
@@ -340,9 +311,7 @@ class NegativeInteger(int):
     def __new__(cls, *args, **kwargs):
         res = int.__new__(cls, *args, **kwargs)
         if res >= 0:
-            raise ValueError(
-                "{} is out of the allowed range for type {}".format(res, cls.__name__)
-            )
+            raise ValueError("{} is out of the allowed range for type {}".format(res, cls.__name__))
         return res
 
 
@@ -350,9 +319,7 @@ class NonNegativeInteger(int):
     def __new__(cls, *args, **kwargs):
         res = int.__new__(cls, *args, **kwargs)
         if res < 0:
-            raise ValueError(
-                "{} is out of the allowed range for type {}".format(res, cls.__name__)
-            )
+            raise ValueError("{} is out of the allowed range for type {}".format(res, cls.__name__))
         return res
 
 
@@ -360,9 +327,7 @@ class PositiveInteger(int):
     def __new__(cls, *args, **kwargs):
         res = int.__new__(cls, *args, **kwargs)
         if res <= 0:
-            raise ValueError(
-                "{} is out of the allowed range for type {}".format(res, cls.__name__)
-            )
+            raise ValueError("{} is out of the allowed range for type {}".format(res, cls.__name__))
         return res
 
 
@@ -370,9 +335,7 @@ class UnsignedLong(int):
     def __new__(cls, *args, **kwargs):
         res = int.__new__(cls, *args, **kwargs)
         if not 0 <= res <= 2**64 - 1:
-            raise ValueError(
-                "{} is out of the allowed range for type {}".format(res, cls.__name__)
-            )
+            raise ValueError("{} is out of the allowed range for type {}".format(res, cls.__name__))
         return res
 
 
@@ -380,9 +343,7 @@ class UnsignedInt(int):
     def __new__(cls, *args, **kwargs):
         res = int.__new__(cls, *args, **kwargs)
         if not 0 <= res <= 2**32 - 1:
-            raise ValueError(
-                "{} is out of the allowed range for type {}".format(res, cls.__name__)
-            )
+            raise ValueError("{} is out of the allowed range for type {}".format(res, cls.__name__))
         return res
 
 
@@ -390,9 +351,7 @@ class UnsignedShort(int):
     def __new__(cls, *args, **kwargs):
         res = int.__new__(cls, *args, **kwargs)
         if not 0 <= res <= 2**16 - 1:
-            raise ValueError(
-                "{} is out of the allowed range for type {}".format(res, cls.__name__)
-            )
+            raise ValueError("{} is out of the allowed range for type {}".format(res, cls.__name__))
         return res
 
 
@@ -400,9 +359,7 @@ class UnsignedByte(int):
     def __new__(cls, *args, **kwargs):
         res = int.__new__(cls, *args, **kwargs)
         if not 0 <= res <= 2**8 - 1:
-            raise ValueError(
-                "{} is out of the allowed range for type {}".format(res, cls.__name__)
-            )
+            raise ValueError("{} is out of the allowed range for type {}".format(res, cls.__name__))
         return res
 
 
@@ -497,14 +454,10 @@ XSD_TYPE_NAMES: Dict[Type[AnyXSDType], str] = {
         NormalizedString: "normalizedString",
     }.items()
 }
-XSD_TYPE_CLASSES: Dict[str, Type[AnyXSDType]] = {
-    v: k for k, v in XSD_TYPE_NAMES.items()
-}
+XSD_TYPE_CLASSES: Dict[str, Type[AnyXSDType]] = {v: k for k, v in XSD_TYPE_NAMES.items()}
 
 
-def trivial_cast(
-    value, type_: Type[AnyXSDType]
-) -> AnyXSDType:  # workaround. We should be able to use a TypeVar here
+def trivial_cast(value, type_: Type[AnyXSDType]) -> AnyXSDType:  # workaround. We should be able to use a TypeVar here
     """
     Type-cast a python value into an XSD type, if this is a trivial conversion
 
@@ -531,9 +484,7 @@ def trivial_cast(
         return type_(value)  # type: ignore
     if isinstance(value, datetime.date) and issubclass(type_, Date):
         return Date(value.year, value.month, value.day)
-    raise TypeError(
-        "{} cannot be trivially casted into {}".format(repr(value), type_.__name__)
-    )
+    raise TypeError("{} cannot be trivially casted into {}".format(repr(value), type_.__name__))
 
 
 def xsd_repr(value: AnyXSDType) -> str:
@@ -552,15 +503,11 @@ def xsd_repr(value: AnyXSDType) -> str:
     elif isinstance(value, Date):
         return value.isoformat() + _serialize_date_tzinfo(value)
     elif isinstance(value, GYearMonth):
-        return "{:02d}-{:02d}".format(value.year, value.month) + _serialize_date_tzinfo(
-            value
-        )
+        return "{:02d}-{:02d}".format(value.year, value.month) + _serialize_date_tzinfo(value)
     elif isinstance(value, GYear):
         return "{:04d}".format(value.year) + _serialize_date_tzinfo(value)
     elif isinstance(value, GMonthDay):
-        return "--{:02d}-{:02d}".format(
-            value.month, value.day
-        ) + _serialize_date_tzinfo(value)
+        return "--{:02d}-{:02d}".format(value.month, value.day) + _serialize_date_tzinfo(value)
     elif isinstance(value, GDay):
         return "---{:02d}".format(value.day) + _serialize_date_tzinfo(value)
     elif isinstance(value, GMonth):
@@ -585,9 +532,7 @@ def _serialize_date_tzinfo(
     if date.tzinfo is not None:
         if not isinstance(date, Date):
             date = date.into_date()
-        offset: datetime.timedelta = date.tzinfo.utcoffset(
-            datetime.datetime(date.year, date.month, date.day, 0, 0, 0)
-        )
+        offset: datetime.timedelta = date.tzinfo.utcoffset(datetime.datetime(date.year, date.month, date.day, 0, 0, 0))
         offset_seconds = (offset.total_seconds() + 3600 * 12) % (3600 * 24) - 3600 * 12
         if offset_seconds // 60 == 0:
             return "Z"
@@ -615,9 +560,7 @@ def _serialize_duration(value: Duration) -> str:
         if val != 0
     )
     if len(signs) > 1:
-        raise ValueError(
-            "Relative Durations with mixed signs are not allowed according to XSD."
-        )
+        raise ValueError("Relative Durations with mixed signs are not allowed according to XSD.")
     elif len(signs) == 0:
         return "P0D"
 
@@ -637,17 +580,14 @@ def _serialize_duration(value: Duration) -> str:
         time += "{:.0f}M".format(abs(value.minutes))
     if value.seconds or value.microseconds:
         time += "{:.8g}S".format(
-            decimal.Decimal(abs(value.seconds))
-            + decimal.Decimal(abs(value.microseconds)) / 1000000
+            decimal.Decimal(abs(value.seconds)) + decimal.Decimal(abs(value.microseconds)) / 1000000
         )
     if time:
         result += "T" + time
     return result
 
 
-def from_xsd(
-    value: str, type_: Type[AnyXSDType]
-) -> AnyXSDType:  # workaround. We should be able to use a TypeVar here
+def from_xsd(value: str, type_: Type[AnyXSDType]) -> AnyXSDType:  # workaround. We should be able to use a TypeVar here
     """
     Parse an XSD type value from its lexical representation
 
@@ -690,17 +630,11 @@ def from_xsd(
         return _parse_xsd_gyearmonth(value)
     elif type_ is GMonthDay:
         return _parse_xsd_gmonthday(value)
-    raise ValueError(
-        "{} is not a valid simple built-in XSD type".format(type_.__name__)
-    )
+    raise ValueError("{} is not a valid simple built-in XSD type".format(type_.__name__))
 
 
-DURATION_RE = re.compile(
-    r"^(-?)P(\d+Y)?(\d+M)?(\d+D)?(T(\d+H)?(\d+M)?((\d+)(\.\d+)?S)?)?$"
-)
-DATETIME_RE = re.compile(
-    r"^(-?)([1-9]\d{4,}|\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)(\.\d+)?([+\-](\d\d):(\d\d)|Z)?$"
-)
+DURATION_RE = re.compile(r"^(-?)P(\d+Y)?(\d+M)?(\d+D)?(T(\d+H)?(\d+M)?((\d+)(\.\d+)?S)?)?$")
+DATETIME_RE = re.compile(r"^(-?)([1-9]\d{4,}|\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)(\.\d+)?([+\-](\d\d):(\d\d)|Z)?$")
 TIME_RE = re.compile(r"^(\d\d):(\d\d):(\d\d)(\.\d+)?([+\-](\d\d):(\d\d)|Z)?$")
 DATE_RE = re.compile(r"^(-?)([1-9]\d{4,}|\d{4})-(\d\d)-(\d\d)([+\-](\d\d):(\d\d)|Z)?$")
 
@@ -729,8 +663,7 @@ def _parse_xsd_date_tzinfo(value: str) -> Optional[datetime.tzinfo]:
     if value == "Z":
         return datetime.timezone.utc
     return datetime.timezone(
-        datetime.timedelta(hours=int(value[1:3]), minutes=int(value[4:6]))
-        * (-1 if value[0] == "-" else 1)
+        datetime.timedelta(hours=int(value[1:3]), minutes=int(value[4:6])) * (-1 if value[0] == "-" else 1)
     )
 
 

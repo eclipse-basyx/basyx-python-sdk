@@ -66,14 +66,10 @@ couchdb_password = config["couchdb"]["password"]
 
 # Provide the login credentials to the CouchDB backend.
 # These credentials are used when communication with this CouchDB server is required via the CouchDBIdentifiableStore.
-basyx.aas.backend.couchdb.register_credentials(
-    couchdb_url, couchdb_user, couchdb_password
-)
+basyx.aas.backend.couchdb.register_credentials(couchdb_url, couchdb_user, couchdb_password)
 
 # Now, we create a CouchDBIdentifiableStore as an interface for managing the objects in the CouchDB server.
-identifiable_store = basyx.aas.backend.couchdb.CouchDBIdentifiableStore(
-    couchdb_url, couchdb_database
-)
+identifiable_store = basyx.aas.backend.couchdb.CouchDBIdentifiableStore(couchdb_url, couchdb_database)
 
 
 ###########################################################
@@ -81,12 +77,8 @@ identifiable_store = basyx.aas.backend.couchdb.CouchDBIdentifiableStore(
 ###########################################################
 
 # Create some example objects
-example_submodel1 = (
-    basyx.aas.examples.data.example_aas.create_example_asset_identification_submodel()
-)
-example_submodel2 = (
-    basyx.aas.examples.data.example_aas.create_example_bill_of_material_submodel()
-)
+example_submodel1 = basyx.aas.examples.data.example_aas.create_example_asset_identification_submodel()
+example_submodel2 = basyx.aas.examples.data.example_aas.create_example_bill_of_material_submodel()
 
 # The CouchDBIdentifiableStore behaves just like other ObjectStore implementations (see `tutorial_storage.py`). The
 # objects are transferred to the CouchDB immediately.

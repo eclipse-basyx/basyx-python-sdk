@@ -67,7 +67,7 @@ toc_object_entries = False
 # ones (they are referenced elsewhere), and preserve source order
 autodoc_default_options = {
     "members": True,
-    "member-order": "bysource", # alphabetic ordering can break logical grouping of source files
+    "member-order": "bysource",  # alphabetic ordering can break logical grouping of source files
     "undoc-members": True,
 }
 
@@ -100,8 +100,8 @@ def setup(app):
 html_theme = "sphinx_rtd_theme"
 
 html_theme_options = {
-    "collapse_navigation": True, # collapse inactive sections (otherwise navbar can get cluttered fast)
-    "navigation_depth": 4, # base and xml use H2
+    "collapse_navigation": True,  # collapse inactive sections (otherwise navbar can get cluttered fast)
+    "navigation_depth": 4,  # base and xml use H2
     "titles_only": False,
 }
 

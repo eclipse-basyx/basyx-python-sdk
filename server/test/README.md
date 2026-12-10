@@ -83,13 +83,13 @@ Consider the following `SimpleAPITest` class as an example:
 @inject_format_clients
 class SimpleAPITest(unittest.TestCase):
     object_store: model.SetIdentifiableStore[model.Identifiable]
-    client: werkzeug.test.Client # must exist for @inject_format_clients to work
+    client: werkzeug.test.Client  # must exist for @inject_format_clients to work
     server: repository.WSGIApp
-    
+
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.object_store = model.SetIdentifiableStore() 
+        cls.object_store = model.SetIdentifiableStore()
         cls.server = repository.WSGIApp(...)
         cls.client = werkzeug.test.Client(cls.server)
 
@@ -104,9 +104,7 @@ class SimpleAPITest(unittest.TestCase):
         response = format_client.get("/shells?idShort=Alpha")
         ids = {format_client.identifier(node) for node in format_client.parse_collection(response)}
 
-        self.assertEqual(
-            {"https://example.org/shell-alpha", "https://example.org/shell-gamma"}, ids
-        )
+        self.assertEqual({"https://example.org/shell-alpha", "https://example.org/shell-gamma"}, ids)
 ```
 
 We use the class decorator `@inject_format_clients` on the test class. This decorator requires the class to have a class
@@ -128,17 +126,19 @@ original method with it. The decorated class is equivalent to this:
 ```python
 class SimpleAPITest(unittest.TestCase):
     # Omitting class attributes and setUpClass()/setUp()
-    
+
     def test_shells_get_json(self):
         format_client_instance = JsonFormatClient(self.client)
-        def test_shells_get(self, format_client):
-            ... # Body of the original SimpleAPITest.test_shells_get method
+
+        def test_shells_get(self, format_client): ...  # Body of the original SimpleAPITest.test_shells_get method
+
         return test_shells_get(self, format_client_instance)
 
     def test_shells_get_xml(self):
         format_client_instance = XmlFormatClient(self.client)
-        def test_shells_get(self, format_client):
-            ... # Body of the original SimpleAPITest.test_shells_get method
+
+        def test_shells_get(self, format_client): ...  # Body of the original SimpleAPITest.test_shells_get method
+
         return test_shells_get(self, format_client_instance)
 ```
 As the decorated class no longer has a method called `test_shells_get`, unittest may throw an error if you try to

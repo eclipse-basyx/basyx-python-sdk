@@ -18,9 +18,7 @@ class AssetInformationTest(unittest.TestCase):
             "An AssetInformation has to have a globalAssetId or a specificAssetId (Constraint AASd-131)",
             str(cm.exception),
         )
-        model.AssetInformation(
-            model.AssetKind.INSTANCE, global_asset_id="https://example.org/TestAsset"
-        )
+        model.AssetInformation(model.AssetKind.INSTANCE, global_asset_id="https://example.org/TestAsset")
         model.AssetInformation(
             model.AssetKind.INSTANCE,
             specific_asset_id=(model.SpecificAssetId("test", "test"),),

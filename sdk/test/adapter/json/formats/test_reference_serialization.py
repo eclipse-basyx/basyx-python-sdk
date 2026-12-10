@@ -13,7 +13,6 @@ from basyx.aas.examples.data import example_aas
 
 
 class TestReferenceSerialization(unittest.TestCase):
-
     def test_submodel_element(self):
         sm = example_aas.create_example_submodel()
         element = sm.get_referable("ExampleRelationshipElement")

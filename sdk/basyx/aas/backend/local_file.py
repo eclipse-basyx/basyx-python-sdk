@@ -11,6 +11,7 @@ in local files.
 The :class:`~LocalFileIdentifiableStore` handles adding, deleting and otherwise managing
 the AAS objects in a specific Directory.
 """
+
 import contextlib
 import hashlib
 import json
@@ -86,8 +87,10 @@ class DirectoryLock:
 
             if _fcntl is None:
                 if self._strict_locking:
-                    raise RuntimeError("fcntl unavailable, directory locking not possible. "
-                                       "Set strict_locking=False to continue unsafe operation on this system.")
+                    raise RuntimeError(
+                        "fcntl unavailable, directory locking not possible. "
+                        "Set strict_locking=False to continue unsafe operation on this system."
+                    )
 
                 logger.warning("fcntl unavailable; directory locking is disabled (Windows?)")
                 self._is_locked_flag = True
@@ -100,8 +103,9 @@ class DirectoryLock:
                 # dir_lock already taken by other process
                 self._dir_lock_file.close()
                 self._dir_lock_file = None
-                raise LockedDirectoryError(f"Directory {self.directory_path} "
-                                           "is already locked by another DirectoryLock")
+                raise LockedDirectoryError(
+                    f"Directory {self.directory_path} is already locked by another DirectoryLock"
+                )
             except BaseException:
                 self._dir_lock_file.close()
                 self._dir_lock_file = None
@@ -153,9 +157,7 @@ class DirectoryLock:
         self.release()
 
 
-class LocalFileIdentifiableStore(
-    model.AbstractObjectStore[model.Identifier, model.Identifiable]
-):
+class LocalFileIdentifiableStore(model.AbstractObjectStore[model.Identifier, model.Identifiable]):
     """
     An ObjectStore implementation for :class:`~basyx.aas.model.base.Identifiable` BaSyx Python SDK objects backed
     by a local file based local backend.
@@ -191,9 +193,9 @@ class LocalFileIdentifiableStore(
         # local replication of each object is kept in the application and retrieving an object from the store always
         # returns the **same** (not only equal) object. Still, objects are forgotten, when they are not referenced
         # anywhere else to save memory.
-        self._object_cache: weakref.WeakValueDictionary[
-            model.Identifier, model.Identifiable
-        ] = weakref.WeakValueDictionary()
+        self._object_cache: weakref.WeakValueDictionary[model.Identifier, model.Identifiable] = (
+            weakref.WeakValueDictionary()
+        )
 
         # Prevent concurrent write operations to avoid TOCTOU problems
         self._write_lock = threading.RLock()
@@ -208,8 +210,9 @@ class LocalFileIdentifiableStore(
         try:
             self._dir_lock.acquire()
         except LockedDirectoryError as ex:
-            raise LockedDirectoryError(f"Directory {self.directory_path} is already in use"
-                               f" by another LocalFileIdentifiableStore instance.") from ex
+            raise LockedDirectoryError(
+                f"Directory {self.directory_path} is already in use by another LocalFileIdentifiableStore instance."
+            ) from ex
 
     def close(self) -> None:
         """Release the directory lock. Call this when the store is no longer needed."""
@@ -223,11 +226,7 @@ class LocalFileIdentifiableStore(
         """
         if not os.path.exists(self.directory_path):
             if not create:
-                raise FileNotFoundError(
-                    "The given directory ({}) does not exist".format(
-                        self.directory_path
-                    )
-                )
+                raise FileNotFoundError("The given directory ({}) does not exist".format(self.directory_path))
             # Create directory
             os.mkdir(self.directory_path)
             logger.info("Creating directory {}".format(self.directory_path))
@@ -246,11 +245,7 @@ class LocalFileIdentifiableStore(
                         data = json.load(file, cls=json_deserialization.AASFromJsonDecoder)
                         obj = data["data"]
                 except FileNotFoundError as e:
-                    raise KeyError(
-                    "No Identifiable with hash {} found in local file database".format(
-                        hash_
-                    )
-                ) from e
+                    raise KeyError("No Identifiable with hash {} found in local file database".format(hash_)) from e
 
                 if obj.id in self._object_cache:
                     return self._object_cache[obj.id]
@@ -270,11 +265,7 @@ class LocalFileIdentifiableStore(
                 try:
                     return self.get_identifiable_by_hash(self._transform_id(identifier))
                 except KeyError as e:
-                    raise KeyError(
-                    "No Identifiable with id {} found in local file database".format(
-                        identifier
-                    )
-                ) from e
+                    raise KeyError("No Identifiable with id {} found in local file database".format(identifier)) from e
 
     def _write_atomic(self, x: model.Identifiable) -> None:
         """
@@ -309,14 +300,8 @@ class LocalFileIdentifiableStore(
         logger.debug("Adding object %s to Local File Store ...", repr(x))
         with self._write_lock:
             with self._dir_lock.ensure_locked():
-                if os.path.exists(
-                    "{}/{}.json".format(self.directory_path, self._transform_id(x.id))
-                ):
-                    raise KeyError(
-                        "Identifiable with id {} already exists in local file database".format(
-                            x.id
-                        )
-                    )
+                if os.path.exists("{}/{}.json".format(self.directory_path, self._transform_id(x.id))):
+                    raise KeyError("Identifiable with id {} already exists in local file database".format(x.id))
                 self._write_atomic(x)
 
             self._object_cache[x.id] = x
@@ -330,12 +315,8 @@ class LocalFileIdentifiableStore(
         """
         with self._write_lock:
             with self._dir_lock.ensure_locked():
-                if not os.path.exists(
-                    "{}/{}.json".format(self.directory_path, self._transform_id(x.id))
-                ):
-                    raise KeyError(
-                "No AAS object with id {} exists in local file database".format(x.id)
-            )
+                if not os.path.exists("{}/{}.json".format(self.directory_path, self._transform_id(x.id))):
+                    raise KeyError("No AAS object with id {} exists in local file database".format(x.id))
                 self._write_atomic(x)
 
     def discard(self, x: model.Identifiable) -> None:
@@ -349,13 +330,9 @@ class LocalFileIdentifiableStore(
         with self._write_lock:
             with self._dir_lock.ensure_locked():
                 try:
-                    os.remove(
-                        "{}/{}.json".format(self.directory_path, self._transform_id(x.id))
-                    )
+                    os.remove("{}/{}.json".format(self.directory_path, self._transform_id(x.id)))
                 except FileNotFoundError as e:
-                    raise KeyError(
-                        "No AAS object with id {} exists in local file database".format(x.id)
-                    ) from e
+                    raise KeyError("No AAS object with id {} exists in local file database".format(x.id)) from e
 
             self._object_cache.pop(x.id, None)
 
@@ -376,9 +353,7 @@ class LocalFileIdentifiableStore(
             return False
         logger.debug("Checking existence of object with id %s in database ...", repr(x))
         with self._dir_lock.ensure_locked():
-            return os.path.exists(
-                "{}/{}.json".format(self.directory_path, self._transform_id(identifier))
-            )
+            return os.path.exists("{}/{}.json".format(self.directory_path, self._transform_id(identifier)))
 
     def __len__(self) -> int:
         """
@@ -388,9 +363,7 @@ class LocalFileIdentifiableStore(
         """
         logger.debug("Fetching number of documents from database ...")
         with self._dir_lock.ensure_locked():
-            return sum(
-                1 for f in os.listdir(self.directory_path) if f.lower().endswith(".json")
-            )
+            return sum(1 for f in os.listdir(self.directory_path) if f.lower().endswith(".json"))
 
     def __iter__(self) -> Iterator[model.Identifiable]:
         """

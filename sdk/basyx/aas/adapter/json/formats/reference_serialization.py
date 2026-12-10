@@ -8,6 +8,7 @@
 Module for serializing Asset Administration Shell objects to the JSON format "Reference" (content modifier
 ``$reference``)
 """
+
 from typing import Callable, Dict, Type
 
 from basyx.aas import model
@@ -33,11 +34,13 @@ class ReferenceJsonEncoder(AASToJsonEncoder):
             if not issubclass(typ, model.Referable):
                 serializers[typ] = cls._no_referable
 
-        serializers.update({
-            model.Reference: normal_serializers[model.Reference],
-            model.Key: normal_serializers[model.Key],
-            model.Referable: cls._referable_to_reference,
-        })
+        serializers.update(
+            {
+                model.Reference: normal_serializers[model.Reference],
+                model.Key: normal_serializers[model.Key],
+                model.Referable: cls._referable_to_reference,
+            }
+        )
 
         return serializers
 

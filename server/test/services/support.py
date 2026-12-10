@@ -49,6 +49,7 @@ def write_repository_input(directory: str) -> Set[Identifier]:
 
     return {shell.id, submodel.id}
 
+
 def write_registry_input(directory: str) -> Set[Identifier]:
     """
     Write one shell descriptor and one submodel descriptor into ``directory``.
@@ -58,10 +59,7 @@ def write_registry_input(directory: str) -> Set[Identifier]:
     aasd = example_aas_descriptor("https://example.org/AASDescriptor")
     sd = example_submodel_descriptor("https://example.org/SubmodelDescriptor")
 
-    data = {
-        "assetAdministrationShellDescriptors": [aasd],
-        "submodelDescriptors": [sd]
-    }
+    data = {"assetAdministrationShellDescriptors": [aasd], "submodelDescriptors": [sd]}
 
     # Hack in the "modelType" to deserialize into the right classes
     json_save = json.loads(json.dumps(data, cls=ServerAASToJsonEncoder))

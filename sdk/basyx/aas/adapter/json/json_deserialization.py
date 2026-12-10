@@ -96,9 +96,7 @@ def _get_ts(dct: Dict[str, object], key: str, type_: Type[T]) -> T:
     """
     val = dct[key]
     if not isinstance(val, type_):
-        raise TypeError(
-            "Dict entry '{}' has unexpected type {}".format(key, type(val).__name__)
-        )
+        raise TypeError("Dict entry '{}' has unexpected type {}".format(key, type(val).__name__))
     return val
 
 
@@ -125,14 +123,9 @@ def _expect_type(object_: object, type_: Type, context: str, failsafe: bool) -> 
     if isinstance(object_, type_):
         return True
     if failsafe:
-        logger.error(
-            "Expected a %s in %s, but found %s", type_.__name__, context, repr(object_)
-        )
+        logger.error("Expected a %s in %s, but found %s", type_.__name__, context, repr(object_))
     else:
-        raise TypeError(
-            "Expected a %s in %s, but found %s"
-            % (type_.__name__, context, repr(object_))
-        )
+        raise TypeError("Expected a %s in %s, but found %s" % (type_.__name__, context, repr(object_)))
     return False
 
 
@@ -169,6 +162,7 @@ class AASFromJsonDecoder(json.JSONDecoder):
 
         class EnhancedSubmodel(model.Submodel):
             pass
+
 
         class EnhancedAASDecoder(StrictAASFromJsonDecoder):
             @classmethod
@@ -240,9 +234,7 @@ class AASFromJsonDecoder(json.JSONDecoder):
 
         # Get modelType and constructor function
         if not isinstance(dct["modelType"], str):
-            logger.warning(
-                "JSON object has unexpected format of modelType: %s", dct["modelType"]
-            )
+            logger.warning("JSON object has unexpected format of modelType: %s", dct["modelType"])
             # Even in strict mode, we consider 'modelType' attributes of wrong type as non-AAS objects instead of
             #   raising an exception. However, the object's type will probably checked later by read_json_aas_file() or
             #   _expect_type()
@@ -250,10 +242,7 @@ class AASFromJsonDecoder(json.JSONDecoder):
         model_type = dct["modelType"]
         if model_type not in AAS_CLASS_PARSERS:
             if not cls.failsafe:
-                raise TypeError(
-                    'Found JSON object with modelType="%s", which is not a known AAS class'
-                    % model_type
-                )
+                raise TypeError('Found JSON object with modelType="%s", which is not a known AAS class' % model_type)
             logger.error(
                 'Found JSON object with modelType="%s", which is not a known AAS class',
                 model_type,
@@ -264,12 +253,10 @@ class AASFromJsonDecoder(json.JSONDecoder):
         try:
             return AAS_CLASS_PARSERS[model_type](dct)
         except (KeyError, TypeError, model.AASConstraintViolation) as e:
-            error_message = (
-                "Error while trying to convert JSON object into {}: {} >>> {}".format(
-                    model_type,
-                    e,
-                    pprint.pformat(dct, depth=2, width=2**14, compact=True),
-                )
+            error_message = "Error while trying to convert JSON object into {}: {} >>> {}".format(
+                model_type,
+                e,
+                pprint.pformat(dct, depth=2, width=2**14, compact=True),
             )
             if cls.failsafe:
                 logger.error(error_message, exc_info=e)
@@ -278,9 +265,7 @@ class AASFromJsonDecoder(json.JSONDecoder):
                 #   constructors for complex objects will skip those items by using _expect_type().
                 return dct
             else:
-                raise (type(e) if isinstance(e, (KeyError, TypeError)) else TypeError)(
-                    error_message
-                ) from e
+                raise (type(e) if isinstance(e, (KeyError, TypeError)) else TypeError)(error_message) from e
 
     # ##################################################################################################
     # Utility Methods used in constructor methods to add general attributes (from abstract base classes)
@@ -310,14 +295,10 @@ class AASFromJsonDecoder(json.JSONDecoder):
                 )
         if isinstance(obj, model.Identifiable):
             if "administration" in dct:
-                obj.administration = cls._construct_administrative_information(
-                    _get_ts(dct, "administration", dict)
-                )
+                obj.administration = cls._construct_administrative_information(_get_ts(dct, "administration", dict))
         if isinstance(obj, model.HasSemantics):
             if "semanticId" in dct:
-                obj.semantic_id = cls._construct_reference(
-                    _get_ts(dct, "semanticId", dict)
-                )
+                obj.semantic_id = cls._construct_reference(_get_ts(dct, "semanticId", dict))
             if "supplementalSemanticIds" in dct:
                 for ref in _get_ts(dct, "supplementalSemanticIds", list):
                     obj.supplemental_semantic_id.append(cls._construct_reference(ref))
@@ -358,11 +339,7 @@ class AASFromJsonDecoder(json.JSONDecoder):
         :param dct: The object's dict representation from JSON
         :return: The object's ``kind`` value
         """
-        return (
-            MODELLING_KIND_INVERSE[_get_ts(dct, "kind", str)]
-            if "kind" in dct
-            else model.ModellingKind.INSTANCE
-        )
+        return MODELLING_KIND_INVERSE[_get_ts(dct, "kind", str)] if "kind" in dct else model.ModellingKind.INSTANCE
 
     # #############################################################################
     # Helper Constructor Methods starting from here
@@ -373,9 +350,7 @@ class AASFromJsonDecoder(json.JSONDecoder):
     # embedded JSON data into the expected type at their location in the outer JSON object.
 
     @classmethod
-    def _construct_key(
-        cls, dct: Dict[str, object], object_class=model.Key
-    ) -> model.Key:
+    def _construct_key(cls, dct: Dict[str, object], object_class=model.Key) -> model.Key:
         return object_class(
             type_=KEY_TYPES_INVERSE[_get_ts(dct, "type", str)],
             value=_get_ts(dct, "value", str),
@@ -389,17 +364,12 @@ class AASFromJsonDecoder(json.JSONDecoder):
         return object_class(
             name=_get_ts(dct, "name", str),
             value=_get_ts(dct, "value", str),
-            external_subject_id=cls._construct_external_reference(
-                _get_ts(dct, "externalSubjectId", dict)
-            )
+            external_subject_id=cls._construct_external_reference(_get_ts(dct, "externalSubjectId", dict))
             if "externalSubjectId" in dct
             else None,
-            semantic_id=cls._construct_reference(_get_ts(dct, "semanticId", dict))
-            if "semanticId" in dct
-            else None,
+            semantic_id=cls._construct_reference(_get_ts(dct, "semanticId", dict)) if "semanticId" in dct else None,
             supplemental_semantic_id=[
-                cls._construct_reference(ref)
-                for ref in _get_ts(dct, "supplementalSemanticIds", list)
+                cls._construct_reference(ref) for ref in _get_ts(dct, "supplementalSemanticIds", list)
             ]
             if "supplementalSemanticIds" in dct
             else (),
@@ -407,9 +377,7 @@ class AASFromJsonDecoder(json.JSONDecoder):
 
     @classmethod
     def _construct_reference(cls, dct: Dict[str, object]) -> model.Reference:
-        reference_type: Type[model.Reference] = REFERENCE_TYPES_INVERSE[
-            _get_ts(dct, "type", str)
-        ]
+        reference_type: Type[model.Reference] = REFERENCE_TYPES_INVERSE[_get_ts(dct, "type", str)]
         if reference_type is model.ModelReference:
             return cls._construct_model_reference(dct, model.Referable)  # type: ignore
         elif reference_type is model.ExternalReference:
@@ -420,32 +388,22 @@ class AASFromJsonDecoder(json.JSONDecoder):
     def _construct_external_reference(
         cls, dct: Dict[str, object], object_class=model.ExternalReference
     ) -> model.ExternalReference:
-        reference_type: Type[model.Reference] = REFERENCE_TYPES_INVERSE[
-            _get_ts(dct, "type", str)
-        ]
+        reference_type: Type[model.Reference] = REFERENCE_TYPES_INVERSE[_get_ts(dct, "type", str)]
         if reference_type is not model.ExternalReference:
-            raise ValueError(
-                f"Expected a reference of type {model.ExternalReference}, got {reference_type}!"
-            )
+            raise ValueError(f"Expected a reference of type {model.ExternalReference}, got {reference_type}!")
         keys = [cls._construct_key(key_data) for key_data in _get_ts(dct, "keys", list)]
         return object_class(
             tuple(keys),
-            cls._construct_reference(_get_ts(dct, "referredSemanticId", dict))
-            if "referredSemanticId" in dct
-            else None,
+            cls._construct_reference(_get_ts(dct, "referredSemanticId", dict)) if "referredSemanticId" in dct else None,
         )
 
     @classmethod
     def _construct_model_reference(
         cls, dct: Dict[str, object], type_: Type[T], object_class=model.ModelReference
     ) -> model.ModelReference:
-        reference_type: Type[model.Reference] = REFERENCE_TYPES_INVERSE[
-            _get_ts(dct, "type", str)
-        ]
+        reference_type: Type[model.Reference] = REFERENCE_TYPES_INVERSE[_get_ts(dct, "type", str)]
         if reference_type is not model.ModelReference:
-            raise ValueError(
-                f"Expected a reference of type {model.ModelReference}, got {reference_type}!"
-            )
+            raise ValueError(f"Expected a reference of type {model.ModelReference}, got {reference_type}!")
         keys = [cls._construct_key(key_data) for key_data in _get_ts(dct, "keys", list)]
         last_key_type = KEY_TYPES_CLASSES_INVERSE.get(keys[-1].type, type(None))
         if keys and not issubclass(last_key_type, type_):
@@ -462,9 +420,7 @@ class AASFromJsonDecoder(json.JSONDecoder):
         return object_class(
             tuple(keys),
             last_key_type,
-            cls._construct_reference(_get_ts(dct, "referredSemanticId", dict))
-            if "referredSemanticId" in dct
-            else None,
+            cls._construct_reference(_get_ts(dct, "referredSemanticId", dict)) if "referredSemanticId" in dct else None,
         )
 
     @classmethod
@@ -478,9 +434,7 @@ class AASFromJsonDecoder(json.JSONDecoder):
             if "revision" in dct:
                 ret.revision = _get_ts(dct, "revision", str)
         elif "revision" in dct:
-            logger.warning(
-                "Ignoring 'revision' attribute of AdministrativeInformation object due to missing 'version'"
-            )
+            logger.warning("Ignoring 'revision' attribute of AdministrativeInformation object due to missing 'version'")
         if "creator" in dct:
             ret.creator = cls._construct_reference(_get_ts(dct, "creator", dict))
         if "templateId" in dct:
@@ -488,9 +442,7 @@ class AASFromJsonDecoder(json.JSONDecoder):
         return ret
 
     @classmethod
-    def _construct_operation_variable(
-        cls, dct: Dict[str, object]
-    ) -> model.SubmodelElement:
+    def _construct_operation_variable(cls, dct: Dict[str, object]) -> model.SubmodelElement:
         """
         Since we don't implement ``OperationVariable``, this constructor discards the wrapping ``OperationVariable``
         object and just returns the contained :class:`~basyx.aas.model.submodel.SubmodelElement`.
@@ -500,9 +452,7 @@ class AASFromJsonDecoder(json.JSONDecoder):
         return _get_ts(dct, "value", model.SubmodelElement)  # type: ignore
 
     @classmethod
-    def _construct_lang_string_set(
-        cls, lst: List[Dict[str, object]], object_class: Type[LSS]
-    ) -> LSS:
+    def _construct_lang_string_set(cls, lst: List[Dict[str, object]], object_class: Type[LSS]) -> LSS:
         ret = {}
         for desc in lst:
             try:
@@ -541,9 +491,7 @@ class AASFromJsonDecoder(json.JSONDecoder):
     ) -> model.ValueReferencePair:
         return object_class(
             value=_get_ts(dct, "value", str),
-            value_id=cls._construct_reference(_get_ts(dct, "valueId", dict))
-            if "valueId" in dct
-            else None,
+            value_id=cls._construct_reference(_get_ts(dct, "valueId", dict)) if "valueId" in dct else None,
         )
 
     # #############################################################################
@@ -563,9 +511,7 @@ class AASFromJsonDecoder(json.JSONDecoder):
         specific_asset_id = set()
         if "specificAssetIds" in dct:
             for desc_data in _get_ts(dct, "specificAssetIds", list):
-                specific_asset_id.add(
-                    cls._construct_specific_asset_id(desc_data, model.SpecificAssetId)
-                )
+                specific_asset_id.add(cls._construct_specific_asset_id(desc_data, model.SpecificAssetId))
 
         ret = object_class(
             asset_kind=ASSET_KIND_INVERSE[_get_ts(dct, "assetKind", str)],
@@ -577,9 +523,7 @@ class AASFromJsonDecoder(json.JSONDecoder):
         if "assetType" in dct:
             ret.asset_type = _get_ts(dct, "assetType", str)
         if "defaultThumbnail" in dct:
-            ret.default_thumbnail = cls._construct_resource(
-                _get_ts(dct, "defaultThumbnail", dict)
-            )
+            ret.default_thumbnail = cls._construct_resource(_get_ts(dct, "defaultThumbnail", dict))
         return ret
 
     @classmethod
@@ -595,9 +539,7 @@ class AASFromJsonDecoder(json.JSONDecoder):
         cls._amend_abstract_attributes(ret, dct)
         if not cls.stripped and "submodels" in dct:
             for sm_data in _get_ts(dct, "submodels", list):
-                ret.submodel.add(
-                    cls._construct_model_reference(sm_data, model.Submodel)
-                )
+                ret.submodel.add(cls._construct_model_reference(sm_data, model.Submodel))
         if "derivedFrom" in dct:
             ret.derived_from = cls._construct_model_reference(
                 _get_ts(dct, "derivedFrom", dict), model.AssetAdministrationShell
@@ -655,18 +597,14 @@ class AASFromJsonDecoder(json.JSONDecoder):
         return ret
 
     @classmethod
-    def _construct_entity(
-        cls, dct: Dict[str, object], object_class=model.Entity
-    ) -> model.Entity:
+    def _construct_entity(cls, dct: Dict[str, object], object_class=model.Entity) -> model.Entity:
         global_asset_id = None
         if "globalAssetId" in dct:
             global_asset_id = _get_ts(dct, "globalAssetId", str)
         specific_asset_id = set()
         if "specificAssetIds" in dct:
             for desc_data in _get_ts(dct, "specificAssetIds", list):
-                specific_asset_id.add(
-                    cls._construct_specific_asset_id(desc_data, model.SpecificAssetId)
-                )
+                specific_asset_id.add(cls._construct_specific_asset_id(desc_data, model.SpecificAssetId))
         if "entityType" in dct:
             entity_type = ENTITY_TYPES_INVERSE[_get_ts(dct, "entityType", str)]
         else:
@@ -685,18 +623,14 @@ class AASFromJsonDecoder(json.JSONDecoder):
         return ret
 
     @classmethod
-    def _construct_qualifier(
-        cls, dct: Dict[str, object], object_class=model.Qualifier
-    ) -> model.Qualifier:
+    def _construct_qualifier(cls, dct: Dict[str, object], object_class=model.Qualifier) -> model.Qualifier:
         ret = object_class(
             type_=_get_ts(dct, "type", str),
             value_type=model.datatypes.XSD_TYPE_CLASSES[_get_ts(dct, "valueType", str)],
         )
         cls._amend_abstract_attributes(ret, dct)
         if "value" in dct:
-            ret.value = model.datatypes.from_xsd(
-                _get_ts(dct, "value", str), ret.value_type
-            )
+            ret.value = model.datatypes.from_xsd(_get_ts(dct, "value", str), ret.value_type)
         if "valueId" in dct:
             ret.value_id = cls._construct_reference(_get_ts(dct, "valueId", dict))
         if "kind" in dct:
@@ -704,19 +638,13 @@ class AASFromJsonDecoder(json.JSONDecoder):
         return ret
 
     @classmethod
-    def _construct_extension(
-        cls, dct: Dict[str, object], object_class=model.Extension
-    ) -> model.Extension:
+    def _construct_extension(cls, dct: Dict[str, object], object_class=model.Extension) -> model.Extension:
         ret = object_class(name=_get_ts(dct, "name", str))
         cls._amend_abstract_attributes(ret, dct)
         if "valueType" in dct:
-            ret.value_type = model.datatypes.XSD_TYPE_CLASSES[
-                _get_ts(dct, "valueType", str)
-            ]
+            ret.value_type = model.datatypes.XSD_TYPE_CLASSES[_get_ts(dct, "valueType", str)]
         if "value" in dct:
-            ret.value = model.datatypes.from_xsd(
-                _get_ts(dct, "value", str), ret.value_type
-            )
+            ret.value = model.datatypes.from_xsd(_get_ts(dct, "value", str), ret.value_type)
         if "refersTo" in dct:
             ret.refers_to = {
                 cls._construct_model_reference(refers_to, model.Referable)  # type: ignore
@@ -725,9 +653,7 @@ class AASFromJsonDecoder(json.JSONDecoder):
         return ret
 
     @classmethod
-    def _construct_submodel(
-        cls, dct: Dict[str, object], object_class=model.Submodel
-    ) -> model.Submodel:
+    def _construct_submodel(cls, dct: Dict[str, object], object_class=model.Submodel) -> model.Submodel:
         ret = object_class(id_=_get_ts(dct, "id", str), kind=cls._get_kind(dct))
         cls._amend_abstract_attributes(ret, dct)
         if not cls.stripped and "submodelElements" in dct:
@@ -737,9 +663,7 @@ class AASFromJsonDecoder(json.JSONDecoder):
         return ret
 
     @classmethod
-    def _construct_capability(
-        cls, dct: Dict[str, object], object_class=model.Capability
-    ) -> model.Capability:
+    def _construct_capability(cls, dct: Dict[str, object], object_class=model.Capability) -> model.Capability:
         ret = object_class(id_short=None)
         cls._amend_abstract_attributes(ret, dct)
         return ret
@@ -753,7 +677,8 @@ class AASFromJsonDecoder(json.JSONDecoder):
         ret = object_class(
             id_short=None,
             observed=cls._construct_model_reference(
-                _get_ts(dct, "observed", dict), model.Referable  # type: ignore
+                _get_ts(dct, "observed", dict),
+                model.Referable,  # type: ignore
             ),
             direction=DIRECTION_INVERSE[_get_ts(dct, "direction", str)],
             state=STATE_OF_EVENT_INVERSE[_get_ts(dct, "state", str)],
@@ -762,27 +687,17 @@ class AASFromJsonDecoder(json.JSONDecoder):
         if "messageTopic" in dct:
             ret.message_topic = _get_ts(dct, "messageTopic", str)
         if "messageBroker" in dct:
-            ret.message_broker = cls._construct_reference(
-                _get_ts(dct, "messageBroker", dict)
-            )
+            ret.message_broker = cls._construct_reference(_get_ts(dct, "messageBroker", dict))
         if "lastUpdate" in dct:
-            ret.last_update = model.datatypes.from_xsd(
-                _get_ts(dct, "lastUpdate", str), model.datatypes.DateTime
-            )
+            ret.last_update = model.datatypes.from_xsd(_get_ts(dct, "lastUpdate", str), model.datatypes.DateTime)
         if "minInterval" in dct:
-            ret.min_interval = model.datatypes.from_xsd(
-                _get_ts(dct, "minInterval", str), model.datatypes.Duration
-            )
+            ret.min_interval = model.datatypes.from_xsd(_get_ts(dct, "minInterval", str), model.datatypes.Duration)
         if "maxInterval" in dct:
-            ret.max_interval = model.datatypes.from_xsd(
-                _get_ts(dct, "maxInterval", str), model.datatypes.Duration
-            )
+            ret.max_interval = model.datatypes.from_xsd(_get_ts(dct, "maxInterval", str), model.datatypes.Duration)
         return ret
 
     @classmethod
-    def _construct_operation(
-        cls, dct: Dict[str, object], object_class=model.Operation
-    ) -> model.Operation:
+    def _construct_operation(cls, dct: Dict[str, object], object_class=model.Operation) -> model.Operation:
         ret = object_class(None)
         cls._amend_abstract_attributes(ret, dct)
 
@@ -800,9 +715,7 @@ class AASFromJsonDecoder(json.JSONDecoder):
                         error_message = "Error while trying to convert JSON object into {} of {}: {}".format(
                             json_name,
                             ret,
-                            pprint.pformat(
-                                variable_data, depth=2, width=2**14, compact=True
-                            ),
+                            pprint.pformat(variable_data, depth=2, width=2**14, compact=True),
                         )
                         if cls.failsafe:
                             logger.error(error_message, exc_info=e)
@@ -816,12 +729,8 @@ class AASFromJsonDecoder(json.JSONDecoder):
     ) -> model.RelationshipElement:
         ret = object_class(
             id_short=None,
-            first=cls._construct_reference(_get_ts(dct, "first", dict))
-            if "first" in dct
-            else None,
-            second=cls._construct_reference(_get_ts(dct, "second", dict))
-            if "second" in dct
-            else None,
+            first=cls._construct_reference(_get_ts(dct, "first", dict)) if "first" in dct else None,
+            second=cls._construct_reference(_get_ts(dct, "second", dict)) if "second" in dct else None,
         )
         cls._amend_abstract_attributes(ret, dct)
         return ret
@@ -832,12 +741,8 @@ class AASFromJsonDecoder(json.JSONDecoder):
     ) -> model.AnnotatedRelationshipElement:
         ret = object_class(
             id_short=None,
-            first=cls._construct_reference(_get_ts(dct, "first", dict))
-            if "first" in dct
-            else None,
-            second=cls._construct_reference(_get_ts(dct, "second", dict))
-            if "second" in dct
-            else None,
+            first=cls._construct_reference(_get_ts(dct, "first", dict)) if "first" in dct else None,
+            second=cls._construct_reference(_get_ts(dct, "second", dict)) if "second" in dct else None,
         )
         cls._amend_abstract_attributes(ret, dct)
         if not cls.stripped and "annotations" in dct:
@@ -870,9 +775,7 @@ class AASFromJsonDecoder(json.JSONDecoder):
                 "Expected a SubmodelElementList with a typeValueListElement that is a subclass of"
                 f"{model.SubmodelElement}, got {type_value_list_element}!"
             )
-        order_relevant = (
-            _get_ts(dct, "orderRelevant", bool) if "orderRelevant" in dct else True
-        )
+        order_relevant = _get_ts(dct, "orderRelevant", bool) if "orderRelevant" in dct else True
         semantic_id_list_element = (
             cls._construct_reference(_get_ts(dct, "semanticIdListElement", dict))
             if "semanticIdListElement" in dct
@@ -893,21 +796,15 @@ class AASFromJsonDecoder(json.JSONDecoder):
         cls._amend_abstract_attributes(ret, dct)
         if not cls.stripped and "value" in dct:
             for element in _get_ts(dct, "value", list):
-                if _expect_type(
-                    element, type_value_list_element, str(ret), cls.failsafe
-                ):
+                if _expect_type(element, type_value_list_element, str(ret), cls.failsafe):
                     ret.value.add(element)
         return ret
 
     @classmethod
-    def _construct_blob(
-        cls, dct: Dict[str, object], object_class=model.Blob
-    ) -> model.Blob:
+    def _construct_blob(cls, dct: Dict[str, object], object_class=model.Blob) -> model.Blob:
         ret = object_class(
             id_short=None,
-            content_type=_get_ts(dct, "contentType", str)
-            if "contentType" in dct
-            else None,
+            content_type=_get_ts(dct, "contentType", str) if "contentType" in dct else None,
         )
         cls._amend_abstract_attributes(ret, dct)
         if "value" in dct:
@@ -915,15 +812,11 @@ class AASFromJsonDecoder(json.JSONDecoder):
         return ret
 
     @classmethod
-    def _construct_file(
-        cls, dct: Dict[str, object], object_class=model.File
-    ) -> model.File:
+    def _construct_file(cls, dct: Dict[str, object], object_class=model.File) -> model.File:
         ret = object_class(
             id_short=None,
             value=None,
-            content_type=_get_ts(dct, "contentType", str)
-            if "contentType" in dct
-            else None,
+            content_type=_get_ts(dct, "contentType", str) if "contentType" in dct else None,
         )
         cls._amend_abstract_attributes(ret, dct)
         if "value" in dct and dct["value"] is not None:
@@ -931,9 +824,7 @@ class AASFromJsonDecoder(json.JSONDecoder):
         return ret
 
     @classmethod
-    def _construct_resource(
-        cls, dct: Dict[str, object], object_class=model.Resource
-    ) -> model.Resource:
+    def _construct_resource(cls, dct: Dict[str, object], object_class=model.Resource) -> model.Resource:
         ret = object_class(path=_get_ts(dct, "path", str))
         cls._amend_abstract_attributes(ret, dct)
         if "contentType" in dct and dct["contentType"] is not None:
@@ -947,34 +838,26 @@ class AASFromJsonDecoder(json.JSONDecoder):
         ret = object_class(id_short=None)
         cls._amend_abstract_attributes(ret, dct)
         if "value" in dct and dct["value"] is not None:
-            ret.value = cls._construct_lang_string_set(
-                _get_ts(dct, "value", list), model.MultiLanguageTextType
-            )
+            ret.value = cls._construct_lang_string_set(_get_ts(dct, "value", list), model.MultiLanguageTextType)
         if "valueId" in dct:
             ret.value_id = cls._construct_reference(_get_ts(dct, "valueId", dict))
         return ret
 
     @classmethod
-    def _construct_property(
-        cls, dct: Dict[str, object], object_class=model.Property
-    ) -> model.Property:
+    def _construct_property(cls, dct: Dict[str, object], object_class=model.Property) -> model.Property:
         ret = object_class(
             id_short=None,
             value_type=model.datatypes.XSD_TYPE_CLASSES[_get_ts(dct, "valueType", str)],
         )
         cls._amend_abstract_attributes(ret, dct)
         if "value" in dct and dct["value"] is not None:
-            ret.value = model.datatypes.from_xsd(
-                _get_ts(dct, "value", str), ret.value_type
-            )
+            ret.value = model.datatypes.from_xsd(_get_ts(dct, "value", str), ret.value_type)
         if "valueId" in dct:
             ret.value_id = cls._construct_reference(_get_ts(dct, "valueId", dict))
         return ret
 
     @classmethod
-    def _construct_range(
-        cls, dct: Dict[str, object], object_class=model.Range
-    ) -> model.Range:
+    def _construct_range(cls, dct: Dict[str, object], object_class=model.Range) -> model.Range:
         ret = object_class(
             id_short=None,
             value_type=model.datatypes.XSD_TYPE_CLASSES[_get_ts(dct, "valueType", str)],
@@ -1017,13 +900,10 @@ class StrippedAASFromJsonDecoder(AASFromJsonDecoder):
     stripped = True
 
 
-class StrictStrippedAASFromJsonDecoder(
-    StrictAASFromJsonDecoder, StrippedAASFromJsonDecoder
-):
+class StrictStrippedAASFromJsonDecoder(StrictAASFromJsonDecoder, StrippedAASFromJsonDecoder):
     """
     Non-failsafe decoder for stripped JSON objects.
     """
-
 
 
 def _select_decoder(
@@ -1117,9 +997,7 @@ def read_aas_json_file_into(
                 if not isinstance(item, expected_type):
                     if not decoder_.failsafe:
                         raise TypeError(f"{item} was in the wrong list '{name}'")
-                    logger.warning(
-                        f"{item} was in the wrong list '{name}'; nevertheless, we'll use it"
-                    )
+                    logger.warning(f"{item} was in the wrong list '{name}'; nevertheless, we'll use it")
 
                 if item.id in ret:
                     error_msg = f"{item} has a duplicate identifier already parsed in the document!"
@@ -1147,9 +1025,7 @@ def read_aas_json_file_into(
     return ret
 
 
-def read_aas_json_file(
-    file: PathOrIO, failsafe: bool = True, **kwargs
-) -> model.DictIdentifiableStore:
+def read_aas_json_file(file: PathOrIO, failsafe: bool = True, **kwargs) -> model.DictIdentifiableStore:
     """
     A wrapper of :meth:`~basyx.aas.adapter.json.json_deserialization.read_aas_json_file_into`, that reads all objects
     in an empty :class:`~basyx.aas.model.provider.DictIdentifiableStore`. This function supports the same keyword

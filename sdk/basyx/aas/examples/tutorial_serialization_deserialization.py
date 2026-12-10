@@ -93,9 +93,7 @@ json_string = json.dumps(
 # JSONDecoder class, called `AASFromJSONDecoder` which can be passed to `json.load()` or `json.loads()` to ensure that
 # AAS objects contained in the JSON data are transformed into their BaSyx Python SDK object representation instead of
 # simple Python dicts:
-submodel_and_aas = json.loads(
-    json_string, cls=basyx.aas.adapter.json.AASFromJsonDecoder
-)
+submodel_and_aas = json.loads(json_string, cls=basyx.aas.adapter.json.AASFromJsonDecoder)
 
 # Alternatively, one can use the `StrictAASFromJsonDecoder` which works in just the same way, but enforces the format
 # specification more strictly. While `AASFromJSONDecoder` will tolerate some semantic errors by simple skipping the
@@ -108,9 +106,7 @@ submodel_and_aas = json.loads(
 
 # step 4.1: creating an IdentifiableStore containing the objects to be serialized
 # For more information, take a look into `tutorial_storage.py`
-identifiable_store: model.DictIdentifiableStore[model.Identifiable] = (
-    model.DictIdentifiableStore()
-)
+identifiable_store: model.DictIdentifiableStore[model.Identifiable] = model.DictIdentifiableStore()
 identifiable_store.add(submodel)
 identifiable_store.add(aashell)
 

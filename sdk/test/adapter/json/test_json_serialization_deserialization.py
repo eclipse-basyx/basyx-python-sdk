@@ -53,9 +53,7 @@ class JsonSerializationDeserializationTest(unittest.TestCase):
         json.loads(json_data)
 
         # try deserializing the json string into a DictIdentifiableStore of AAS objects with help of the json module
-        read_aas_json_file(
-            io.StringIO(json_data), failsafe=False
-        )
+        read_aas_json_file(io.StringIO(json_data), failsafe=False)
 
     def test_example_serialization_deserialization(self) -> None:
         # test with TextIO and BinaryIO, which should both be supported
@@ -81,9 +79,7 @@ class JsonSerializationDeserializationTest2(unittest.TestCase):
         file.seek(0)
         json_identifiable_store = read_aas_json_file(file, failsafe=False)
         checker = AASDataChecker(raise_immediately=True)
-        example_aas_mandatory_attributes.check_full_example(
-            checker, json_identifiable_store
-        )
+        example_aas_mandatory_attributes.check_full_example(checker, json_identifiable_store)
 
 
 class JsonSerializationDeserializationTest3(unittest.TestCase):
@@ -95,16 +91,12 @@ class JsonSerializationDeserializationTest3(unittest.TestCase):
         file.seek(0)
         json_identifiable_store = read_aas_json_file(file, failsafe=False)
         checker = AASDataChecker(raise_immediately=True)
-        example_aas_missing_attributes.check_full_example(
-            checker, json_identifiable_store
-        )
+        example_aas_missing_attributes.check_full_example(checker, json_identifiable_store)
 
 
 class JsonSerializationDeserializationTest4(unittest.TestCase):
     def test_example_submodel_template_serialization_deserialization(self) -> None:
-        data: model.DictIdentifiableStore[model.Identifiable] = (
-            model.DictIdentifiableStore()
-        )
+        data: model.DictIdentifiableStore[model.Identifiable] = model.DictIdentifiableStore()
         data.add(example_submodel_template.create_example_submodel_template())
         file = io.StringIO()
         write_aas_json_file(file=file, data=data)

@@ -13,6 +13,7 @@ The tools section is checked against all toml files.
 The config section is checked against a config file containing the name in its path.
 All other sections are ignored as they are intended for direct consumption elsewhere (mostly CI).
 """
+
 import argparse
 import re
 import sys
@@ -103,10 +104,7 @@ def check_dockerfiles(versions: dict[str, Any], dockerfile_paths: list[Path], re
         found = (int(match.group(1)), int(match.group(2)))
         found_str = f"{found[0]}.{found[1]}"
         if found < min_ver or found > max_ver:
-            errors.append(
-                f"{display}: base image `python:{found_str}` outside supported "
-                f"range [{min_str}, {max_str}]"
-            )
+            errors.append(f"{display}: base image `python:{found_str}` outside supported range [{min_str}, {max_str}]")
     return errors
 
 

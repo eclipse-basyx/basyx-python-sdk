@@ -18,9 +18,8 @@ from basyx.aas.model.provider import DictIdentifiableStore
 
 from .support import run_module, write_repository_input
 
-DEFAULT_ENV = dict({
-    "STORAGE_PERSISTENCY": "false"
-})
+DEFAULT_ENV = dict({"STORAGE_PERSISTENCY": "false"})
+
 
 class RepositoryEntrypointTest(unittest.TestCase):
     def test_loads_input_directory(self) -> None:
@@ -46,7 +45,7 @@ class RepositoryEntrypointTest(unittest.TestCase):
                     self.assertIsInstance(storage, DictIdentifiableStore)
                     self.assertEqual(0, len(storage))
 
-            self.assertTrue(any("non_existent\" not found" in message for message in logs.output))
+            self.assertTrue(any('non_existent" not found' in message for message in logs.output))
 
     def test_empty_input_directory(self) -> None:
         with tempfile.TemporaryDirectory() as input_dir:
@@ -67,12 +66,14 @@ class RepositoryEntrypointTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as input_dir, tempfile.TemporaryDirectory() as tmp_dir:
             expected_ids = write_repository_input(input_dir)
             storage_dir = os.path.join(tmp_dir, "storage")
-            env = dict({
-                "INPUT": input_dir,
-                "STORAGE": storage_dir,
-                "STORAGE_PERSISTENCY": "true",
-                "STORAGE_OVERWRITE": "false"
-            })
+            env = dict(
+                {
+                    "INPUT": input_dir,
+                    "STORAGE": storage_dir,
+                    "STORAGE_PERSISTENCY": "true",
+                    "STORAGE_OVERWRITE": "false",
+                }
+            )
             with run_module("app.services.run_repository", env) as repo_run:
                 storage = repo_run.application.object_store
 
@@ -94,12 +95,14 @@ class RepositoryEntrypointTest(unittest.TestCase):
             local_storage.add(aas)
             del local_storage
 
-            env = dict({
-                "INPUT": input_dir,
-                "STORAGE": storage_dir,
-                "STORAGE_PERSISTENCY": "true",
-                "STORAGE_OVERWRITE": "false"
-            })
+            env = dict(
+                {
+                    "INPUT": input_dir,
+                    "STORAGE": storage_dir,
+                    "STORAGE_PERSISTENCY": "true",
+                    "STORAGE_OVERWRITE": "false",
+                }
+            )
             with run_module("app.services.run_repository", env) as repo_run:
                 storage = repo_run.application.object_store
 
@@ -112,7 +115,6 @@ class RepositoryEntrypointTest(unittest.TestCase):
             if not isinstance(retrieved_aas, AssetAdministrationShell):
                 self.fail("No AAS in synced storage!")
             self.assertEqual(aas.asset_information.asset_type, retrieved_aas.asset_information.asset_type)
-
 
     def test_overwrite(self) -> None:
         with tempfile.TemporaryDirectory() as input_dir, tempfile.TemporaryDirectory() as tmp_dir:
@@ -127,12 +129,9 @@ class RepositoryEntrypointTest(unittest.TestCase):
             local_storage.add(aas)
             del local_storage
 
-            env = dict({
-                "INPUT": input_dir,
-                "STORAGE": storage_dir,
-                "STORAGE_PERSISTENCY": "true",
-                "STORAGE_OVERWRITE": "true"
-            })
+            env = dict(
+                {"INPUT": input_dir, "STORAGE": storage_dir, "STORAGE_PERSISTENCY": "true", "STORAGE_OVERWRITE": "true"}
+            )
             with run_module("app.services.run_repository", env) as repo_run:
                 storage = repo_run.application.object_store
 
@@ -147,10 +146,7 @@ class RepositoryEntrypointTest(unittest.TestCase):
             self.assertNotEqual(aas.asset_information.asset_type, retrieved_aas.asset_information.asset_type)
 
     def test_base_path(self) -> None:
-        env = dict({
-            **DEFAULT_ENV,
-            "API_BASE_PATH": "/custom-path"
-        })
+        env = dict({**DEFAULT_ENV, "API_BASE_PATH": "/custom-path"})
         with mock.patch("app.interfaces.repository.WSGIApp", autospec=True) as app_mock:
             with run_module("app.services.run_repository", env):
                 app_mock.assert_called_with(mock.ANY, mock.ANY, base_path="/custom-path")

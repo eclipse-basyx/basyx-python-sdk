@@ -58,9 +58,7 @@ ShortNameType = str
 VersionType = str
 ValueTypeIEC61360 = str
 
-MAX_RECURSION_DEPTH = (
-    32 * 2
-)  # see https://github.com/admin-shell-io/aas-specs-metamodel/issues/333
+MAX_RECURSION_DEPTH = 32 * 2  # see https://github.com/admin-shell-io/aas-specs-metamodel/issues/333
 
 
 @unique
@@ -318,9 +316,7 @@ class LangStringSet(MutableMapping[str, str]):
     def __init__(self, dict_: Dict[str, str]):
         self._dict: Dict[str, str] = {}
         if not isinstance(dict_, dict):
-            raise TypeError(
-                f"A {self.__class__.__name__} must be initialized with a dict!, got {type(dict_)}"
-            )
+            raise TypeError(f"A {self.__class__.__name__} must be initialized with a dict!, got {type(dict_)}")
         if len(dict_) < 1:
             raise ValueError(f"A {self.__class__.__name__} must not be empty!")
         for ltag in dict_:
@@ -338,29 +334,20 @@ class LangStringSet(MutableMapping[str, str]):
             "i-klingon|i-lux|i-mingo|i-navajo|i-pwn|i-tao|i-tay|"
             "i-tsu|sgn-BE-FR|sgn-BE-NL|sgn-CH-DE)"
         )
-        regular = (
-            "(art-lojban|cel-gaulish|no-bok|no-nyn|zh-guoyu|zh-hakka|"
-            "zh-min|zh-min-nan|zh-xiang)"
-        )
+        regular = "(art-lojban|cel-gaulish|no-bok|no-nyn|zh-guoyu|zh-hakka|zh-min|zh-min-nan|zh-xiang)"
         grandfathered = f"({irregular}|{regular})"
         language = f"([a-zA-Z]{{2,3}}(-{extlang})?|[a-zA-Z]{{4}}|[a-zA-Z]{{5,8}})"
         script = "[a-zA-Z]{4}"
         region = "([a-zA-Z]{2}|[0-9]{3})"
         variant = f"(({alphanum}){{5,8}}|[0-9]({alphanum}){{3}})"
         privateuse = f"[xX](-({alphanum}){{1,8}})+"
-        langtag = (
-            f"{language}(-{script})?(-{region})?(-{variant})*(-{extension})*(-"
-            f"{privateuse})?"
-        )
+        langtag = f"{language}(-{script})?(-{region})?(-{variant})*(-{extension})*(-{privateuse})?"
         language_tag = f"({langtag}|{privateuse}|{grandfathered})"
 
         pattern = f"^{language_tag}$"
 
         if re.match(pattern, ltag) is None:
-            raise ValueError(
-                f"The language tag must follow the format defined in BCP 47. "
-                f"Given language tag: {ltag}"
-            )
+            raise ValueError(f"The language tag must follow the format defined in BCP 47. Given language tag: {ltag}")
 
     def __getitem__(self, item: str) -> str:
         return self._dict[item]
@@ -381,12 +368,7 @@ class LangStringSet(MutableMapping[str, str]):
         return len(self._dict)
 
     def __repr__(self) -> str:
-        return (
-            self.__class__.__name__
-            + "("
-            + ", ".join(f'{k}="{v}"' for k, v in self.items())
-            + ")"
-        )
+        return self.__class__.__name__ + "(" + ", ".join(f'{k}="{v}"' for k, v in self.items()) + ")"
 
     def clear(self) -> None:
         raise KeyError(f"A {self.__class__.__name__} must not be empty!")
@@ -398,9 +380,7 @@ class ConstrainedLangStringSet(LangStringSet, metaclass=abc.ABCMeta):
     """
 
     @abc.abstractmethod
-    def __init__(
-        self, dict_: Dict[str, str], constraint_check_fn: Callable[[str, str], None]
-    ):
+    def __init__(self, dict_: Dict[str, str], constraint_check_fn: Callable[[str, str], None]):
         super().__init__(dict_)
         self._constraint_check_fn: Callable[[str, str], None] = constraint_check_fn
         for ltag, text in self._dict.items():
@@ -410,9 +390,7 @@ class ConstrainedLangStringSet(LangStringSet, metaclass=abc.ABCMeta):
         try:
             self._constraint_check_fn(text, self.__class__.__name__)
         except ValueError as e:
-            raise ValueError(
-                f"The text for the language tag '{ltag}' is invalid: {e}"
-            ) from e
+            raise ValueError(f"The text for the language tag '{ltag}' is invalid: {e}") from e
 
     def __setitem__(self, key: str, value: str) -> None:
         self._check_text_constraints(key, value)
@@ -491,9 +469,7 @@ class Key:
         """
         TODO: Add instruction what to do after construction
         """
-        _string_constraints.check_identifier(
-            value, attribute=f"{type(self).__name__}.value"
-        )
+        _string_constraints.check_identifier(value, attribute=f"{type(self).__name__}.value")
         self.type: KeyTypes
         self.value: Identifier
         super().__setattr__("type", type_)
@@ -559,20 +535,14 @@ class Key:
             try:
                 return str(referable.parent.value.index(referable))  # type: ignore
             except ValueError as e:
-                raise ValueError(
-                    f"Object {referable!r} is not contained within its parent {referable.parent!r}"
-                ) from e
+                raise ValueError(f"Object {referable!r} is not contained within its parent {referable.parent!r}") from e
         else:
             if referable.id_short is None:
-                raise ValueError(
-                    f"Can't create Key value for {referable!r} without an id_short!"
-                )
+                raise ValueError(f"Can't create Key value for {referable!r} without an id_short!")
             return referable.id_short
 
 
-_NSO = TypeVar(
-    "_NSO", bound=Union["Referable", "Qualifier", "HasSemantics", "Extension"]
-)
+_NSO = TypeVar("_NSO", bound=Union["Referable", "Qualifier", "HasSemantics", "Extension"])
 
 
 class Namespace(metaclass=abc.ABCMeta):
@@ -590,9 +560,7 @@ class Namespace(metaclass=abc.ABCMeta):
         super().__init__()
         self.namespace_element_sets: List[NamespaceSet] = []
 
-    def _get_object(
-        self, object_type: Type[_NSO], attribute_name: str, attribute
-    ) -> _NSO:
+    def _get_object(self, object_type: Type[_NSO], attribute_name: str, attribute) -> _NSO:
         """
         Find an :class:`~._NSO` in this namespace by its attribute
 
@@ -603,9 +571,7 @@ class Namespace(metaclass=abc.ABCMeta):
                 return ns_set.get_object_by_attribute(attribute_name, attribute)
             except KeyError:
                 continue
-        raise KeyError(
-            f"{object_type.__name__} with {attribute_name} {attribute} not found in {self!r}"
-        )
+        raise KeyError(f"{object_type.__name__} with {attribute_name} {attribute} not found in {self!r}")
 
     def _add_object(self, attribute_name: str, obj: _NSO) -> None:
         """
@@ -633,9 +599,7 @@ class Namespace(metaclass=abc.ABCMeta):
                     return
                 except KeyError:
                     continue
-        raise KeyError(
-            f"{object_type.__name__} with {attribute_name} {attribute} not found in {self!r}"
-        )
+        raise KeyError(f"{object_type.__name__} with {attribute_name} {attribute} not found in {self!r}")
 
 
 class HasExtension(Namespace, metaclass=abc.ABCMeta):
@@ -732,9 +696,7 @@ class Referable(HasExtension, metaclass=abc.ABCMeta):
         if root is None:
             item_path = f"[{id_short_path}]" if id_short_path else ""
         else:
-            item_path = (
-                f"[{root.id} / {id_short_path}]" if id_short_path else f"[{root.id}]"
-            )
+            item_path = f"[{root.id} / {id_short_path}]" if id_short_path else f"[{root.id}]"
 
         return f"{item_cls_name}{item_path}"
 
@@ -752,8 +714,7 @@ class Referable(HasExtension, metaclass=abc.ABCMeta):
                 item = item.parent
             else:
                 raise AttributeError(
-                    "Referable must have an identifiable as root object and only parents that are "
-                    "referable"
+                    "Referable must have an identifiable as root object and only parents that are referable"
                 )
         return None
 
@@ -789,8 +750,7 @@ class Referable(HasExtension, metaclass=abc.ABCMeta):
         while item is not None:
             if not isinstance(item, Referable):
                 raise AttributeError(
-                    "Referable must have an identifiable as root object and only parents that are "
-                    "referable"
+                    "Referable must have an identifiable as root object and only parents that are referable"
                 )
             if isinstance(item, Identifiable):
                 break
@@ -813,9 +773,7 @@ class Referable(HasExtension, metaclass=abc.ABCMeta):
         :raises ValueError: if the constraint is not fulfilled
         """
         if category is not None:
-            _string_constraints.check_name_type(
-                category, attribute=f"{type(self).__name__}.category"
-            )
+            _string_constraints.check_name_type(category, attribute=f"{type(self).__name__}.category")
         self._category = category
 
     def _get_category(self) -> Optional[NameType]:
@@ -837,9 +795,7 @@ class Referable(HasExtension, metaclass=abc.ABCMeta):
             indexes_part = part.removeprefix(id_short)
             if indexes_part:
                 if not re.fullmatch(r"(?:\[\d+\])+", indexes_part):
-                    raise ValueError(
-                        f"Invalid index format in id_short_path: '{id_short_path}', part: '{part}'"
-                    )
+                    raise ValueError(f"Invalid index format in id_short_path: '{id_short_path}', part: '{part}'")
                 indexes = indexes_part.strip("[]").split("][")
                 id_shorts_and_indexes.extend(indexes)
         cls.validate_id_short_path(id_shorts_and_indexes)
@@ -851,19 +807,13 @@ class Referable(HasExtension, metaclass=abc.ABCMeta):
         Build an id_short_path string from a list of id_shorts and indexes.
         """
         if isinstance(id_short_path, str):
-            raise ValueError(
-                "id_short_path must be an Iterable of strings, not a single string"
-            )
-        path_list_with_dots_and_brackets = [
-            f"[{part}]" if part.isdigit() else f".{part}" for part in id_short_path
-        ]
+            raise ValueError("id_short_path must be an Iterable of strings, not a single string")
+        path_list_with_dots_and_brackets = [f"[{part}]" if part.isdigit() else f".{part}" for part in id_short_path]
         id_short_path = "".join(path_list_with_dots_and_brackets).removeprefix(".")
         return id_short_path
 
     @classmethod
-    def validate_id_short_path(
-        cls, id_short_path: Union[str, NameType, Iterable[NameType]]
-    ):
+    def validate_id_short_path(cls, id_short_path: Union[str, NameType, Iterable[NameType]]):
         if isinstance(id_short_path, str):
             id_short_path = cls.parse_id_short_path(id_short_path)
         for id_short in id_short_path:
@@ -886,9 +836,7 @@ class Referable(HasExtension, metaclass=abc.ABCMeta):
             (see :func:`~basyx.aas.model._string_constraints.check_name_type`).
         :raises AASConstraintViolation: If the id_short doesn't comply to Constraint AASd-002.
         """
-        _string_constraints.check_name_type(
-            id_short, attribute=f"{cls.__name__}.id_short"
-        )
+        _string_constraints.check_name_type(id_short, attribute=f"{cls.__name__}.id_short")
         test_id_short: NameType = str(id_short)
         if not re.fullmatch("[A-Za-z0-9_-]*", test_id_short):
             raise AASConstraintViolation(
@@ -929,16 +877,14 @@ class Referable(HasExtension, metaclass=abc.ABCMeta):
             if id_short is None:
                 raise AASConstraintViolation(
                     117,
-                    f"id_short of {self!r} cannot be unset, since it is already "
-                    f"contained in {self.parent!r}",
+                    f"id_short of {self!r} cannot be unset, since it is already contained in {self.parent!r}",
                 )
 
             for set_ in self.parent.namespace_element_sets:
                 if set_.contains_id("id_short", id_short):
                     raise AASConstraintViolation(
                         22,
-                        "Object with id_short '{}' is already present in the parent "
-                        "Namespace".format(id_short),
+                        "Object with id_short '{}' is already present in the parent Namespace".format(id_short),
                     )
 
             set_add_list: List[NamespaceSet] = []
@@ -1005,9 +951,7 @@ class Referable(HasExtension, metaclass=abc.ABCMeta):
                 prop = getattr(type(self), name, None)
                 if isinstance(prop, property) and prop.fset is None:
                     if getattr(self, name) != attr:
-                        raise ValueError(
-                            f"property {name} is immutable but has changed between versions of the object"
-                        )
+                        raise ValueError(f"property {name} is immutable but has changed between versions of the object")
                 else:
                     setattr(self, name, attr)
 
@@ -1054,9 +998,7 @@ class Reference(metaclass=abc.ABCMeta):
     """
 
     @abc.abstractmethod
-    def __init__(
-        self, key: Tuple[Key, ...], referred_semantic_id: Optional["Reference"] = None
-    ):
+    def __init__(self, key: Tuple[Key, ...], referred_semantic_id: Optional["Reference"] = None):
         if len(key) < 1:
             raise ValueError("A reference must have at least one key!")
 
@@ -1106,21 +1048,15 @@ class ExternalReference(Reference):
                                 no semantic id.
     """
 
-    def __init__(
-        self, key: Tuple[Key, ...], referred_semantic_id: Optional["Reference"] = None
-    ):
+    def __init__(self, key: Tuple[Key, ...], referred_semantic_id: Optional["Reference"] = None):
         super().__init__(key, referred_semantic_id)
 
         if not key[0].type.is_generic_globally_identifiable:
             raise AASConstraintViolation(
                 122,
-                "The type of the first key of an ExternalReference must be a "
-                f"GenericGloballyIdentifiable: {key[0]!r}",
+                f"The type of the first key of an ExternalReference must be a GenericGloballyIdentifiable: {key[0]!r}",
             )
-        if (
-            not key[-1].type.is_generic_globally_identifiable
-            and not key[-1].type.is_generic_fragment_key
-        ):
+        if not key[-1].type.is_generic_globally_identifiable and not key[-1].type.is_generic_fragment_key:
             raise AASConstraintViolation(
                 124,
                 "The type of the last key of an ExternalReference must be a "
@@ -1177,8 +1113,7 @@ class ModelReference(Reference, Generic[_RT]):
         if not key[0].type.is_aas_identifiable:
             raise AASConstraintViolation(
                 123,
-                "The type of the first key of a ModelReference must be an "
-                f"AasIdentifiable: {key[0]!r}",
+                f"The type of the first key of a ModelReference must be an AasIdentifiable: {key[0]!r}",
             )
         for k in key[1:]:
             if not k.type.is_fragment_key_element:
@@ -1192,8 +1127,7 @@ class ModelReference(Reference, Generic[_RT]):
                 if k.type.is_generic_fragment_key:
                     raise AASConstraintViolation(
                         126,
-                        f"Key {k!r} is a GenericFragmentKey, "
-                        f"but the last key of the chain is not: {key[-1]!r}",
+                        f"Key {k!r} is a GenericFragmentKey, but the last key of the chain is not: {key[-1]!r}",
                     )
         for pk, k in zip(key, key[1:]):
             if k.type == KeyTypes.FRAGMENT_REFERENCE and pk.type not in (
@@ -1234,9 +1168,7 @@ class ModelReference(Reference, Generic[_RT]):
         # For ModelReferences, the first key must be an AasIdentifiable. So resolve the first key via the provider.
         identifier: Optional[Identifier] = self.key[0].get_identifier()
         if identifier is None:
-            raise AssertionError(
-                f"Retrieving the identifier of the first {self.key[0]!r} failed."
-            )
+            raise AssertionError(f"Retrieving the identifier of the first {self.key[0]!r} failed.")
 
         try:
             item: Referable = provider_.get_item(identifier)
@@ -1256,9 +1188,7 @@ class ModelReference(Reference, Generic[_RT]):
         if not isinstance(item, self.type):
             raise UnexpectedTypeError(
                 item,
-                "Retrieved object {} is not an instance of referenced type {}".format(
-                    item, self.type.__name__
-                ),
+                "Retrieved object {} is not an instance of referenced type {}".format(item, self.type.__name__),
             )
         return item
 
@@ -1271,11 +1201,7 @@ class ModelReference(Reference, Generic[_RT]):
         :raises ValueError: If this :class:`~.ModelReference` does not include a Key of AasIdentifiable type
         """
         try:
-            last_identifier = next(
-                key.get_identifier()
-                for key in reversed(self.key)
-                if key.get_identifier()
-            )
+            last_identifier = next(key.get_identifier() for key in reversed(self.key) if key.get_identifier())
             return last_identifier  # type: ignore  # MyPy doesn't get the generator expression above
         except StopIteration:
             raise ValueError(
@@ -1317,9 +1243,7 @@ class ModelReference(Reference, Generic[_RT]):
             if isinstance(ref, Identifiable):
                 return ModelReference(tuple(keys), ref_type)
             if ref.parent is None or not isinstance(ref.parent, Referable):
-                raise ValueError(
-                    f"The given Referable object is not embedded within an Identifiable object: {ref}"
-                )
+                raise ValueError(f"The given Referable object is not embedded within an Identifiable object: {ref}")
             ref = ref.parent
             if len(keys) > MAX_RECURSION_DEPTH:
                 raise ValueError(
@@ -1379,9 +1303,7 @@ class EmbeddedDataSpecification:
         data_specification_content: DataSpecificationContent,
     ) -> None:
         self.data_specification: Reference = data_specification
-        self.data_specification_content: DataSpecificationContent = (
-            data_specification_content
-        )
+        self.data_specification_content: DataSpecificationContent = data_specification_content
 
     def __repr__(self):
         return f"EmbeddedDataSpecification[{self.data_specification}]"
@@ -1460,9 +1382,7 @@ class AdministrativeInformation(HasDataSpecification):
         self.revision = revision
         self.creator: Optional[Reference] = creator
         self.template_id: Optional[Identifier] = template_id
-        self.embedded_data_specifications: List[EmbeddedDataSpecification] = list(
-            embedded_data_specifications
-        )
+        self.embedded_data_specifications: List[EmbeddedDataSpecification] = list(embedded_data_specifications)
 
     def _get_revision(self):
         return self._revision
@@ -1475,9 +1395,7 @@ class AdministrativeInformation(HasDataSpecification):
                 "there is no revision neither. Please set version first.",
             )
         if revision is not None:
-            _string_constraints.check_revision_type(
-                revision, attribute=f"{type(self).__name__}.revision"
-            )
+            _string_constraints.check_revision_type(revision, attribute=f"{type(self).__name__}.revision")
         self._revision = revision
 
     revision = property(_get_revision, _set_revision)
@@ -1552,9 +1470,7 @@ class ConstrainedList(MutableSequence[_T], Generic[_T]):
         super().__init__()
         self._list: List[_T] = []
         self._item_add_hook: Optional[Callable[[_T, List[_T]], None]] = item_add_hook
-        self._item_set_hook: Optional[
-            Callable[[List[_T], List[_T], List[_T]], None]
-        ] = item_set_hook
+        self._item_set_hook: Optional[Callable[[List[_T], List[_T], List[_T]], None]] = item_set_hook
         self._item_del_hook: Optional[Callable[[_T, List[_T]], None]] = item_del_hook
         self.extend(items)
 
@@ -1589,9 +1505,7 @@ class ConstrainedList(MutableSequence[_T], Generic[_T]):
     @overload
     def __setitem__(self, index: slice, value: Iterable[_T]) -> None: ...
 
-    def __setitem__(
-        self, index: Union[int, slice], value: Union[_T, Iterable[_T]]
-    ) -> None:
+    def __setitem__(self, index: Union[int, slice], value: Union[_T, Iterable[_T]]) -> None:
         # TODO: remove the following type: ignore once mypy supports type narrowing using overload information
         # https://github.com/python/mypy/issues/4063
         if isinstance(index, int):
@@ -1686,9 +1600,7 @@ class HasSemantics(metaclass=abc.ABCMeta):
             if semantic_id is not None:
                 for set_ in self.parent.namespace_element_sets:
                     if set_.contains_id("semantic_id", semantic_id):
-                        raise KeyError(
-                            "Object with semantic_id is already present in the parent Namespace"
-                        )
+                        raise KeyError("Object with semantic_id is already present in the parent Namespace")
             set_add_list: List[NamespaceSet] = []
             for set_ in self.parent.namespace_element_sets:
                 if self in set_:
@@ -1765,17 +1677,11 @@ class Extension(HasSemantics):
 
     @name.setter
     def name(self, name: NameType) -> None:
-        _string_constraints.check_name_type(
-            name, attribute=f"{type(self).__name__}.name"
-        )
+        _string_constraints.check_name_type(name, attribute=f"{type(self).__name__}.name")
         if self.parent is not None:
             for set_ in self.parent.namespace_element_sets:
                 if set_.contains_id("name", name):
-                    raise KeyError(
-                        "Object with name '{}' is already present in the parent Namespace".format(
-                            name
-                        )
-                    )
+                    raise KeyError("Object with name '{}' is already present in the parent Namespace".format(name))
             set_add_list: List[NamespaceSet] = []
             for set_ in self.parent.namespace_element_sets:
                 if self in set_:
@@ -1895,9 +1801,7 @@ class Qualifier(HasSemantics):
         self._type: QualifierType
         self.type: QualifierType = type_
         self.value_type: DataTypeDefXsd = value_type
-        self._value: Optional[ValueDataType] = (
-            datatypes.trivial_cast(value, value_type) if value is not None else None
-        )
+        self._value: Optional[ValueDataType] = datatypes.trivial_cast(value, value_type) if value is not None else None
         self.value_id: Optional[Reference] = value_id
         self.kind: QualifierKind = kind
         self.semantic_id: Optional[Reference] = semantic_id
@@ -1923,17 +1827,11 @@ class Qualifier(HasSemantics):
 
     @type.setter
     def type(self, type_: QualifierType) -> None:
-        _string_constraints.check_qualifier_type(
-            type_, attribute=f"{type(self).__name__}.type"
-        )
+        _string_constraints.check_qualifier_type(type_, attribute=f"{type(self).__name__}.type")
         if self.parent is not None:
             for set_ in self.parent.namespace_element_sets:
                 if set_.contains_id("type", type_):
-                    raise KeyError(
-                        "Object with type '{}' is already present in the parent Namespace".format(
-                            type_
-                        )
-                    )
+                    raise KeyError("Object with type '{}' is already present in the parent Namespace".format(type_))
             set_add_list: List[NamespaceSet] = []
             for set_ in self.parent.namespace_element_sets:
                 if self in set_:
@@ -1967,9 +1865,7 @@ class ValueReferencePair:
         self.value_id: Optional[Reference] = value_id
 
     def __repr__(self) -> str:
-        return "ValueReferencePair(value={}, value_id={})".format(
-            self.value, self.value_id
-        )
+        return "ValueReferencePair(value={}, value_id={})".format(self.value, self.value_id)
 
 
 class UniqueIdShortNamespace(Namespace, metaclass=abc.ABCMeta):
@@ -1990,9 +1886,7 @@ class UniqueIdShortNamespace(Namespace, metaclass=abc.ABCMeta):
         super().__init__()
         self.namespace_element_sets: List[NamespaceSet] = []
 
-    def get_referable(
-        self, id_short_path: Union[str, NameType, Iterable[NameType]]
-    ) -> Referable:
+    def get_referable(self, id_short_path: Union[str, NameType, Iterable[NameType]]) -> Referable:
         """
         Find a :class:`~.Referable` in this Namespace by its id_short or by its id_short path.
         The id_short path may contain :class:`~basyx.aas.model.submodel.SubmodelElementList` indices.
@@ -2028,9 +1922,7 @@ class UniqueIdShortNamespace(Namespace, metaclass=abc.ABCMeta):
                 else:
                     item = item._get_object(Referable, "id_short", id_)  # type: ignore[type-abstract]
             except ValueError as e:
-                raise ValueError(
-                    f"Cannot resolve '{id_}' at {item!r}, because it is not a numeric index!"
-                ) from e
+                raise ValueError(f"Cannot resolve '{id_}' at {item!r}, because it is not a numeric index!") from e
             except (KeyError, IndexError) as e:
                 raise KeyError(
                     "Referable with {} {} not found in {}".format(
@@ -2143,9 +2035,7 @@ class NamespaceSet(MutableSet[_NSO], Generic[_NSO]):
 
     def __init__(
         self,
-        parent: Union[
-            UniqueIdShortNamespace, UniqueSemanticIdNamespace, Qualifiable, HasExtension
-        ],
+        parent: Union[UniqueIdShortNamespace, UniqueSemanticIdNamespace, Qualifiable, HasExtension],
         attribute_names: List[Tuple[str, bool]],
         items: Iterable[_NSO] = (),
         item_add_hook: Optional[Callable[[_NSO, Iterable[_NSO]], None]] = None,
@@ -2176,9 +2066,7 @@ class NamespaceSet(MutableSet[_NSO], Generic[_NSO]):
         self.parent = parent
         parent.namespace_element_sets.append(self)
         self._backend: Dict[str, Tuple[Dict[ATTRIBUTE_TYPES, _NSO], bool]] = {}
-        self._item_add_hook: Optional[Callable[[_NSO, Iterable[_NSO]], None]] = (
-            item_add_hook
-        )
+        self._item_add_hook: Optional[Callable[[_NSO, Iterable[_NSO]], None]] = item_add_hook
         self._item_id_set_hook: Optional[Callable[[_NSO], None]] = item_id_set_hook
         self._item_id_del_hook: Optional[Callable[[_NSO], None]] = item_id_del_hook
         for name, case_sensitive in attribute_names:
@@ -2194,11 +2082,7 @@ class NamespaceSet(MutableSet[_NSO], Generic[_NSO]):
     @staticmethod
     def _get_attribute(x: object, attr_name: str, case_sensitive: bool):
         attr_value = getattr(x, attr_name)
-        return (
-            attr_value
-            if case_sensitive or not isinstance(attr_value, str)
-            else attr_value.upper()
-        )
+        return attr_value if case_sensitive or not isinstance(attr_value, str) else attr_value.upper()
 
     def get_attribute_name_list(self) -> List[str]:
         return list(self._backend.keys())
@@ -2216,9 +2100,7 @@ class NamespaceSet(MutableSet[_NSO], Generic[_NSO]):
     def __contains__(self, obj: object) -> bool:
         attr_name = next(iter(self._backend))
         try:
-            attr_value = self._get_attribute(
-                obj, attr_name, self._backend[attr_name][1]
-            )
+            attr_value = self._get_attribute(obj, attr_name, self._backend[attr_name][1])
         except AttributeError:
             return False
         return self._backend[attr_name][0].get(attr_value) is obj
@@ -2231,9 +2113,7 @@ class NamespaceSet(MutableSet[_NSO], Generic[_NSO]):
 
     def add(self, element: _NSO):
         if element.parent is not None and element.parent is not self.parent:
-            raise ValueError(
-                "Object has already a parent; it cannot belong to two namespaces."
-            )
+            raise ValueError("Object has already a parent; it cannot belong to two namespaces.")
             # TODO remove from current parent instead (allow moving)?
 
         self._execute_item_id_set_hook(element)
@@ -2242,21 +2122,15 @@ class NamespaceSet(MutableSet[_NSO], Generic[_NSO]):
 
         element.parent = self.parent
         for key_attr_name, (backend, case_sensitive) in self._backend.items():
-            backend[self._get_attribute(element, key_attr_name, case_sensitive)] = (
-                element
-            )
+            backend[self._get_attribute(element, key_attr_name, case_sensitive)] = element
 
     def _validate_namespace_constraints(self, element: _NSO):
         for set_ in self.parent.namespace_element_sets:
             for key_attr_name, (backend_dict, case_sensitive) in set_._backend.items():
                 if hasattr(element, key_attr_name):
-                    key_attr_value = self._get_attribute(
-                        element, key_attr_name, case_sensitive
-                    )
+                    key_attr_value = self._get_attribute(element, key_attr_name, case_sensitive)
                     self._check_attr_is_not_none(element, key_attr_name, key_attr_value)
-                    self._check_value_is_not_in_backend(
-                        element, key_attr_name, key_attr_value, backend_dict, set_
-                    )
+                    self._check_value_is_not_in_backend(element, key_attr_name, key_attr_value, backend_dict, set_)
 
     def _check_attr_is_not_none(self, element: _NSO, attr_name: str, attr):
         if attr is None:
@@ -2267,9 +2141,7 @@ class NamespaceSet(MutableSet[_NSO], Generic[_NSO]):
                     f"which is not allowed within a {self.parent.__class__.__name__}!",
                 )
             else:
-                raise ValueError(
-                    f"{element!r} has attribute {attr_name}=None, which is not allowed!"
-                )
+                raise ValueError(f"{element!r} has attribute {attr_name}=None, which is not allowed!")
 
     def _check_value_is_not_in_backend(
         self,
@@ -2290,9 +2162,7 @@ class NamespaceSet(MutableSet[_NSO], Generic[_NSO]):
                     f"Object with attribute (name='{attr_name}', value='{getattr(element, attr_name)}') "
                     f"is already present in another set in the same namespace"
                 )
-            raise AASConstraintViolation(
-                ATTRIBUTES_CONSTRAINT_IDS.get(attr_name, 0), text
-            )
+            raise AASConstraintViolation(ATTRIBUTES_CONSTRAINT_IDS.get(attr_name, 0), text)
 
     def _execute_item_id_set_hook(self, element: _NSO):
         if self._item_id_set_hook is not None:
@@ -2351,9 +2221,7 @@ class NamespaceSet(MutableSet[_NSO], Generic[_NSO]):
         for attr_name, (backend, case_sensitive) in self._backend.items():
             backend.clear()
 
-    def get_object_by_attribute(
-        self, attribute_name: str, attribute_value: ATTRIBUTE_TYPES
-    ) -> _NSO:
+    def get_object_by_attribute(self, attribute_name: str, attribute_value: ATTRIBUTE_TYPES) -> _NSO:
         """
         Find an object in this set by its unique attribute
 
@@ -2362,9 +2230,7 @@ class NamespaceSet(MutableSet[_NSO], Generic[_NSO]):
         backend, case_sensitive = self._backend[attribute_name]
         return backend[attribute_value if case_sensitive else attribute_value.upper()]  # type: ignore
 
-    def get(
-        self, attribute_name: str, attribute_value: str, default: Optional[_NSO] = None
-    ) -> Optional[_NSO]:
+    def get(self, attribute_name: str, attribute_value: str, default: Optional[_NSO] = None) -> Optional[_NSO]:
         """
         Find an object in this set by its attribute, with fallback parameter
 
@@ -2375,9 +2241,7 @@ class NamespaceSet(MutableSet[_NSO], Generic[_NSO]):
                  none is given.
         """
         backend, case_sensitive = self._backend[attribute_name]
-        return backend.get(
-            attribute_value if case_sensitive else attribute_value.upper(), default
-        )
+        return backend.get(attribute_value if case_sensitive else attribute_value.upper(), default)
 
     # Todo: Implement function including tests
     def update_nss_from(self, other: "NamespaceSet"):
@@ -2394,26 +2258,18 @@ class NamespaceSet(MutableSet[_NSO], Generic[_NSO]):
             try:
                 if isinstance(other_object, Referable):
                     backend, case_sensitive = self._backend["id_short"]
-                    referable = backend[
-                        other_object.id_short
-                        if case_sensitive
-                        else other_object.id_short.upper()
-                    ]
+                    referable = backend[other_object.id_short if case_sensitive else other_object.id_short.upper()]
                     referable.update_from(other_object)  # type: ignore
                 elif isinstance(other_object, Qualifier):
                     backend, case_sensitive = self._backend["type"]
                     qualifier = backend[  # noqa: F841 qualifier currently unused
-                        other_object.type
-                        if case_sensitive
-                        else other_object.type.upper()
+                        other_object.type if case_sensitive else other_object.type.upper()
                     ]
                     # qualifier.update_from(other_object) # TODO: What should happend here? Remove noqa when done
                 elif isinstance(other_object, Extension):
                     backend, case_sensitive = self._backend["name"]
                     extension = backend[  # noqa: F841 extension currently unused
-                        other_object.name
-                        if case_sensitive
-                        else other_object.name.upper()
+                        other_object.name if case_sensitive else other_object.name.upper()
                     ]
                     # extension.update_from(other_object) # TODO: What should happend here? Remove noqa when done
                 else:
@@ -2428,9 +2284,7 @@ class NamespaceSet(MutableSet[_NSO], Generic[_NSO]):
             ) in other._backend.items():
                 if attr_name is attr_name_other:
                     for item in backend.values():
-                        if not backend_other.get(
-                            self._get_attribute(item, attr_name, case_sensitive)
-                        ):
+                        if not backend_other.get(self._get_attribute(item, attr_name, case_sensitive)):
                             # referable does not exist in the other NamespaceSet
                             objects_to_remove.append(item)
         for object_to_add in objects_to_add:
@@ -2452,9 +2306,7 @@ class OrderedNamespaceSet(NamespaceSet[_NSO], MutableSequence[_NSO], Generic[_NS
 
     def __init__(
         self,
-        parent: Union[
-            UniqueIdShortNamespace, UniqueSemanticIdNamespace, Qualifiable, HasExtension
-        ],
+        parent: Union[UniqueIdShortNamespace, UniqueSemanticIdNamespace, Qualifiable, HasExtension],
         attribute_names: List[Tuple[str, bool]],
         items: Iterable[_NSO] = (),
         item_add_hook: Optional[Callable[[_NSO, Iterable[_NSO]], None]] = None,
@@ -2610,12 +2462,8 @@ class SpecificAssetId(HasSemantics):
         super().__init__()
         if value == "":
             raise ValueError("value is not allowed to be an empty string")
-        _string_constraints.check_label_type(
-            name, attribute=f"{type(self).__name__}.name"
-        )
-        _string_constraints.check_identifier(
-            value, attribute=f"{type(self).__name__}.value"
-        )
+        _string_constraints.check_label_type(name, attribute=f"{type(self).__name__}.name")
+        _string_constraints.check_identifier(value, attribute=f"{type(self).__name__}.value")
         self.name: LabelType
         self.value: Identifier
         self.external_subject_id: ExternalReference
@@ -2632,11 +2480,7 @@ class SpecificAssetId(HasSemantics):
         # HasSemantics.__init__ sets the parent attribute to None, so that has to be possible. It needs to be set
         # because its value is checked in the semantic_id setter and since every subclass of HasSemantics is expected
         # to have this attribute. Additionally, the protected _semantic_id attribute must be settable.
-        if (
-            key == "_semantic_id"
-            or key == "_supplemental_semantic_id"
-            or (key == "parent" and value is None)
-        ):
+        if key == "_semantic_id" or key == "_supplemental_semantic_id" or (key == "parent" and value is None):
             return super(HasSemantics, self).__setattr__(key, value)
         raise AttributeError("SpecificAssetId is immutable")
 
@@ -2678,9 +2522,7 @@ class AASConstraintViolation(Exception):
 
     def __init__(self, constraint_id: int, message: str):
         self.constraint_id: int = constraint_id
-        self.message: str = (
-            message + " (Constraint AASd-" + str(constraint_id).zfill(3) + ")"
-        )
+        self.message: str = message + " (Constraint AASd-" + str(constraint_id).zfill(3) + ")"
         super().__init__(self.message)
 
 
@@ -2826,9 +2668,7 @@ class DataSpecificationIEC61360(DataSpecificationContent):
     def _get_source_of_definition(self):
         return self._source_of_definition
 
-    source_of_definition = property(
-        _get_source_of_definition, _set_source_of_definition
-    )
+    source_of_definition = property(_get_source_of_definition, _set_source_of_definition)
 
     def _set_symbol(self, symbol: Optional[str]):
         """

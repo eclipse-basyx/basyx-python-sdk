@@ -19,7 +19,8 @@ from werkzeug.test import Client
 
 from ..format_utils import AssertResponseMixin, FormatClient
 
-T = TypeVar('T')
+T = TypeVar("T")
+
 
 class RepositoryEndpointTestBase(AssertResponseMixin):
     object_store: model.SetIdentifiableStore[Identifiable]
@@ -41,7 +42,10 @@ class RepositoryEndpointTestBase(AssertResponseMixin):
         self.file_store.reset_mock()
 
     def assert_extent_toggles_blob_value(
-        self, format_client: FormatClient, path: str, locate_blob: Callable[[Any], Any],
+        self,
+        format_client: FormatClient,
+        path: str,
+        locate_blob: Callable[[Any], Any],
     ) -> None:
         """
         Ensures the BLOB value is only serialized with ``extent=WithBLOBValue``. ``WithoutBLOBValue`` is the default.

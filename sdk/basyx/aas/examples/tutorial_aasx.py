@@ -75,9 +75,7 @@ file_store = aasx.DictSupplementaryFileContainer()
 # specification of the MIME type ("content type") of every single file within the package.)
 
 with open(Path(__file__).parent / "data" / "TestFile.pdf", "rb") as f:
-    actual_file_name = file_store.add_file(
-        "/aasx/suppl/MyExampleFile.pdf", f, "application/pdf"
-    )
+    actual_file_name = file_store.add_file("/aasx/suppl/MyExampleFile.pdf", f, "application/pdf")
 
 
 # With the actual_file_name in the SupplementaryFileContainer, we can create a reference to that file in our AAS
@@ -125,8 +123,8 @@ with aasx.AASXWriter("MyAASXPackage.aasx") as writer:
     # ATTENTION: As of Version 3.0 RC01 of Details of the Asset Administration Shell, it is no longer valid to add more
     # than one "aas-spec" part (JSON/XML part with AAS objects) to an AASX package. Thus, `write_all_aas_objects` SHALL
     # only be used as an alternative to `write_aas` and SHALL only be called once!
-    identifiables_to_be_written: model.DictIdentifiableStore[model.Identifiable] = (
-        model.DictIdentifiableStore([unrelated_submodel])
+    identifiables_to_be_written: model.DictIdentifiableStore[model.Identifiable] = model.DictIdentifiableStore(
+        [unrelated_submodel]
     )
     writer.write_all_aas_objects(
         part_name="/aasx/my_aas_part.xml",
@@ -151,9 +149,7 @@ with aasx.AASXWriter("MyAASXPackage.aasx") as writer:
 
 # Let's read the AASX package file, we have just written.
 # We'll use a fresh IdentifiableStore and SupplementaryFileContainer to read AAS objects and auxiliary files into.
-new_identifiable_store: model.DictIdentifiableStore[model.Identifiable] = (
-    model.DictIdentifiableStore()
-)
+new_identifiable_store: model.DictIdentifiableStore[model.Identifiable] = model.DictIdentifiableStore()
 new_file_store = aasx.DictSupplementaryFileContainer()
 
 # Again, we need to use the AASXReader as a context manager (or call `.close()` in the end) to make sure the AASX

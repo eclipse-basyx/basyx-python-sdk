@@ -17,27 +17,17 @@ class TestIntTypes(unittest.TestCase):
     def test_parse_int(self) -> None:
         self.assertEqual(5, model.datatypes.from_xsd("5", model.datatypes.Integer))
         self.assertEqual(6, model.datatypes.from_xsd("6", model.datatypes.Byte))
-        self.assertEqual(
-            7, model.datatypes.from_xsd("7", model.datatypes.NonNegativeInteger)
-        )
+        self.assertEqual(7, model.datatypes.from_xsd("7", model.datatypes.NonNegativeInteger))
         self.assertEqual(8, model.datatypes.from_xsd("8", model.datatypes.Long))
         self.assertEqual(9, model.datatypes.from_xsd("9", model.datatypes.Int))
         self.assertEqual(10, model.datatypes.from_xsd("10", model.datatypes.Short))
         self.assertEqual(
             -123456789012345678901234567890,
-            model.datatypes.from_xsd(
-                "-123456789012345678901234567890", model.datatypes.Integer
-            ),
+            model.datatypes.from_xsd("-123456789012345678901234567890", model.datatypes.Integer),
         )
-        self.assertEqual(
-            2147483647, model.datatypes.from_xsd("2147483647", model.datatypes.Int)
-        )
-        self.assertEqual(
-            -2147483648, model.datatypes.from_xsd("-2147483648", model.datatypes.Int)
-        )
-        self.assertEqual(
-            -32768, model.datatypes.from_xsd("-32768", model.datatypes.Short)
-        )
+        self.assertEqual(2147483647, model.datatypes.from_xsd("2147483647", model.datatypes.Int))
+        self.assertEqual(-2147483648, model.datatypes.from_xsd("-2147483648", model.datatypes.Int))
+        self.assertEqual(-32768, model.datatypes.from_xsd("-32768", model.datatypes.Short))
         self.assertEqual(-128, model.datatypes.from_xsd("-128", model.datatypes.Byte))
         self.assertEqual(
             -9223372036854775808,
@@ -47,9 +37,7 @@ class TestIntTypes(unittest.TestCase):
     def test_serialize_int(self) -> None:
         self.assertEqual("5", model.datatypes.xsd_repr(model.datatypes.Integer(5)))
         self.assertEqual("6", model.datatypes.xsd_repr(model.datatypes.Byte(6)))
-        self.assertEqual(
-            "7", model.datatypes.xsd_repr(model.datatypes.NonNegativeInteger(7))
-        )
+        self.assertEqual("7", model.datatypes.xsd_repr(model.datatypes.NonNegativeInteger(7)))
         self.assertEqual("-128", model.datatypes.xsd_repr(model.datatypes.Byte(-128)))
 
     def test_range_error(self) -> None:
@@ -61,34 +49,22 @@ class TestIntTypes(unittest.TestCase):
         )
         with self.assertRaises(ValueError) as cm:
             model.datatypes.Byte(128)
-        self.assertEqual(
-            "128 is out of the allowed range for type Byte", str(cm.exception)
-        )
+        self.assertEqual("128 is out of the allowed range for type Byte", str(cm.exception))
         with self.assertRaises(ValueError) as cm:
             model.datatypes.UnsignedByte(256)
-        self.assertEqual(
-            "256 is out of the allowed range for type UnsignedByte", str(cm.exception)
-        )
+        self.assertEqual("256 is out of the allowed range for type UnsignedByte", str(cm.exception))
         with self.assertRaises(ValueError) as cm:
             model.datatypes.UnsignedByte(1000)
-        self.assertEqual(
-            "1000 is out of the allowed range for type UnsignedByte", str(cm.exception)
-        )
+        self.assertEqual("1000 is out of the allowed range for type UnsignedByte", str(cm.exception))
         with self.assertRaises(ValueError) as cm:
             model.datatypes.PositiveInteger(0)
-        self.assertEqual(
-            "0 is out of the allowed range for type PositiveInteger", str(cm.exception)
-        )
+        self.assertEqual("0 is out of the allowed range for type PositiveInteger", str(cm.exception))
         with self.assertRaises(ValueError) as cm:
             model.datatypes.Int(2147483648)
-        self.assertEqual(
-            "2147483648 is out of the allowed range for type Int", str(cm.exception)
-        )
+        self.assertEqual("2147483648 is out of the allowed range for type Int", str(cm.exception))
         with self.assertRaises(ValueError) as cm:
             model.datatypes.Long(2**63)
-        self.assertEqual(
-            str(2**63) + " is out of the allowed range for type Long", str(cm.exception)
-        )
+        self.assertEqual(str(2**63) + " is out of the allowed range for type Long", str(cm.exception))
 
     def test_trivial_cast(self) -> None:
         val = model.datatypes.trivial_cast(5, model.datatypes.UnsignedByte)
@@ -101,17 +77,13 @@ class TestIntTypes(unittest.TestCase):
 
         with self.assertRaises(ValueError) as cm:
             model.datatypes.trivial_cast(-7, model.datatypes.PositiveInteger)
-        self.assertEqual(
-            "-7 is out of the allowed range for type PositiveInteger", str(cm.exception)
-        )
+        self.assertEqual("-7 is out of the allowed range for type PositiveInteger", str(cm.exception))
         with self.assertRaises(TypeError) as cm_2:
             model.datatypes.trivial_cast(6.7, model.datatypes.Integer)
         self.assertEqual("6.7 cannot be trivially casted into int", str(cm_2.exception))
         with self.assertRaises(TypeError) as cm_2:
             model.datatypes.trivial_cast("17", model.datatypes.Int)
-        self.assertEqual(
-            "'17' cannot be trivially casted into Int", str(cm_2.exception)
-        )
+        self.assertEqual("'17' cannot be trivially casted into Int", str(cm_2.exception))
 
 
 class TestStringTypes(unittest.TestCase):
@@ -119,27 +91,17 @@ class TestStringTypes(unittest.TestCase):
         self.assertEqual("abc", model.datatypes.NormalizedString("abc"))
         with self.assertRaises(ValueError) as cm:
             model.datatypes.NormalizedString("ab\nc")
-        self.assertEqual(
-            "\\r, \\n and \\t are not allowed in NormalizedStrings", str(cm.exception)
-        )
+        self.assertEqual("\\r, \\n and \\t are not allowed in NormalizedStrings", str(cm.exception))
         with self.assertRaises(ValueError) as cm:
             model.datatypes.NormalizedString("ab\tc")
-        self.assertEqual(
-            "\\r, \\n and \\t are not allowed in NormalizedStrings", str(cm.exception)
-        )
-        self.assertEqual(
-            "abc", model.datatypes.NormalizedString.from_string("a\r\nb\tc")
-        )
+        self.assertEqual("\\r, \\n and \\t are not allowed in NormalizedStrings", str(cm.exception))
+        self.assertEqual("abc", model.datatypes.NormalizedString.from_string("a\r\nb\tc"))
 
     def test_serialize(self) -> None:
         self.assertEqual("abc", model.datatypes.from_xsd("abc", model.datatypes.String))
-        self.assertEqual(
-            "abc", model.datatypes.from_xsd("abc", model.datatypes.NormalizedString)
-        )
+        self.assertEqual("abc", model.datatypes.from_xsd("abc", model.datatypes.NormalizedString))
         self.assertEqual("abc", model.datatypes.xsd_repr(model.datatypes.String("abc")))
-        self.assertEqual(
-            "abc", model.datatypes.xsd_repr(model.datatypes.NormalizedString("abc"))
-        )
+        self.assertEqual("abc", model.datatypes.xsd_repr(model.datatypes.NormalizedString("abc")))
 
 
 class TestDateTimeTypes(unittest.TestCase):
@@ -162,9 +124,7 @@ class TestDateTimeTypes(unittest.TestCase):
             model.datatypes.from_xsd("-P1347M", model.datatypes.Duration),
         )
         self.assertEqual(
-            dateutil.relativedelta.relativedelta(
-                years=1, months=2, days=3, hours=10, minutes=30
-            ),
+            dateutil.relativedelta.relativedelta(years=1, months=2, days=3, hours=10, minutes=30),
             model.datatypes.from_xsd("P1Y2M3DT10H30M", model.datatypes.Duration),
         )
         with self.assertRaises(ValueError) as cm:
@@ -174,9 +134,7 @@ class TestDateTimeTypes(unittest.TestCase):
     def test_serialize_duration(self) -> None:
         self.assertEqual(
             "P1Y2MT2H",
-            model.datatypes.xsd_repr(
-                dateutil.relativedelta.relativedelta(years=1, months=2, hours=2)
-            ),
+            model.datatypes.xsd_repr(dateutil.relativedelta.relativedelta(years=1, months=2, hours=2)),
         )
         self.assertEqual(
             "P112Y3M",
@@ -184,25 +142,19 @@ class TestDateTimeTypes(unittest.TestCase):
         )
         self.assertEqual(
             "-P112Y3M",
-            model.datatypes.xsd_repr(
-                dateutil.relativedelta.relativedelta(months=-1347)
-            ),
+            model.datatypes.xsd_repr(dateutil.relativedelta.relativedelta(months=-1347)),
         )
         self.assertEqual(
             "P1Y2M3DT10H30M",
             model.datatypes.xsd_repr(
-                dateutil.relativedelta.relativedelta(
-                    years=1, months=2, days=3, hours=10, minutes=30
-                )
+                dateutil.relativedelta.relativedelta(years=1, months=2, days=3, hours=10, minutes=30)
             ),
         )
         zero_val = model.datatypes.xsd_repr(dateutil.relativedelta.relativedelta())
         self.assertGreaterEqual(len(zero_val), 3)
         self.assertEqual("P", zero_val[0])
         with self.assertRaises(ValueError) as cm:
-            model.datatypes.xsd_repr(
-                dateutil.relativedelta.relativedelta(months=-5, days=3)
-            )
+            model.datatypes.xsd_repr(dateutil.relativedelta.relativedelta(months=-5, days=3))
         self.assertEqual(
             "Relative Durations with mixed signs are not allowed according to XSD.",
             str(cm.exception),
@@ -218,15 +170,11 @@ class TestDateTimeTypes(unittest.TestCase):
             model.datatypes.from_xsd("2020-01-24Z", model.datatypes.Date),
         )
         self.assertEqual(
-            model.datatypes.Date(
-                2020, 1, 24, datetime.timezone(datetime.timedelta(hours=11, minutes=20))
-            ),
+            model.datatypes.Date(2020, 1, 24, datetime.timezone(datetime.timedelta(hours=11, minutes=20))),
             model.datatypes.from_xsd("2020-01-24+11:20", model.datatypes.Date),
         )
         self.assertEqual(
-            model.datatypes.Date(
-                2020, 1, 24, datetime.timezone(datetime.timedelta(hours=-8))
-            ),
+            model.datatypes.Date(2020, 1, 24, datetime.timezone(datetime.timedelta(hours=-8))),
             model.datatypes.from_xsd("2020-01-24-08:00", model.datatypes.Date),
         )
         with self.assertRaises(ValueError) as cm:
@@ -238,17 +186,13 @@ class TestDateTimeTypes(unittest.TestCase):
         with self.assertRaises(NotImplementedError):
             model.datatypes.from_xsd("-2020-01-24", model.datatypes.Date)
         with self.assertRaises(NotImplementedError):
-            model.datatypes.from_xsd(f"{datetime.MAXYEAR+1}-01-24", model.datatypes.Date)
+            model.datatypes.from_xsd(f"{datetime.MAXYEAR + 1}-01-24", model.datatypes.Date)
 
     def test_serialize_date(self) -> None:
-        self.assertEqual(
-            "2020-01-24", model.datatypes.xsd_repr(model.datatypes.Date(2020, 1, 24))
-        )
+        self.assertEqual("2020-01-24", model.datatypes.xsd_repr(model.datatypes.Date(2020, 1, 24)))
         self.assertEqual(
             "2020-01-24Z",
-            model.datatypes.xsd_repr(
-                model.datatypes.Date(2020, 1, 24, datetime.timezone.utc)
-            ),
+            model.datatypes.xsd_repr(model.datatypes.Date(2020, 1, 24, datetime.timezone.utc)),
         )
         self.assertEqual(
             "2020-01-24+11:20",
@@ -319,9 +263,7 @@ class TestDateTimeTypes(unittest.TestCase):
         self.assertEqual("Value is not a valid XSD GMonthDay string", str(cm.exception))
         with self.assertRaises(ValueError) as cm:
             model.datatypes.from_xsd("10-10", model.datatypes.GYearMonth)
-        self.assertEqual(
-            "Value is not a valid XSD GYearMonth string", str(cm.exception)
-        )
+        self.assertEqual("Value is not a valid XSD GYearMonth string", str(cm.exception))
 
     def test_partial_dates_negative_year_into_date(self) -> None:
         # Python's `datetime` library does not support negative years. Converting a G-Class with a negative year into a
@@ -338,7 +280,7 @@ class TestDateTimeTypes(unittest.TestCase):
             )
 
     def test_partial_dates_max_year_into_date(self) -> None:
-        for value in (model.datatypes.GYear(datetime.MAXYEAR+1), model.datatypes.GYearMonth(datetime.MAXYEAR+1, 1)):
+        for value in (model.datatypes.GYear(datetime.MAXYEAR + 1), model.datatypes.GYearMonth(datetime.MAXYEAR + 1, 1)):
             with self.assertRaises(ValueError) as cm:
                 value.into_date()
             self.assertEqual("Year of date exceeds Python's datetime.MAXYEAR.", str(cm.exception))
@@ -354,14 +296,10 @@ class TestDateTimeTypes(unittest.TestCase):
         self.assertEqual("2019", model.datatypes.xsd_repr(model.datatypes.GYear(2019)))
         self.assertEqual(
             "2019Z",
-            model.datatypes.xsd_repr(
-                model.datatypes.GYear(2019, datetime.timezone.utc)
-            ),
+            model.datatypes.xsd_repr(model.datatypes.GYear(2019, datetime.timezone.utc)),
         )
         self.assertEqual("--07", model.datatypes.xsd_repr(model.datatypes.GMonth(7)))
-        self.assertEqual(
-            "2020-05", model.datatypes.xsd_repr(model.datatypes.GYearMonth(2020, 5))
-        )
+        self.assertEqual("2020-05", model.datatypes.xsd_repr(model.datatypes.GYearMonth(2020, 5)))
         self.assertEqual(
             "2020-05-05:15",
             model.datatypes.xsd_repr(
@@ -372,16 +310,10 @@ class TestDateTimeTypes(unittest.TestCase):
                 )
             ),
         )
-        self.assertEqual(
-            "--12-06", model.datatypes.xsd_repr(model.datatypes.GMonthDay(12, 6))
-        )
+        self.assertEqual("--12-06", model.datatypes.xsd_repr(model.datatypes.GMonthDay(12, 6)))
         self.assertEqual(
             "--12-06+07:00",
-            model.datatypes.xsd_repr(
-                model.datatypes.GMonthDay(
-                    12, 6, datetime.timezone(datetime.timedelta(hours=7))
-                )
-            ),
+            model.datatypes.xsd_repr(model.datatypes.GMonthDay(12, 6, datetime.timezone(datetime.timedelta(hours=7)))),
         )
         self.assertEqual("---23", model.datatypes.xsd_repr(model.datatypes.GDay(23)))
 
@@ -404,9 +336,7 @@ class TestDateTimeTypes(unittest.TestCase):
                 17,
                 tzinfo=datetime.timezone(datetime.timedelta(hours=1)),
             ),
-            model.datatypes.from_xsd(
-                "2020-01-24T15:25:17+01:00", model.datatypes.DateTime
-            ),
+            model.datatypes.from_xsd("2020-01-24T15:25:17+01:00", model.datatypes.DateTime),
         )
         self.assertEqual(
             datetime.datetime(
@@ -418,14 +348,10 @@ class TestDateTimeTypes(unittest.TestCase):
                 17,
                 tzinfo=datetime.timezone(datetime.timedelta(minutes=-20)),
             ),
-            model.datatypes.from_xsd(
-                "2020-01-24T15:25:17-00:20", model.datatypes.DateTime
-            ),
+            model.datatypes.from_xsd("2020-01-24T15:25:17-00:20", model.datatypes.DateTime),
         )
         with self.assertRaises(ValueError) as cm:
-            model.datatypes.from_xsd(
-                "--2020-01-24T15:25:17-00:20", model.datatypes.DateTime
-            )
+            model.datatypes.from_xsd("--2020-01-24T15:25:17-00:20", model.datatypes.DateTime)
         self.assertEqual(
             "--2020-01-24T15:25:17-00:20 is not a valid XSD datetime string",
             str(cm.exception),
@@ -433,11 +359,9 @@ class TestDateTimeTypes(unittest.TestCase):
         with self.assertRaises(ValueError):
             model.datatypes.from_xsd("02020-01-24T15:25:17", model.datatypes.DateTime)
         with self.assertRaises(NotImplementedError):
-            model.datatypes.from_xsd(
-                "-2020-01-24T15:25:17+01:00", model.datatypes.DateTime
-            )
+            model.datatypes.from_xsd("-2020-01-24T15:25:17+01:00", model.datatypes.DateTime)
         with self.assertRaises(NotImplementedError):
-            model.datatypes.from_xsd(f"{datetime.MAXYEAR+1}-01-24T15:25:17", model.datatypes.DateTime)
+            model.datatypes.from_xsd(f"{datetime.MAXYEAR + 1}-01-24T15:25:17", model.datatypes.DateTime)
 
     def test_serialize_datetime(self) -> None:
         self.assertEqual(
@@ -446,11 +370,7 @@ class TestDateTimeTypes(unittest.TestCase):
         )
         self.assertEqual(
             "2020-01-24T15:25:17+00:00",
-            model.datatypes.xsd_repr(
-                model.datatypes.DateTime(
-                    2020, 1, 24, 15, 25, 17, tzinfo=datetime.timezone.utc
-                )
-            ),
+            model.datatypes.xsd_repr(model.datatypes.DateTime(2020, 1, 24, 15, 25, 17, tzinfo=datetime.timezone.utc)),
         )
         self.assertEqual(
             "2020-01-24T15:25:17+01:00",
@@ -501,21 +421,15 @@ class TestDateTimeTypes(unittest.TestCase):
             model.datatypes.from_xsd("15:25:17.25+01:00", model.datatypes.Time),
         )
         self.assertEqual(
-            datetime.time(
-                15, 25, 17, tzinfo=datetime.timezone(datetime.timedelta(minutes=-20))
-            ),
+            datetime.time(15, 25, 17, tzinfo=datetime.timezone(datetime.timedelta(minutes=-20))),
             model.datatypes.from_xsd("15:25:17-00:20", model.datatypes.Time),
         )
 
     def test_serialize_time(self) -> None:
-        self.assertEqual(
-            "15:25:17", model.datatypes.xsd_repr(datetime.time(15, 25, 17))
-        )
+        self.assertEqual("15:25:17", model.datatypes.xsd_repr(datetime.time(15, 25, 17)))
         self.assertEqual(
             "15:25:17+00:00",
-            model.datatypes.xsd_repr(
-                datetime.time(15, 25, 17, tzinfo=datetime.timezone.utc)
-            ),
+            model.datatypes.xsd_repr(datetime.time(15, 25, 17, tzinfo=datetime.timezone.utc)),
         )
         self.assertEqual(
             "15:25:17.250000+01:00",
@@ -533,9 +447,7 @@ class TestDateTimeTypes(unittest.TestCase):
     def test_parse_datetime_midnight_24(self) -> None:
         res = model.datatypes.from_xsd("2020-01-24T24:00:00", model.datatypes.DateTime)
         self.assertEqual(datetime.datetime(2020, 1, 25, 0, 0, 0), res)
-        res_tz = model.datatypes.from_xsd(
-            "2020-01-24T24:00:00Z", model.datatypes.DateTime
-        )
+        res_tz = model.datatypes.from_xsd("2020-01-24T24:00:00Z", model.datatypes.DateTime)
         self.assertEqual(
             datetime.datetime(2020, 1, 25, 0, 0, 0, tzinfo=datetime.timezone.utc),
             res_tz,
@@ -544,9 +456,7 @@ class TestDateTimeTypes(unittest.TestCase):
     def test_parse_datetime_midnight_24_invalid(self) -> None:
         with self.assertRaises(ValueError) as cm:
             model.datatypes.from_xsd("2020-01-24T24:01:00", model.datatypes.DateTime)
-        self.assertEqual(
-            "2020-01-24T24:01:00 is not a valid xsd:datetime.", str(cm.exception)
-        )
+        self.assertEqual("2020-01-24T24:01:00 is not a valid xsd:datetime.", str(cm.exception))
 
     def test_parse_time_midnight_24(self) -> None:
         res = model.datatypes.from_xsd("24:00:00", model.datatypes.Time)
@@ -558,27 +468,19 @@ class TestDateTimeTypes(unittest.TestCase):
         self.assertEqual("24:00:01 is not a valid xsd:time.", str(cm.exception))
 
     def test_trivial_cast(self) -> None:
-        val = model.datatypes.trivial_cast(
-            datetime.date(2017, 11, 13), model.datatypes.Date
-        )
+        val = model.datatypes.trivial_cast(datetime.date(2017, 11, 13), model.datatypes.Date)
         self.assertEqual(model.datatypes.Date(2017, 11, 13), val)
         self.assertIsInstance(val, model.datatypes.Date)
         with self.assertRaises(TypeError) as cm:
             model.datatypes.trivial_cast("2017-25-13", model.datatypes.Date)
-        self.assertEqual(
-            "'2017-25-13' cannot be trivially casted into Date", str(cm.exception)
-        )
+        self.assertEqual("'2017-25-13' cannot be trivially casted into Date", str(cm.exception))
 
 
 class TestBoolType(unittest.TestCase):
     def test_parse_bool(self) -> None:
-        self.assertEqual(
-            True, model.datatypes.from_xsd("true", model.datatypes.Boolean)
-        )
+        self.assertEqual(True, model.datatypes.from_xsd("true", model.datatypes.Boolean))
         self.assertEqual(True, model.datatypes.from_xsd("1", model.datatypes.Boolean))
-        self.assertEqual(
-            False, model.datatypes.from_xsd("false", model.datatypes.Boolean)
-        )
+        self.assertEqual(False, model.datatypes.from_xsd("false", model.datatypes.Boolean))
         self.assertEqual(False, model.datatypes.from_xsd("0", model.datatypes.Boolean))
         with self.assertRaises(ValueError) as cm:
             model.datatypes.from_xsd("TRUE", model.datatypes.Boolean)
@@ -621,18 +523,12 @@ class TestFloatType(unittest.TestCase):
     def test_float(self) -> None:
         self.assertEqual(5.1, model.datatypes.from_xsd("5.1", model.datatypes.Double))
         self.assertEqual(-7.0, model.datatypes.from_xsd("-7", model.datatypes.Double))
-        self.assertEqual(
-            5300, model.datatypes.from_xsd("5.3E3", model.datatypes.Double)
-        )
+        self.assertEqual(5300, model.datatypes.from_xsd("5.3E3", model.datatypes.Double))
         self.assertTrue(
             math.isnan(model.datatypes.from_xsd("NaN", model.datatypes.Double))  # type: ignore
         )
-        self.assertEqual(
-            float("inf"), model.datatypes.from_xsd("INF", model.datatypes.Double)
-        )
-        self.assertEqual(
-            float("-inf"), model.datatypes.from_xsd("-INF", model.datatypes.Double)
-        )
+        self.assertEqual(float("inf"), model.datatypes.from_xsd("INF", model.datatypes.Double))
+        self.assertEqual(float("-inf"), model.datatypes.from_xsd("-INF", model.datatypes.Double))
 
         self.assertEqual("5.1", model.datatypes.xsd_repr(5.1))
         self.assertEqual("-7.0", model.datatypes.xsd_repr(-7.0))
@@ -653,6 +549,4 @@ class TestDecimalType(unittest.TestCase):
         self.assertEqual("Cannot convert 'foo' to Decimal!", str(cm.exception))
 
     def test_serialize_decimal(self) -> None:
-        self.assertEqual(
-            "0.1", model.datatypes.xsd_repr(model.datatypes.Decimal("0.1"))
-        )
+        self.assertEqual("0.1", model.datatypes.xsd_repr(model.datatypes.Decimal("0.1")))

@@ -20,38 +20,44 @@ class TestPathJsonEncoder(unittest.TestCase):
         out_str = json.dumps(self.submodel, cls=PathJsonEncoder)
         parsed_output = json.loads(out_str)
 
-        self.assertCountEqual([
-            "ExampleRelationshipElement",
-            "ExampleAnnotatedRelationshipElement",
-            "ExampleAnnotatedRelationshipElement.ExampleAnnotatedRange",
-            "ExampleAnnotatedRelationshipElement.ExampleAnnotatedProperty",
-            "ExampleOperation",
-            "ExampleCapability",
-            "ExampleBasicEventElement",
-            "ExampleSubmodelCollection",
-            "ExampleSubmodelCollection.ExampleBlob",
-            "ExampleSubmodelCollection.ExampleFile",
-            "ExampleSubmodelCollection.ExampleFileURI",
-            "ExampleSubmodelCollection.ExampleMultiLanguageProperty",
-            "ExampleSubmodelCollection.ExampleRange",
-            "ExampleSubmodelCollection.ExampleReferenceElement",
-            "ExampleSubmodelCollection.ExampleSubmodelList",
-            "ExampleSubmodelCollection.ExampleSubmodelList[0]",
-            "ExampleSubmodelCollection.ExampleSubmodelList[1]",
-        ], parsed_output)
+        self.assertCountEqual(
+            [
+                "ExampleRelationshipElement",
+                "ExampleAnnotatedRelationshipElement",
+                "ExampleAnnotatedRelationshipElement.ExampleAnnotatedRange",
+                "ExampleAnnotatedRelationshipElement.ExampleAnnotatedProperty",
+                "ExampleOperation",
+                "ExampleCapability",
+                "ExampleBasicEventElement",
+                "ExampleSubmodelCollection",
+                "ExampleSubmodelCollection.ExampleBlob",
+                "ExampleSubmodelCollection.ExampleFile",
+                "ExampleSubmodelCollection.ExampleFileURI",
+                "ExampleSubmodelCollection.ExampleMultiLanguageProperty",
+                "ExampleSubmodelCollection.ExampleRange",
+                "ExampleSubmodelCollection.ExampleReferenceElement",
+                "ExampleSubmodelCollection.ExampleSubmodelList",
+                "ExampleSubmodelCollection.ExampleSubmodelList[0]",
+                "ExampleSubmodelCollection.ExampleSubmodelList[1]",
+            ],
+            parsed_output,
+        )
 
     def test_submodel_core_ok(self):
         out_str = json.dumps(self.submodel, cls=PathJsonEncoder, deep=False)
         parsed_output = json.loads(out_str)
 
-        self.assertCountEqual([
-            "ExampleRelationshipElement",
-            "ExampleAnnotatedRelationshipElement",
-            "ExampleOperation",
-            "ExampleCapability",
-            "ExampleBasicEventElement",
-            "ExampleSubmodelCollection",
-        ], parsed_output)
+        self.assertCountEqual(
+            [
+                "ExampleRelationshipElement",
+                "ExampleAnnotatedRelationshipElement",
+                "ExampleOperation",
+                "ExampleCapability",
+                "ExampleBasicEventElement",
+                "ExampleSubmodelCollection",
+            ],
+            parsed_output,
+        )
 
     def test_deep_is_default_ok(self):
         deep_output = json.loads(json.dumps(self.submodel, cls=PathJsonEncoder, deep=True))
@@ -67,23 +73,26 @@ class TestPathJsonEncoder(unittest.TestCase):
         out_str = json.dumps(submodel, cls=PathJsonEncoder)
         parsed_output = json.loads(out_str)
 
-        self.assertCountEqual([
-            "ExampleRelationshipElement",
-            "ExampleAnnotatedRelationshipElement",
-            "ExampleOperation",
-            "ExampleCapability",
-            "ExampleBasicEventElement",
-            "ExampleSubmodelList",
-            "ExampleSubmodelList[0]",
-            "ExampleSubmodelList[0].ExampleBlob",
-            "ExampleSubmodelList[0].ExampleFile",
-            "ExampleSubmodelList[0].ExampleMultiLanguageProperty",
-            "ExampleSubmodelList[0].ExampleProperty",
-            "ExampleSubmodelList[0].ExampleRange",
-            "ExampleSubmodelList[0].ExampleReferenceElement",
-            "ExampleSubmodelList[1]",
-            "ExampleSubmodelList2",
-        ], parsed_output)
+        self.assertCountEqual(
+            [
+                "ExampleRelationshipElement",
+                "ExampleAnnotatedRelationshipElement",
+                "ExampleOperation",
+                "ExampleCapability",
+                "ExampleBasicEventElement",
+                "ExampleSubmodelList",
+                "ExampleSubmodelList[0]",
+                "ExampleSubmodelList[0].ExampleBlob",
+                "ExampleSubmodelList[0].ExampleFile",
+                "ExampleSubmodelList[0].ExampleMultiLanguageProperty",
+                "ExampleSubmodelList[0].ExampleProperty",
+                "ExampleSubmodelList[0].ExampleRange",
+                "ExampleSubmodelList[0].ExampleReferenceElement",
+                "ExampleSubmodelList[1]",
+                "ExampleSubmodelList2",
+            ],
+            parsed_output,
+        )
 
     def test_empty_submodel_ok(self):
         submodel = example_aas_mandatory_attributes.create_example_empty_submodel()
@@ -94,9 +103,9 @@ class TestPathJsonEncoder(unittest.TestCase):
         self.assertEqual([], parsed_output)
 
     def test_submodel_element_collection_without_id_short_fail(self):
-        smc = model.SubmodelElementCollection(None, value=[
-            model.Property("example", value_type=model.datatypes.String, value="Test")
-        ])
+        smc = model.SubmodelElementCollection(
+            None, value=[model.Property("example", value_type=model.datatypes.String, value="Test")]
+        )
 
         with self.assertRaises(ValueError):
             json.dumps(smc, cls=PathJsonEncoder)
@@ -107,18 +116,21 @@ class TestPathJsonEncoder(unittest.TestCase):
         out_str = json.dumps(smc, cls=PathJsonEncoder)
         parsed_output = json.loads(out_str)
 
-        self.assertCountEqual([
-            "ExampleSubmodelCollection",
-            "ExampleSubmodelCollection.ExampleBlob",
-            "ExampleSubmodelCollection.ExampleFile",
-            "ExampleSubmodelCollection.ExampleFileURI",
-            "ExampleSubmodelCollection.ExampleMultiLanguageProperty",
-            "ExampleSubmodelCollection.ExampleRange",
-            "ExampleSubmodelCollection.ExampleReferenceElement",
-            "ExampleSubmodelCollection.ExampleSubmodelList",
-            "ExampleSubmodelCollection.ExampleSubmodelList[0]",
-            "ExampleSubmodelCollection.ExampleSubmodelList[1]",
-        ], parsed_output)
+        self.assertCountEqual(
+            [
+                "ExampleSubmodelCollection",
+                "ExampleSubmodelCollection.ExampleBlob",
+                "ExampleSubmodelCollection.ExampleFile",
+                "ExampleSubmodelCollection.ExampleFileURI",
+                "ExampleSubmodelCollection.ExampleMultiLanguageProperty",
+                "ExampleSubmodelCollection.ExampleRange",
+                "ExampleSubmodelCollection.ExampleReferenceElement",
+                "ExampleSubmodelCollection.ExampleSubmodelList",
+                "ExampleSubmodelCollection.ExampleSubmodelList[0]",
+                "ExampleSubmodelCollection.ExampleSubmodelList[1]",
+            ],
+            parsed_output,
+        )
 
     def test_submodel_element_collection_core_ok(self):
         smc = self.submodel.get_referable("ExampleSubmodelCollection")
@@ -126,16 +138,19 @@ class TestPathJsonEncoder(unittest.TestCase):
         out_str = json.dumps(smc, cls=PathJsonEncoder, deep=False)
         parsed_output = json.loads(out_str)
 
-        self.assertCountEqual([
-            "ExampleSubmodelCollection",
-            "ExampleSubmodelCollection.ExampleBlob",
-            "ExampleSubmodelCollection.ExampleFile",
-            "ExampleSubmodelCollection.ExampleFileURI",
-            "ExampleSubmodelCollection.ExampleMultiLanguageProperty",
-            "ExampleSubmodelCollection.ExampleRange",
-            "ExampleSubmodelCollection.ExampleReferenceElement",
-            "ExampleSubmodelCollection.ExampleSubmodelList",
-        ], parsed_output)
+        self.assertCountEqual(
+            [
+                "ExampleSubmodelCollection",
+                "ExampleSubmodelCollection.ExampleBlob",
+                "ExampleSubmodelCollection.ExampleFile",
+                "ExampleSubmodelCollection.ExampleFileURI",
+                "ExampleSubmodelCollection.ExampleMultiLanguageProperty",
+                "ExampleSubmodelCollection.ExampleRange",
+                "ExampleSubmodelCollection.ExampleReferenceElement",
+                "ExampleSubmodelCollection.ExampleSubmodelList",
+            ],
+            parsed_output,
+        )
 
     def test_submodel_element_list_deep_ok(self):
         submodel = example_aas_mandatory_attributes.create_example_submodel()
@@ -144,17 +159,20 @@ class TestPathJsonEncoder(unittest.TestCase):
         out_str = json.dumps(sml, cls=PathJsonEncoder)
         parsed_output = json.loads(out_str)
 
-        self.assertCountEqual([
-            "ExampleSubmodelList",
-            "ExampleSubmodelList[0]",
-            "ExampleSubmodelList[0].ExampleBlob",
-            "ExampleSubmodelList[0].ExampleFile",
-            "ExampleSubmodelList[0].ExampleMultiLanguageProperty",
-            "ExampleSubmodelList[0].ExampleProperty",
-            "ExampleSubmodelList[0].ExampleRange",
-            "ExampleSubmodelList[0].ExampleReferenceElement",
-            "ExampleSubmodelList[1]",
-        ], parsed_output)
+        self.assertCountEqual(
+            [
+                "ExampleSubmodelList",
+                "ExampleSubmodelList[0]",
+                "ExampleSubmodelList[0].ExampleBlob",
+                "ExampleSubmodelList[0].ExampleFile",
+                "ExampleSubmodelList[0].ExampleMultiLanguageProperty",
+                "ExampleSubmodelList[0].ExampleProperty",
+                "ExampleSubmodelList[0].ExampleRange",
+                "ExampleSubmodelList[0].ExampleReferenceElement",
+                "ExampleSubmodelList[1]",
+            ],
+            parsed_output,
+        )
 
     def test_submodel_element_list_core_ok(self):
         submodel = example_aas_mandatory_attributes.create_example_submodel()
@@ -163,11 +181,14 @@ class TestPathJsonEncoder(unittest.TestCase):
         out_str = json.dumps(sml, cls=PathJsonEncoder, deep=False)
         parsed_output = json.loads(out_str)
 
-        self.assertCountEqual([
-            "ExampleSubmodelList",
-            "ExampleSubmodelList[0]",
-            "ExampleSubmodelList[1]",
-        ], parsed_output)
+        self.assertCountEqual(
+            [
+                "ExampleSubmodelList",
+                "ExampleSubmodelList[0]",
+                "ExampleSubmodelList[1]",
+            ],
+            parsed_output,
+        )
 
     def test_empty_submodel_element_list_ok(self):
         submodel = example_aas_mandatory_attributes.create_example_submodel()
@@ -213,11 +234,14 @@ class TestPathJsonEncoder(unittest.TestCase):
         out_str = json.dumps(entity, cls=PathJsonEncoder)
         parsed_output = json.loads(out_str)
 
-        self.assertCountEqual([
-            "ExampleEntity",
-            "ExampleEntity.ExampleProperty",
-            "ExampleEntity.ExampleProperty2",
-        ], parsed_output)
+        self.assertCountEqual(
+            [
+                "ExampleEntity",
+                "ExampleEntity.ExampleProperty",
+                "ExampleEntity.ExampleProperty2",
+            ],
+            parsed_output,
+        )
 
     def test_submodel_with_entity_deep_ok(self):
         submodel = example_aas.create_example_bill_of_material_submodel()
@@ -225,12 +249,15 @@ class TestPathJsonEncoder(unittest.TestCase):
         out_str = json.dumps(submodel, cls=PathJsonEncoder)
         parsed_output = json.loads(out_str)
 
-        self.assertCountEqual([
-            "ExampleEntity",
-            "ExampleEntity.ExampleProperty",
-            "ExampleEntity.ExampleProperty2",
-            "ExampleEntity2",
-        ], parsed_output)
+        self.assertCountEqual(
+            [
+                "ExampleEntity",
+                "ExampleEntity.ExampleProperty",
+                "ExampleEntity.ExampleProperty2",
+                "ExampleEntity2",
+            ],
+            parsed_output,
+        )
 
     def test_submodel_with_entity_core_ok(self):
         submodel = example_aas.create_example_bill_of_material_submodel()
@@ -255,11 +282,14 @@ class TestPathJsonEncoder(unittest.TestCase):
         out_str = json.dumps(are, cls=PathJsonEncoder)
         parsed_output = json.loads(out_str)
 
-        self.assertCountEqual([
-            "ExampleAnnotatedRelationshipElement",
-            "ExampleAnnotatedRelationshipElement.ExampleAnnotatedProperty",
-            "ExampleAnnotatedRelationshipElement.ExampleAnnotatedRange",
-        ], parsed_output)
+        self.assertCountEqual(
+            [
+                "ExampleAnnotatedRelationshipElement",
+                "ExampleAnnotatedRelationshipElement.ExampleAnnotatedProperty",
+                "ExampleAnnotatedRelationshipElement.ExampleAnnotatedRange",
+            ],
+            parsed_output,
+        )
 
     def test_annotated_relationship_element_without_annotation_ok(self):
         submodel = example_aas_mandatory_attributes.create_example_submodel()
@@ -309,13 +339,19 @@ class TestPathJsonEncoder(unittest.TestCase):
 
 class TestPathJsonEncoderOrder(unittest.TestCase):
     def test_submodel_children_sorted_by_id_short_ok(self):
-        submodel = model.Submodel("https://example.org/Submodel", submodel_element=[
-            model.SubmodelElementCollection("b", [
-                model.Property("d", model.datatypes.String),
-                model.Property("c", model.datatypes.String),
-            ]),
-            model.Property("a", model.datatypes.String),
-        ])
+        submodel = model.Submodel(
+            "https://example.org/Submodel",
+            submodel_element=[
+                model.SubmodelElementCollection(
+                    "b",
+                    [
+                        model.Property("d", model.datatypes.String),
+                        model.Property("c", model.datatypes.String),
+                    ],
+                ),
+                model.Property("a", model.datatypes.String),
+            ],
+        )
 
         out_str = json.dumps(submodel, cls=PathJsonEncoder)
 
@@ -337,10 +373,14 @@ class TestPathJsonEncoderOrder(unittest.TestCase):
         self.assertEqual('["Relationship", "Relationship.a", "Relationship.b"]', out_str)
 
     def test_entity_statements_sorted_by_id_short_ok(self):
-        entity = model.Entity("Entity", model.EntityType.CO_MANAGED_ENTITY, statement=[
-            model.Property("b", model.datatypes.String),
-            model.Property("a", model.datatypes.String),
-        ])
+        entity = model.Entity(
+            "Entity",
+            model.EntityType.CO_MANAGED_ENTITY,
+            statement=[
+                model.Property("b", model.datatypes.String),
+                model.Property("a", model.datatypes.String),
+            ],
+        )
 
         out_str = json.dumps(entity, cls=PathJsonEncoder)
 

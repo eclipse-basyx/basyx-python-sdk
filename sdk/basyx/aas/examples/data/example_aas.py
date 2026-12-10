@@ -26,15 +26,12 @@ _embedded_data_specification_iec61360 = model.EmbeddedDataSpecification(
         (
             model.Key(
                 type_=model.KeyTypes.GLOBAL_REFERENCE,
-                value="https://admin-shell.io/DataSpecificationTemplates/"
-                "DataSpecificationIEC61360/3/1",
+                value="https://admin-shell.io/DataSpecificationTemplates/DataSpecificationIEC61360/3/1",
             ),
         )
     ),
     data_specification_content=model.DataSpecificationIEC61360(
-        preferred_name=model.PreferredNameTypeIEC61360(
-            {"de": "Test Specification", "en-US": "TestSpecification"}
-        ),
+        preferred_name=model.PreferredNameTypeIEC61360({"de": "Test Specification", "en-US": "TestSpecification"}),
         data_type=model.DataTypeIEC61360.REAL_MEASURE,
         definition=model.DefinitionTypeIEC61360(
             {
@@ -42,9 +39,7 @@ _embedded_data_specification_iec61360 = model.EmbeddedDataSpecification(
                 "en-US": "This is a DataSpecification for testing purposes",
             }
         ),
-        short_name=model.ShortNameTypeIEC61360(
-            {"de": "Test Spec", "en-US": "TestSpec"}
-        ),
+        short_name=model.ShortNameTypeIEC61360({"de": "Test Spec", "en-US": "TestSpec"}),
         unit="SpaceUnit",
         unit_id=model.ExternalReference(
             (
@@ -95,9 +90,7 @@ def create_full_example() -> model.DictIdentifiableStore:
 
     :return: :class:`~basyx.aas.model.provider.DictIdentifiableStore`
     """
-    identifiable_store: model.DictIdentifiableStore[model.Identifiable] = (
-        model.DictIdentifiableStore()
-    )
+    identifiable_store: model.DictIdentifiableStore[model.Identifiable] = model.DictIdentifiableStore()
     identifiable_store.add(create_example_asset_identification_submodel())
     identifiable_store.add(create_example_bill_of_material_submodel())
     identifiable_store.add(create_example_submodel())
@@ -206,11 +199,7 @@ def create_example_asset_identification_submodel() -> model.Submodel:
         ),
         parent=None,
         semantic_id=model.ExternalReference(
-            (
-                model.Key(
-                    type_=model.KeyTypes.GLOBAL_REFERENCE, value="0173-1#02-AAO677#002"
-                ),
-            )
+            (model.Key(type_=model.KeyTypes.GLOBAL_REFERENCE, value="0173-1#02-AAO677#002"),)
         ),
         qualifier={qualifier, qualifier2},
         extension={extension},
@@ -283,13 +272,11 @@ def create_example_asset_identification_submodel() -> model.Submodel:
                 (
                     model.Key(
                         model.KeyTypes.GLOBAL_REFERENCE,
-                        "http://example.org/AdministrativeInformation/"
-                        "TestAsset/Identification",
+                        "http://example.org/AdministrativeInformation/TestAsset/Identification",
                     ),
                 )
             ),
-            template_id="http://example.org/AdministrativeInformation"
-            "Templates/TestAsset/Identification",
+            template_id="http://example.org/AdministrativeInformationTemplates/TestAsset/Identification",
         ),
         semantic_id=model.ModelReference(
             (
@@ -474,8 +461,7 @@ def create_example_bill_of_material_submodel() -> model.Submodel:
         parent=None,
         administration=model.AdministrativeInformation(
             version="9",
-            template_id="http://example.org/AdministrativeInformation"
-            "Templates/TestAsset/BillOfMaterial",
+            template_id="http://example.org/AdministrativeInformationTemplates/TestAsset/BillOfMaterial",
         ),
         semantic_id=model.ModelReference(
             (
@@ -515,9 +501,7 @@ def create_example_submodel() -> model.Submodel:
                 ),
             )
         ),
-        display_name=model.MultiLanguageNameType(
-            {"en-US": "ExampleProperty", "de": "BeispielProperty"}
-        ),
+        display_name=model.MultiLanguageNameType({"en-US": "ExampleProperty", "de": "BeispielProperty"}),
         category="CONSTANT",
         description=model.MultiLanguageTextType(
             {"en-US": "Example Property object", "de": "Beispiel Property Element"}
@@ -538,8 +522,7 @@ def create_example_submodel() -> model.Submodel:
                 (
                     model.Key(
                         type_=model.KeyTypes.GLOBAL_REFERENCE,
-                        value="http://example.org/Properties/"
-                        "ExampleProperty/SupplementalId1",
+                        value="http://example.org/Properties/ExampleProperty/SupplementalId1",
                     ),
                 )
             ),
@@ -547,8 +530,7 @@ def create_example_submodel() -> model.Submodel:
                 (
                     model.Key(
                         type_=model.KeyTypes.GLOBAL_REFERENCE,
-                        value="http://example.org/Properties/"
-                        "ExampleProperty/SupplementalId2",
+                        value="http://example.org/Properties/ExampleProperty/SupplementalId2",
                     ),
                 )
             ),
@@ -568,9 +550,7 @@ def create_example_submodel() -> model.Submodel:
                 ),
             )
         ),
-        display_name=model.MultiLanguageNameType(
-            {"en-US": "ExampleProperty", "de": "BeispielProperty"}
-        ),
+        display_name=model.MultiLanguageNameType({"en-US": "ExampleProperty", "de": "BeispielProperty"}),
         category="CONSTANT",
         description=model.MultiLanguageTextType(
             {"en-US": "Example Property object", "de": "Beispiel Property Element"}
@@ -591,8 +571,7 @@ def create_example_submodel() -> model.Submodel:
                 (
                     model.Key(
                         type_=model.KeyTypes.GLOBAL_REFERENCE,
-                        value="http://example.org/Properties/"
-                        "ExampleProperty2/SupplementalId",
+                        value="http://example.org/Properties/ExampleProperty2/SupplementalId",
                     ),
                 )
             ),
@@ -628,8 +607,7 @@ def create_example_submodel() -> model.Submodel:
             (
                 model.Key(
                     type_=model.KeyTypes.GLOBAL_REFERENCE,
-                    value="http://example.org/MultiLanguageProperties/"
-                    "ExampleMultiLanguageProperty",
+                    value="http://example.org/MultiLanguageProperties/ExampleMultiLanguageProperty",
                 ),
             ),
             referred_semantic_id=model.ExternalReference(
@@ -653,9 +631,7 @@ def create_example_submodel() -> model.Submodel:
         min=0,
         max=100,
         category="PARAMETER",
-        description=model.MultiLanguageTextType(
-            {"en-US": "Example Range object", "de": "Beispiel Range Element"}
-        ),
+        description=model.MultiLanguageTextType({"en-US": "Example Range object", "de": "Beispiel Range Element"}),
         parent=None,
         semantic_id=model.ExternalReference(
             (
@@ -676,9 +652,7 @@ def create_example_submodel() -> model.Submodel:
         content_type="application/pdf",
         value=bytes(b"\x01\x02\x03\x04\x05"),
         category="PARAMETER",
-        description=model.MultiLanguageTextType(
-            {"en-US": "Example Blob object", "de": "Beispiel Blob Element"}
-        ),
+        description=model.MultiLanguageTextType({"en-US": "Example Blob object", "de": "Beispiel Blob Element"}),
         parent=None,
         semantic_id=model.ExternalReference(
             (
@@ -699,9 +673,7 @@ def create_example_submodel() -> model.Submodel:
         content_type="application/pdf",
         value="/TestFile.pdf",
         category="PARAMETER",
-        description=model.MultiLanguageTextType(
-            {"en-US": "Example File object", "de": "Beispiel File Element"}
-        ),
+        description=model.MultiLanguageTextType({"en-US": "Example File object", "de": "Beispiel File Element"}),
         parent=None,
         semantic_id=model.ExternalReference(
             (
@@ -823,68 +795,65 @@ def create_example_submodel() -> model.Submodel:
         embedded_data_specifications=(),
     )
 
-    submodel_element_annotated_relationship_element = (
-        model.AnnotatedRelationshipElement(
-            id_short="ExampleAnnotatedRelationshipElement",
-            first=model.ModelReference(
-                (
-                    model.Key(
-                        type_=model.KeyTypes.SUBMODEL,
-                        value="http://example.org/Test_Submodel",
-                    ),
-                    model.Key(type_=model.KeyTypes.PROPERTY, value="ExampleProperty"),
+    submodel_element_annotated_relationship_element = model.AnnotatedRelationshipElement(
+        id_short="ExampleAnnotatedRelationshipElement",
+        first=model.ModelReference(
+            (
+                model.Key(
+                    type_=model.KeyTypes.SUBMODEL,
+                    value="http://example.org/Test_Submodel",
                 ),
-                model.Property,
+                model.Key(type_=model.KeyTypes.PROPERTY, value="ExampleProperty"),
             ),
-            second=model.ModelReference(
-                (
-                    model.Key(
-                        type_=model.KeyTypes.SUBMODEL,
-                        value="http://example.org/Test_Submodel",
-                    ),
-                    model.Key(type_=model.KeyTypes.PROPERTY, value="ExampleProperty2"),
+            model.Property,
+        ),
+        second=model.ModelReference(
+            (
+                model.Key(
+                    type_=model.KeyTypes.SUBMODEL,
+                    value="http://example.org/Test_Submodel",
                 ),
-                model.Property,
+                model.Key(type_=model.KeyTypes.PROPERTY, value="ExampleProperty2"),
             ),
-            annotation={
-                model.Property(
-                    id_short="ExampleAnnotatedProperty",
-                    value_type=model.datatypes.String,
-                    value="exampleValue",
-                    category="PARAMETER",
-                    parent=None,
+            model.Property,
+        ),
+        annotation={
+            model.Property(
+                id_short="ExampleAnnotatedProperty",
+                value_type=model.datatypes.String,
+                value="exampleValue",
+                category="PARAMETER",
+                parent=None,
+            ),
+            model.Range(
+                id_short="ExampleAnnotatedRange",
+                value_type=model.datatypes.Integer,
+                min=1,
+                max=5,
+                category="PARAMETER",
+                parent=None,
+            ),
+        },
+        category="PARAMETER",
+        description=model.MultiLanguageTextType(
+            {
+                "en-US": "Example AnnotatedRelationshipElement object",
+                "de": "Beispiel AnnotatedRelationshipElement Element",
+            }
+        ),
+        parent=None,
+        semantic_id=model.ExternalReference(
+            (
+                model.Key(
+                    type_=model.KeyTypes.GLOBAL_REFERENCE,
+                    value="http://example.org/RelationshipElements/ExampleAnnotatedRelationshipElement",
                 ),
-                model.Range(
-                    id_short="ExampleAnnotatedRange",
-                    value_type=model.datatypes.Integer,
-                    min=1,
-                    max=5,
-                    category="PARAMETER",
-                    parent=None,
-                ),
-            },
-            category="PARAMETER",
-            description=model.MultiLanguageTextType(
-                {
-                    "en-US": "Example AnnotatedRelationshipElement object",
-                    "de": "Beispiel AnnotatedRelationshipElement Element",
-                }
-            ),
-            parent=None,
-            semantic_id=model.ExternalReference(
-                (
-                    model.Key(
-                        type_=model.KeyTypes.GLOBAL_REFERENCE,
-                        value="http://example.org/RelationshipElements/"
-                        "ExampleAnnotatedRelationshipElement",
-                    ),
-                )
-            ),
-            qualifier=(),
-            extension=(),
-            supplemental_semantic_id=(),
-            embedded_data_specifications=(),
-        )
+            )
+        ),
+        qualifier=(),
+        extension=(),
+        supplemental_semantic_id=(),
+        embedded_data_specifications=(),
     )
 
     input_variable_property = model.Property(
@@ -899,9 +868,7 @@ def create_example_submodel() -> model.Submodel:
                 ),
             )
         ),
-        display_name=model.MultiLanguageNameType(
-            {"en-US": "ExampleProperty", "de": "BeispielProperty"}
-        ),
+        display_name=model.MultiLanguageNameType({"en-US": "ExampleProperty", "de": "BeispielProperty"}),
         category="CONSTANT",
         description=model.MultiLanguageTextType(
             {"en-US": "Example Property object", "de": "Beispiel Property Element"}
@@ -933,9 +900,7 @@ def create_example_submodel() -> model.Submodel:
                 ),
             )
         ),
-        display_name=model.MultiLanguageNameType(
-            {"en-US": "ExampleProperty", "de": "BeispielProperty"}
-        ),
+        display_name=model.MultiLanguageNameType({"en-US": "ExampleProperty", "de": "BeispielProperty"}),
         category="CONSTANT",
         description=model.MultiLanguageTextType(
             {"en-US": "Example Property object", "de": "Beispiel Property Element"}
@@ -967,9 +932,7 @@ def create_example_submodel() -> model.Submodel:
                 ),
             )
         ),
-        display_name=model.MultiLanguageNameType(
-            {"en-US": "ExampleProperty", "de": "BeispielProperty"}
-        ),
+        display_name=model.MultiLanguageNameType({"en-US": "ExampleProperty", "de": "BeispielProperty"}),
         category="CONSTANT",
         description=model.MultiLanguageTextType(
             {"en-US": "Example Property object", "de": "Beispiel Property Element"}
@@ -1050,16 +1013,10 @@ def create_example_submodel() -> model.Submodel:
         state=model.StateOfEvent.ON,
         message_topic="ExampleTopic",
         message_broker=model.ModelReference(
-            (
-                model.Key(
-                    model.KeyTypes.SUBMODEL, "http://example.org/ExampleMessageBroker"
-                ),
-            ),
+            (model.Key(model.KeyTypes.SUBMODEL, "http://example.org/ExampleMessageBroker"),),
             model.Submodel,
         ),
-        last_update=model.datatypes.DateTime(
-            2022, 11, 12, 23, 50, 23, 123456, datetime.timezone.utc
-        ),
+        last_update=model.datatypes.DateTime(2022, 11, 12, 23, 50, 23, 123456, datetime.timezone.utc),
         min_interval=model.datatypes.Duration(microseconds=1),
         max_interval=model.datatypes.Duration(
             years=1,
@@ -1118,8 +1075,7 @@ def create_example_submodel() -> model.Submodel:
             (
                 model.Key(
                     type_=model.KeyTypes.GLOBAL_REFERENCE,
-                    value="http://example.org/SubmodelElementLists/"
-                    "ExampleSubmodelElementList",
+                    value="http://example.org/SubmodelElementLists/ExampleSubmodelElementList",
                 ),
             )
         ),
@@ -1152,8 +1108,7 @@ def create_example_submodel() -> model.Submodel:
             (
                 model.Key(
                     type_=model.KeyTypes.GLOBAL_REFERENCE,
-                    value="http://example.org/SubmodelElementCollections/"
-                    "ExampleSubmodelElementCollection",
+                    value="http://example.org/SubmodelElementCollections/ExampleSubmodelElementCollection",
                 ),
             )
         ),
@@ -1224,8 +1179,7 @@ def create_example_concept_description() -> model.ConceptDescription:
                 (
                     model.Key(
                         type_=model.KeyTypes.GLOBAL_REFERENCE,
-                        value="http://example.org/DataSpecifications/"
-                        "ConceptDescriptions/TestConceptDescription",
+                        value="http://example.org/DataSpecifications/ConceptDescriptions/TestConceptDescription",
                     ),
                 )
             )
@@ -1246,13 +1200,11 @@ def create_example_concept_description() -> model.ConceptDescription:
                 (
                     model.Key(
                         model.KeyTypes.GLOBAL_REFERENCE,
-                        "http://example.org/AdministrativeInformation/"
-                        "Test_ConceptDescription",
+                        "http://example.org/AdministrativeInformation/Test_ConceptDescription",
                     ),
                 )
             ),
-            template_id="http://example.org/AdministrativeInformation"
-            "Templates/Test_ConceptDescription",
+            template_id="http://example.org/AdministrativeInformationTemplates/Test_ConceptDescription",
             embedded_data_specifications=(_embedded_data_specification_iec61360,),
         ),
     )
@@ -1315,13 +1267,11 @@ def create_example_asset_administration_shell() -> model.AssetAdministrationShel
                 (
                     model.Key(
                         model.KeyTypes.GLOBAL_REFERENCE,
-                        "http://example.org/AdministrativeInformation/"
-                        "Test_AssetAdministrationShell",
+                        "http://example.org/AdministrativeInformation/Test_AssetAdministrationShell",
                     ),
                 )
             ),
-            template_id="http://example.org/AdministrativeInformation"
-            "Templates/Test_AssetAdministrationShell",
+            template_id="http://example.org/AdministrativeInformationTemplates/Test_AssetAdministrationShell",
         ),
         submodel={
             model.ModelReference(
@@ -1345,8 +1295,7 @@ def create_example_asset_administration_shell() -> model.AssetAdministrationShel
                 (
                     model.Key(
                         type_=model.KeyTypes.SUBMODEL,
-                        value="http://example.org/Submodels/Assets/"
-                        "TestAsset/Identification",
+                        value="http://example.org/Submodels/Assets/TestAsset/Identification",
                     ),
                 ),
                 model.Submodel,
@@ -1354,8 +1303,7 @@ def create_example_asset_administration_shell() -> model.AssetAdministrationShel
                     (
                         model.Key(
                             type_=model.KeyTypes.SUBMODEL,
-                            value="http://example.org/SubmodelTemplates/"
-                            "AssetIdentification",
+                            value="http://example.org/SubmodelTemplates/AssetIdentification",
                         ),
                     ),
                     model.Submodel,
@@ -1365,8 +1313,7 @@ def create_example_asset_administration_shell() -> model.AssetAdministrationShel
                 (
                     model.Key(
                         type_=model.KeyTypes.SUBMODEL,
-                        value="http://example.org/Submodels/Assets/"
-                        "TestAsset/BillOfMaterial",
+                        value="http://example.org/Submodels/Assets/TestAsset/BillOfMaterial",
                     ),
                 ),
                 model.Submodel,
@@ -1390,32 +1337,22 @@ def create_example_asset_administration_shell() -> model.AssetAdministrationShel
 ##############################################################################
 # check functions for checking if a given object is the same as the example #
 ##############################################################################
-def check_example_asset_identification_submodel(
-    checker: AASDataChecker, submodel: model.Submodel
-) -> None:
+def check_example_asset_identification_submodel(checker: AASDataChecker, submodel: model.Submodel) -> None:
     expected_submodel = create_example_asset_identification_submodel()
     checker.check_submodel_equal(submodel, expected_submodel)
 
 
-def check_example_bill_of_material_submodel(
-    checker: AASDataChecker, submodel: model.Submodel
-) -> None:
+def check_example_bill_of_material_submodel(checker: AASDataChecker, submodel: model.Submodel) -> None:
     expected_submodel = create_example_bill_of_material_submodel()
     checker.check_submodel_equal(submodel, expected_submodel)
 
 
-def check_example_concept_description(
-    checker: AASDataChecker, concept_description: model.ConceptDescription
-) -> None:
+def check_example_concept_description(checker: AASDataChecker, concept_description: model.ConceptDescription) -> None:
     expected_concept_description = create_example_concept_description()
-    checker.check_concept_description_equal(
-        concept_description, expected_concept_description
-    )
+    checker.check_concept_description_equal(concept_description, expected_concept_description)
 
 
-def check_example_asset_administration_shell(
-    checker: AASDataChecker, shell: model.AssetAdministrationShell
-) -> None:
+def check_example_asset_administration_shell(checker: AASDataChecker, shell: model.AssetAdministrationShell) -> None:
     expected_shell = create_example_asset_administration_shell()
     checker.check_asset_administration_shell_equal(shell, expected_shell)
 
@@ -1425,8 +1362,6 @@ def check_example_submodel(checker: AASDataChecker, submodel: model.Submodel) ->
     checker.check_submodel_equal(submodel, expected_submodel)
 
 
-def check_full_example(
-    checker: AASDataChecker, identifiable_store: model.DictIdentifiableStore
-) -> None:
+def check_full_example(checker: AASDataChecker, identifiable_store: model.DictIdentifiableStore) -> None:
     expected_data = create_full_example()
     checker.check_identifiable_store(identifiable_store, expected_data)

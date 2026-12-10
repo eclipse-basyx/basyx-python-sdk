@@ -8,6 +8,7 @@
 Module for serializing Asset Administration Shell objects to the JSON format "ValueOnly" (content modifier
 ``$value``)
 """
+
 import base64
 import math
 from typing import Callable, Iterable, Union
@@ -128,8 +129,11 @@ class ValueOnlyJsonEncoder(AASToJsonEncoder):
         if isinstance(obj, model.RelationshipElement):
             return obj.first is not None or obj.second is not None
         if isinstance(obj, model.Entity):
-            return (obj.global_asset_id is not None or bool(obj.specific_asset_id)
-                    or any(cls._has_value(statement) for statement in obj.statement))
+            return (
+                obj.global_asset_id is not None
+                or bool(obj.specific_asset_id)
+                or any(cls._has_value(statement) for statement in obj.statement)
+            )
         if isinstance(obj, CONTAINER_TYPES):
             return any(cls._has_value(element) for element in obj.value)
         return True
@@ -139,9 +143,7 @@ class ValueOnlyJsonEncoder(AASToJsonEncoder):
         return cls._submodel_element_iterable_to_value_only(obj.submodel_element)
 
     @classmethod
-    def _submodel_element_list_to_value_only(
-            cls, obj: model.SubmodelElementList
-    ) -> list[object]:
+    def _submodel_element_list_to_value_only(cls, obj: model.SubmodelElementList) -> list[object]:
         # Unlike the children of other containers, elements without a value are kept, since their index is their
         # identity within the list
         return [element for element in obj.value]
@@ -224,7 +226,7 @@ class ValueOnlyJsonEncoder(AASToJsonEncoder):
 
     @classmethod
     def _annotated_relationship_element_to_value_only(
-            cls, obj: model.AnnotatedRelationshipElement
+        cls, obj: model.AnnotatedRelationshipElement
     ) -> dict[str, object]:
         data = cls._relationship_element_to_value_only(obj)
         if obj.annotation:
@@ -286,7 +288,7 @@ class ValueOnlyJsonEncoder(AASToJsonEncoder):
 
     @classmethod
     def _submodel_element_collection_to_value_only_no_children(
-            cls, obj: model.SubmodelElementCollection
+        cls, obj: model.SubmodelElementCollection
     ) -> dict[str, object]:
         data = cls._get_aas_class_serializers()[model.SubmodelElementCollection](obj)
         # Direct child SubmodelElementCollections and SubmodelElementLists are always serialized with an empty value,
@@ -298,7 +300,7 @@ class ValueOnlyJsonEncoder(AASToJsonEncoder):
 
     @classmethod
     def _annotated_relationship_element_to_value_only_no_children(
-            cls, obj: model.AnnotatedRelationshipElement
+        cls, obj: model.AnnotatedRelationshipElement
     ) -> dict[str, object]:
         data = cls._get_aas_class_serializers()[model.AnnotatedRelationshipElement](obj)
         annotations = data.get("annotations")

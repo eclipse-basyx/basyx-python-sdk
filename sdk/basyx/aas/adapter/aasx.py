@@ -41,9 +41,7 @@ logger = logging.getLogger(__name__)
 
 RELATIONSHIP_TYPE_AASX_ORIGIN = "http://admin-shell.io/aasx/relationships/aasx-origin"
 RELATIONSHIP_TYPE_AAS_SPEC = "http://admin-shell.io/aasx/relationships/aas-spec"
-RELATIONSHIP_TYPE_AAS_SPEC_SPLIT = (
-    "http://admin-shell.io/aasx/relationships/aas-spec-split"
-)
+RELATIONSHIP_TYPE_AAS_SPEC_SPLIT = "http://admin-shell.io/aasx/relationships/aas-spec-split"
 RELATIONSHIP_TYPE_AAS_SUPL = "http://admin-shell.io/aasx/relationships/aas-suppl"
 
 
@@ -107,14 +105,13 @@ class AASXReader:
 
             import io
             from PIL import Image
+
             thumbnail = Image.open(io.BytesIO(reader.get_thumbnail()))
 
         :return: The AASX package thumbnail's file contents or None if no thumbnail is provided
         """
         try:
-            thumbnail_part = self.reader.get_related_parts_by_type()[
-                pyecma376_2.RELATIONSHIP_TYPE_THUMBNAIL
-            ][0]
+            thumbnail_part = self.reader.get_related_parts_by_type()[pyecma376_2.RELATIONSHIP_TYPE_THUMBNAIL][0]
         except IndexError:
             return None
 
@@ -154,9 +151,7 @@ class AASXReader:
         AASX_REL_BASE = "http://admin-shell.io/aasx/relationships"
         AASX_REL_BASE_DEPRECATED = "http://www.admin-shell.io/aasx/relationships"
         RELATIONSHIP_TYPE_AASX_ORIGIN = f"{AASX_REL_BASE}/aasx-origin"
-        RELATIONSHIP_TYPE_AASX_ORIGIN_DEPRECATED = (
-            f"{AASX_REL_BASE_DEPRECATED}/aasx-origin"
-        )
+        RELATIONSHIP_TYPE_AASX_ORIGIN_DEPRECATED = f"{AASX_REL_BASE_DEPRECATED}/aasx-origin"
 
         # Find AASX-Origin part
         core_rels = self.reader.get_related_parts_by_type()
@@ -176,21 +171,15 @@ class AASXReader:
                     RELATIONSHIP_TYPE_AASX_ORIGIN_DEPRECATED,
                     RELATIONSHIP_TYPE_AASX_ORIGIN,
                 )
-                aasx_origin_part = core_rels[RELATIONSHIP_TYPE_AASX_ORIGIN_DEPRECATED][
-                    0
-                ]
+                aasx_origin_part = core_rels[RELATIONSHIP_TYPE_AASX_ORIGIN_DEPRECATED][0]
             else:
-                raise ValueError(
-                    "Not a valid AASX file: aasx-origin Relationship is missing."
-                ) from e
+                raise ValueError("Not a valid AASX file: aasx-origin Relationship is missing.") from e
 
         read_identifiables: Set[model.Identifier] = set()
 
         no_aas_files_found = True
         # Iterate AAS files
-        for aas_part in self.reader.get_related_parts_by_type(aasx_origin_part)[
-            RELATIONSHIP_TYPE_AAS_SPEC
-        ]:
+        for aas_part in self.reader.get_related_parts_by_type(aasx_origin_part)[RELATIONSHIP_TYPE_AAS_SPEC]:
             no_aas_files_found = False
             self._read_aas_part_into(
                 aas_part,
@@ -202,9 +191,7 @@ class AASXReader:
             )
 
             # Iterate split parts of AAS file
-            for split_part in self.reader.get_related_parts_by_type(aas_part)[
-                RELATIONSHIP_TYPE_AAS_SPEC_SPLIT
-            ]:
+            for split_part in self.reader.get_related_parts_by_type(aas_part)[RELATIONSHIP_TYPE_AAS_SPEC_SPLIT]:
                 self._read_aas_part_into(
                     split_part,
                     object_store,
@@ -262,21 +249,16 @@ class AASXReader:
                 continue
             if obj.id in object_store:
                 if override_existing:
-                    logger.info(
-                        f"Overriding existing object in  ObjectStore with {obj} ..."
-                    )
+                    logger.info(f"Overriding existing object in  ObjectStore with {obj} ...")
                     object_store.discard(obj)
                 else:
                     if self.failsafe:
                         logger.warning(
-                            f"Skipping {obj}, since an object with the same id is already contained in the "
-                            "ObjectStore"
+                            f"Skipping {obj}, since an object with the same id is already contained in the ObjectStore"
                         )
                         continue
                     else:
-                        raise ValueError(
-                            f"Object with id {obj} is already contained in the ObjectStore"
-                        )
+                        raise ValueError(f"Object with id {obj} is already contained in the ObjectStore")
             object_store.add(obj)
             read_identifiables.add(obj.id)
             if isinstance(obj, model.Submodel):
@@ -295,14 +277,8 @@ class AASXReader:
         """
         content_type = self.reader.get_content_type(part_name)
         extension = part_name.split("/")[-1].split(".")[-1]
-        if (
-            content_type.split(";")[0] in ("text/xml", "application/xml")
-            or content_type == ""
-            and extension == "xml"
-        ):
-            logger.debug(
-                f"Parsing AAS objects from XML stream in OPC part {part_name} ..."
-            )
+        if content_type.split(";")[0] in ("text/xml", "application/xml") or content_type == "" and extension == "xml":
+            logger.debug(f"Parsing AAS objects from XML stream in OPC part {part_name} ...")
             with self.reader.open_part(part_name) as p:
                 return read_aas_xml_file(p, failsafe=self.failsafe, **kwargs)
         elif (
@@ -310,9 +286,7 @@ class AASXReader:
             or content_type == ""
             and extension == "json"
         ):
-            logger.debug(
-                f"Parsing AAS objects from JSON stream in OPC part {part_name} ..."
-            )
+            logger.debug(f"Parsing AAS objects from JSON stream in OPC part {part_name} ...")
             with self.reader.open_part(part_name) as p:
                 return read_aas_json_file(
                     io.TextIOWrapper(p, encoding="utf-8-sig"),
@@ -362,9 +336,7 @@ class AASXReader:
                 if isinstance(element, model.File):
                     if element.value is None:
                         continue
-                    final_name = self._add_supplementary_file(
-                        part_name, element.value, file_store
-                    )
+                    final_name = self._add_supplementary_file(part_name, element.value, file_store)
                     if final_name:
                         element.value = final_name
 
@@ -394,13 +366,9 @@ class AASXReader:
             )
             return None
         absolute_name = pyecma376_2.package_model.part_realpath(file_path, part_name)
-        logger.debug(
-            f"Reading supplementary file {absolute_name} from AASX package ..."
-        )
+        logger.debug(f"Reading supplementary file {absolute_name} from AASX package ...")
         with self.reader.open_part(absolute_name) as p:
-            final_name = file_store.add_file(
-                absolute_name, p, self.reader.get_content_type(absolute_name)
-            )
+            final_name = file_store.add_file(absolute_name, p, self.reader.get_content_type(absolute_name))
         return final_name
 
 
@@ -418,12 +386,8 @@ class AASXWriter:
         cp.created = datetime.datetime.now()
 
         with AASXWriter("filename.aasx") as writer:
-            writer.write_aas("https://example.org/AssetAdministrationShell",
-                             object_store,
-                             file_store)
-            writer.write_aas("https://example.org/AssetAdministrationShell2",
-                             object_store,
-                             file_store)
+            writer.write_aas("https://example.org/AssetAdministrationShell", object_store, file_store)
+            writer.write_aas("https://example.org/AssetAdministrationShell2", object_store, file_store)
             writer.write_core_properties(cp)
 
     .. attention::
@@ -519,16 +483,13 @@ class AASXWriter:
         if isinstance(aas_ids, model.Identifier):
             aas_ids = (aas_ids,)
 
-        objects_to_be_written: model.DictIdentifiableStore[model.Identifiable] = (
-            model.DictIdentifiableStore()
-        )
+        objects_to_be_written: model.DictIdentifiableStore[model.Identifiable] = model.DictIdentifiableStore()
         for aas_id in aas_ids:
             try:
                 aas = object_store.get_item(aas_id)
                 if not isinstance(aas, model.AssetAdministrationShell):
                     raise TypeError(
-                        f"Identifier {aas_id} does not belong to an AssetAdministrationShell object but to "
-                        f"{aas!r}"
+                        f"Identifier {aas_id} does not belong to an AssetAdministrationShell object but to {aas!r}"
                     )
             except (KeyError, TypeError) as e:
                 if self.failsafe:
@@ -546,9 +507,7 @@ class AASXWriter:
                     submodel = submodel_ref.resolve(object_store)
                 except KeyError:
                     if self.failsafe:
-                        logger.warning(
-                            f"Could not find Submodel {submodel_ref}. Skipping it."
-                        )
+                        logger.warning(f"Could not find Submodel {submodel_ref}. Skipping it.")
                         continue
                     else:
                         raise KeyError(f"Could not find Submodel {submodel_ref!r}")
@@ -571,14 +530,11 @@ class AASXWriter:
                 except KeyError:
                     if self.failsafe:
                         logger.warning(
-                            f"ConceptDescription for semanticId {semantic_id} not found in ObjectStore. "
-                            f"Skipping it."
+                            f"ConceptDescription for semanticId {semantic_id} not found in ObjectStore. Skipping it."
                         )
                         continue
                     else:
-                        raise KeyError(
-                            f"ConceptDescription for semanticId {semantic_id!r} not found in ObjectStore."
-                        )
+                        raise KeyError(f"ConceptDescription for semanticId {semantic_id!r} not found in ObjectStore.")
                 except model.UnexpectedTypeError as e:
                     if self.failsafe:
                         logger.error(
@@ -588,8 +544,7 @@ class AASXWriter:
                         continue
                     else:
                         raise TypeError(
-                            f"semanticId {semantic_id!r} resolves to {e.value!r}, which is not a"
-                            f" ConceptDescription."
+                            f"semanticId {semantic_id!r} resolves to {e.value!r}, which is not a ConceptDescription."
                         ) from e
                 concept_descriptions.append(cd)
         objects_to_be_written.update(concept_descriptions)
@@ -649,9 +604,7 @@ class AASXWriter:
         """
         logger.debug(f"Writing AASX part {part_name} with AAS identifiables ...")
 
-        identifiables: model.DictIdentifiableStore[model.Identifiable] = (
-            model.DictIdentifiableStore()
-        )
+        identifiables: model.DictIdentifiableStore[model.Identifiable] = model.DictIdentifiableStore()
 
         # Retrieve identifiables and scan for referenced supplementary files
         for identifier in object_ids:
@@ -659,14 +612,10 @@ class AASXWriter:
                 the_identifiable = object_store.get_item(identifier)
             except KeyError:
                 if self.failsafe:
-                    logger.error(
-                        f"Could not find identifiable {identifier} in IdentifiableStore"
-                    )
+                    logger.error(f"Could not find identifiable {identifier} in IdentifiableStore")
                     continue
                 else:
-                    raise KeyError(
-                        f"Could not find identifiable {identifier!r} in IdentifiableStore"
-                    )
+                    raise KeyError(f"Could not find identifiable {identifier!r} in IdentifiableStore")
             identifiables.add(the_identifiable)
 
         self.write_all_aas_objects(
@@ -723,11 +672,7 @@ class AASXWriter:
         def _collect_supplementary_file(file_name: str) -> None:
             # Skip File objects with empty value URI references that are considered to be no local file
             # (absolute URIs or network-path URI references)
-            if (
-                file_name is None
-                or file_name.startswith("//")
-                or ":" in file_name.split("/")[0]
-            ):
+            if file_name is None or file_name.startswith("//") or ":" in file_name.split("/")[0]:
                 return
             supplementary_files.append(file_name)
 
@@ -738,9 +683,7 @@ class AASXWriter:
                     the_object.asset_information.default_thumbnail
                     and the_object.asset_information.default_thumbnail.path
                 ):
-                    _collect_supplementary_file(
-                        the_object.asset_information.default_thumbnail.path
-                    )
+                    _collect_supplementary_file(the_object.asset_information.default_thumbnail.path)
             if isinstance(the_object, model.Submodel):
                 for element in traversal.walk_submodel(the_object):
                     if isinstance(element, model.File):
@@ -753,9 +696,7 @@ class AASXWriter:
 
         # Write part
         # TODO allow writing xml *and* JSON part
-        with self.writer.open_part(
-            part_name, "application/json" if write_json else "application/xml"
-        ) as p:
+        with self.writer.open_part(part_name, "application/json" if write_json else "application/xml") as p:
             if write_json:
                 write_aas_json_file(io.TextIOWrapper(p, encoding="utf-8"), objects)
             else:
@@ -779,26 +720,20 @@ class AASXWriter:
             elif file_name in self._supplementary_part_names:
                 if self.failsafe:
                     logger.error(
-                        f"Trying to write supplementary file {file_name} to AASX "
-                        f"twice with different contents"
+                        f"Trying to write supplementary file {file_name} to AASX twice with different contents"
                     )
                 else:
                     raise ValueError(
-                        f"Trying to write supplementary file {file_name} to AASX twice with"
-                        f" different contents"
+                        f"Trying to write supplementary file {file_name} to AASX twice with different contents"
                     )
             logger.debug(f"Writing supplementary file {file_name} to AASX package ...")
             with self.writer.open_part(file_name, content_type) as p:
                 file_store.write_file(file_name, p)
-            supplementary_file_names.append(
-                pyecma376_2.package_model.normalize_part_name(file_name)
-            )
+            supplementary_file_names.append(pyecma376_2.package_model.normalize_part_name(file_name))
             self._supplementary_part_names[file_name] = hash
 
         # Add relationships from Submodel to supplementary parts
-        logger.debug(
-            f"Writing aas-suppl relationships for AAS object part {part_name} to AASX package ..."
-        )
+        logger.debug(f"Writing aas-suppl relationships for AAS object part {part_name} to AASX package ...")
         self.writer.write_relationships(
             itertools.chain(
                 (
@@ -827,9 +762,7 @@ class AASXWriter:
         if self._properties_part is not None:
             raise RuntimeError("Core Properties have already been written.")
         logger.debug("Writing core properties to AASX package ...")
-        with self.writer.open_part(
-            pyecma376_2.DEFAULT_CORE_PROPERTIES_NAME, "application/xml"
-        ) as p:
+        with self.writer.open_part(pyecma376_2.DEFAULT_CORE_PROPERTIES_NAME, "application/xml") as p:
             core_properties.write_xml(p)
         self._properties_part = pyecma376_2.DEFAULT_CORE_PROPERTIES_NAME
 
@@ -845,9 +778,7 @@ class AASXWriter:
         :param content_type: OPC content type (MIME type) of the image file
         """
         if self._thumbnail_part is not None:
-            raise RuntimeError(
-                f"package thumbnail has already been written to {self._thumbnail_part}."
-            )
+            raise RuntimeError(f"package thumbnail has already been written to {self._thumbnail_part}.")
         with self.writer.open_part(name, content_type) as p:
             p.write(data)
         self._thumbnail_part = name
@@ -1041,9 +972,7 @@ class DictSupplementaryFileContainer(AbstractSupplementaryFileContainer):
 
     def rename_file(self, old_name: str, new_name: str) -> str:
         if old_name not in self._name_map:
-            raise KeyError(
-                f"File with name {old_name} not found in SupplementaryFileContainer."
-            )
+            raise KeyError(f"File with name {old_name} not found in SupplementaryFileContainer.")
         if new_name == old_name:
             return new_name
         file_hash, file_content_type = self._name_map[old_name]

@@ -36,13 +36,9 @@ TEST_CONFIG.read(
 )
 
 # Parse command line arguments
-parser = argparse.ArgumentParser(
-    description="Setup CouchDB test database according to test_config.ini"
-)
+parser = argparse.ArgumentParser(description="Setup CouchDB test database according to test_config.ini")
 parser.add_argument("--admin-user", "-u", help="Name of the CouchDB admin user")
-parser.add_argument(
-    "--admin-password", "-p", help="Password of the CouchDB admin user", default=""
-)
+parser.add_argument("--admin-password", "-p", help="Password of the CouchDB admin user", default="")
 parser.add_argument(
     "--failsafe",
     "-f",
@@ -64,17 +60,11 @@ if args.admin_user is not None:
 
 
 # Check if CouchDB server is available
-request = urllib.request.Request(
-    TEST_CONFIG["couchdb"]["url"], headers=default_headers, method="HEAD"
-)
+request = urllib.request.Request(TEST_CONFIG["couchdb"]["url"], headers=default_headers, method="HEAD")
 try:
     urllib.request.urlopen(request)
 except urllib.error.URLError as e:
-    print(
-        "Could not reach CouchDB server at {}: {}".format(
-            TEST_CONFIG["couchdb"]["url"], e
-        )
-    )
+    print("Could not reach CouchDB server at {}: {}".format(TEST_CONFIG["couchdb"]["url"], e))
     sys.exit(0 if args.failsafe else 1)
 
 # The actual work
@@ -109,11 +99,7 @@ try:
 except urllib.error.HTTPError as e:
     if e.code == 412:
         # TODO make more failsafe: Delete and recreate database if it exists already
-        print(
-            "CouchDB database {} already existed. Exiting ...".format(
-                TEST_CONFIG["couchdb"]["database"]
-            )
-        )
+        print("CouchDB database {} already existed. Exiting ...".format(TEST_CONFIG["couchdb"]["database"]))
         sys.exit(0 if args.failsafe else 1)
     else:
         raise
@@ -121,9 +107,7 @@ except urllib.error.HTTPError as e:
 
 # Create the user if not existing
 request = urllib.request.Request(
-    "{}/_users/org.couchdb.user:{}".format(
-        TEST_CONFIG["couchdb"]["url"], TEST_CONFIG["couchdb"]["user"]
-    ),
+    "{}/_users/org.couchdb.user:{}".format(TEST_CONFIG["couchdb"]["url"], TEST_CONFIG["couchdb"]["user"]),
     headers=default_headers,
     method="PUT",
     data=json.dumps(
@@ -142,9 +126,7 @@ urllib.request.urlopen(request)
 # Add user as member of database
 # TODO make more failsafe: Keep existing authorizations
 request = urllib.request.Request(
-    "{}/{}/_security".format(
-        TEST_CONFIG["couchdb"]["url"], TEST_CONFIG["couchdb"]["database"]
-    ),
+    "{}/{}/_security".format(TEST_CONFIG["couchdb"]["url"], TEST_CONFIG["couchdb"]["database"]),
     headers=default_headers,
     method="PUT",
     data=json.dumps(

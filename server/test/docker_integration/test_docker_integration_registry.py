@@ -20,9 +20,7 @@ from .._helper.test_helpers import REQUIRE_SERVER, SERVER_ERROR, SERVER_OKAY, TE
 SERVER_BASE_URL = TEST_CONFIG["server"]["url"]
 
 
-@unittest.skipUnless(
-    SERVER_OKAY or REQUIRE_SERVER, f"No server reachable at {SERVER_BASE_URL}: {SERVER_ERROR}"
-)
+@unittest.skipUnless(SERVER_OKAY or REQUIRE_SERVER, f"No server reachable at {SERVER_BASE_URL}: {SERVER_ERROR}")
 class RegistryDockerIntegrationTest(unittest.TestCase):
     """
     Testing against a real, already-running registry server instance, analogous to

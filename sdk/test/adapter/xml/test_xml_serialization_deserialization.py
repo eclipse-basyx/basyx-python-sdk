@@ -39,30 +39,22 @@ def _serialize_and_deserialize(
 
 class XMLSerializationDeserializationTest(unittest.TestCase):
     def test_example_serialization_deserialization(self) -> None:
-        identifiable_store = _serialize_and_deserialize(
-            example_aas.create_full_example()
-        )
+        identifiable_store = _serialize_and_deserialize(example_aas.create_full_example())
         checker = AASDataChecker(raise_immediately=True)
         example_aas.check_full_example(checker, identifiable_store)
 
     def test_example_mandatory_attributes_serialization_deserialization(self) -> None:
-        identifiable_store = _serialize_and_deserialize(
-            example_aas_mandatory_attributes.create_full_example()
-        )
+        identifiable_store = _serialize_and_deserialize(example_aas_mandatory_attributes.create_full_example())
         checker = AASDataChecker(raise_immediately=True)
         example_aas_mandatory_attributes.check_full_example(checker, identifiable_store)
 
     def test_example_missing_attributes_serialization_deserialization(self) -> None:
-        identifiable_store = _serialize_and_deserialize(
-            example_aas_missing_attributes.create_full_example()
-        )
+        identifiable_store = _serialize_and_deserialize(example_aas_missing_attributes.create_full_example())
         checker = AASDataChecker(raise_immediately=True)
         example_aas_missing_attributes.check_full_example(checker, identifiable_store)
 
     def test_example_submodel_template_serialization_deserialization(self) -> None:
-        data: model.DictIdentifiableStore[model.Identifiable] = (
-            model.DictIdentifiableStore()
-        )
+        data: model.DictIdentifiableStore[model.Identifiable] = model.DictIdentifiableStore()
         data.add(example_submodel_template.create_example_submodel_template())
         identifiable_store = _serialize_and_deserialize(data)
         checker = AASDataChecker(raise_immediately=True)
@@ -77,9 +69,7 @@ class XMLSerializationDeserializationTest(unittest.TestCase):
 
 class XMLSerializationDeserializationSingleObjectTest(unittest.TestCase):
     def test_submodel_serialization_deserialization(self) -> None:
-        submodel: model.Submodel = (
-            example_submodel_template.create_example_submodel_template()
-        )
+        submodel: model.Submodel = example_submodel_template.create_example_submodel_template()
         bytes_io = io.BytesIO()
         write_aas_xml_element(bytes_io, submodel)
         bytes_io.seek(0)

@@ -153,9 +153,7 @@ class SubmodelsMetadataEndpointsTest(MetadataEndpointTestBase):
 
     @with_json_client
     def test_submodel_metadata_get_not_found(self, format_client: FormatClient):
-        response = format_client.get(
-            f"/submodels/{base64url_encode(UNKNOWN_SUBMODEL_ID)}/$metadata"
-        )
+        response = format_client.get(f"/submodels/{base64url_encode(UNKNOWN_SUBMODEL_ID)}/$metadata")
 
         self.assert_error(response, 404)
 

@@ -116,10 +116,7 @@ class APIResponse(abc.ABC, Response):
 
     @abc.abstractmethod
     def serialize(
-        self,
-        obj: ResponseData,
-        paging_metadata: Optional[PagingMetadata],
-        modifiers: Optional[Modifiers]
+        self, obj: ResponseData, paging_metadata: Optional[PagingMetadata], modifiers: Optional[Modifiers]
     ) -> str:
         pass
 
@@ -142,10 +139,7 @@ class JsonResponse(APIResponse):
         return
 
     def serialize(
-        self,
-        obj: ResponseData,
-        paging_metadata: Optional[PagingMetadata],
-        modifiers: Optional[Modifiers]
+        self, obj: ResponseData, paging_metadata: Optional[PagingMetadata], modifiers: Optional[Modifiers]
     ) -> str:
         if modifiers is not None:
             encoder_cls, encoder_kwargs = pick_encoder(modifiers)
@@ -187,10 +181,7 @@ class XmlResponse(APIResponse):
             )
 
     def serialize(
-        self,
-        obj: ResponseData,
-        paging_metadata: Optional[PagingMetadata],
-        modifiers: Optional[Modifiers]
+        self, obj: ResponseData, paging_metadata: Optional[PagingMetadata], modifiers: Optional[Modifiers]
     ) -> str:
         root_elem = etree.Element("response", nsmap=XML_NS_MAP)
         if paging_metadata is not None and paging_metadata.cursor is not None:
@@ -341,7 +332,6 @@ class NoBlobValueResultValueOnlyJsonEncoder(ResultValueOnlyJsonEncoder):
 
 
 class ResultPathJsonEncoder(ResultJsonMixin, PathJsonEncoder):
-
     def iter_paths(self, elements: Iterable[model.SubmodelElement]) -> Iterator[str]:
         """
         Lazily yields the idShortPaths of the given elements and their children, one top-level element at a time, so

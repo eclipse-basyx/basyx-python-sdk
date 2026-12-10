@@ -29,13 +29,9 @@ class XMLSerializationTest(unittest.TestCase):
             "test_id_short",
             model.datatypes.String,
             category="PARAMETER",
-            description=model.MultiLanguageTextType(
-                {"en-US": "Germany", "de": "Deutschland"}
-            ),
+            description=model.MultiLanguageTextType({"en-US": "Germany", "de": "Deutschland"}),
         )
-        xml_serialization.property_to_xml(
-            test_object, xml_serialization.NS_AAS + "test_object"
-        )
+        xml_serialization.property_to_xml(test_object, xml_serialization.NS_AAS + "test_object")
         # todo: is this a correct way to test it?
 
     def test_random_object_serialization(self) -> None:
@@ -51,9 +47,7 @@ class XMLSerializationTest(unittest.TestCase):
             submodel={submodel_reference},
         )
 
-        test_data: model.DictIdentifiableStore[model.Identifiable] = (
-            model.DictIdentifiableStore()
-        )
+        test_data: model.DictIdentifiableStore[model.Identifiable] = model.DictIdentifiableStore()
         test_data.add(test_aas)
         test_data.add(submodel)
 
@@ -80,9 +74,7 @@ class XMLSerializationTest(unittest.TestCase):
 
         sml_items = xml_sml.find(xml_serialization.NS_AAS + "value")
         assert sml_items is not None
-        self.assertIsNone(
-            sml_items[0].find(xml_serialization.NS_AAS + "idShort")
-        )
+        self.assertIsNone(sml_items[0].find(xml_serialization.NS_AAS + "idShort"))
         self.assertEqual(
             "exampleIdShort",
             sml_items[1].findtext(xml_serialization.NS_AAS + "idShort"),
@@ -97,9 +89,7 @@ class XMLSerializationSchemaTest(unittest.TestCase):
                 raise RuntimeError(
                     f"REQUIRE_SCHEMA_TESTS is set, but the XSD schema does not exist at {XML_SCHEMA_FILE}"
                 )
-            raise unittest.SkipTest(
-                f"XSD schema does not exist at {XML_SCHEMA_FILE}, skipping test"
-            )
+            raise unittest.SkipTest(f"XSD schema does not exist at {XML_SCHEMA_FILE}, skipping test")
 
     def test_random_object_serialization(self) -> None:
         aas_identifier = "AAS1"
@@ -124,9 +114,7 @@ class XMLSerializationSchemaTest(unittest.TestCase):
             submodel={submodel_reference},
         )
         # serialize object to xml
-        test_data: model.DictIdentifiableStore[model.Identifiable] = (
-            model.DictIdentifiableStore()
-        )
+        test_data: model.DictIdentifiableStore[model.Identifiable] = model.DictIdentifiableStore()
         test_data.add(test_aas)
         test_data.add(submodel)
 
@@ -155,9 +143,7 @@ class XMLSerializationSchemaTest(unittest.TestCase):
         etree.parse(file, parser=parser)
 
     def test_submodel_template_serialization(self) -> None:
-        data: model.DictIdentifiableStore[model.Identifiable] = (
-            model.DictIdentifiableStore()
-        )
+        data: model.DictIdentifiableStore[model.Identifiable] = model.DictIdentifiableStore()
         data.add(example_submodel_template.create_example_submodel_template())
         file = io.BytesIO()
         write_aas_xml_file(file=file, data=data)
@@ -197,9 +183,7 @@ class XMLSerializationSchemaTest(unittest.TestCase):
         etree.parse(file, parser=parser)
 
     def test_concept_description(self) -> None:
-        data: model.DictIdentifiableStore[model.Identifiable] = (
-            model.DictIdentifiableStore()
-        )
+        data: model.DictIdentifiableStore[model.Identifiable] = model.DictIdentifiableStore()
         data.add(example_aas.create_example_concept_description())
         file = io.BytesIO()
         write_aas_xml_file(file=file, data=data)

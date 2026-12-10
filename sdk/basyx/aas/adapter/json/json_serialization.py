@@ -231,9 +231,7 @@ class AASToJsonEncoder(json.JSONEncoder):
             if obj.semantic_id:
                 data["semanticId"] = obj.semantic_id
             if obj.supplemental_semantic_id:
-                data["supplementalSemanticIds"] = sorted(
-                    obj.supplemental_semantic_id, key=_ordering.reference_sort_key
-                )
+                data["supplementalSemanticIds"] = sorted(obj.supplemental_semantic_id, key=_ordering.reference_sort_key)
 
         if isinstance(obj, model.HasKind):
             if obj.kind is model.ModellingKind.TEMPLATE:
@@ -250,9 +248,7 @@ class AASToJsonEncoder(json.JSONEncoder):
     # #############################################################
 
     @classmethod
-    def _lang_string_set_to_json(
-        cls, obj: model.LangStringSet
-    ) -> List[Dict[str, object]]:
+    def _lang_string_set_to_json(cls, obj: model.LangStringSet) -> List[Dict[str, object]]:
         return [{"language": k, "text": v} for k, v in sorted(obj.items())]
 
     @classmethod
@@ -268,9 +264,7 @@ class AASToJsonEncoder(json.JSONEncoder):
         return data
 
     @classmethod
-    def _administrative_information_to_json(
-        cls, obj: model.AdministrativeInformation
-    ) -> Dict[str, object]:
+    def _administrative_information_to_json(cls, obj: model.AdministrativeInformation) -> Dict[str, object]:
         """
         serialization of an object from class AdministrativeInformation to json
 
@@ -300,9 +294,7 @@ class AASToJsonEncoder(json.JSONEncoder):
         data["type"] = _generic.REFERENCE_TYPES[obj.__class__]
         data["keys"] = list(obj.key)
         if obj.referred_semantic_id is not None:
-            data["referredSemanticId"] = cls._reference_to_json(
-                obj.referred_semantic_id
-            )
+            data["referredSemanticId"] = cls._reference_to_json(obj.referred_semantic_id)
         return data
 
     @classmethod
@@ -326,9 +318,7 @@ class AASToJsonEncoder(json.JSONEncoder):
         """
         data = cls._abstract_classes_to_json(obj)
         if obj.value:
-            data["value"] = (
-                model.datatypes.xsd_repr(obj.value) if obj.value is not None else None
-            )
+            data["value"] = model.datatypes.xsd_repr(obj.value) if obj.value is not None else None
         if obj.value_id:
             data["valueId"] = obj.value_id
         # Even though kind is optional in the schema, it's better to always serialize it instead of specifying
@@ -348,9 +338,7 @@ class AASToJsonEncoder(json.JSONEncoder):
         """
         data = cls._abstract_classes_to_json(obj)
         if obj.value:
-            data["value"] = (
-                model.datatypes.xsd_repr(obj.value) if obj.value is not None else None
-            )
+            data["value"] = model.datatypes.xsd_repr(obj.value) if obj.value is not None else None
         if obj.refers_to:
             data["refersTo"] = sorted(obj.refers_to, key=_ordering.reference_sort_key)
         if obj.value_type:
@@ -359,9 +347,7 @@ class AASToJsonEncoder(json.JSONEncoder):
         return data
 
     @classmethod
-    def _value_reference_pair_to_json(
-        cls, obj: model.ValueReferencePair
-    ) -> Dict[str, object]:
+    def _value_reference_pair_to_json(cls, obj: model.ValueReferencePair) -> Dict[str, object]:
         """
         serialization of an object from class ValueReferencePair to json
 
@@ -369,9 +355,7 @@ class AASToJsonEncoder(json.JSONEncoder):
         :return: dict with the serialized attributes of this object
         """
         data = cls._abstract_classes_to_json(obj)
-        data.update(
-            {"value": model.datatypes.xsd_repr(obj.value), "valueId": obj.value_id}
-        )
+        data.update({"value": model.datatypes.xsd_repr(obj.value), "valueId": obj.value_id})
         return data
 
     @classmethod
@@ -382,20 +366,14 @@ class AASToJsonEncoder(json.JSONEncoder):
         :param obj: object of class ValueList
         :return: dict with the serialized attributes of this object
         """
-        return {
-            "valueReferencePairs": sorted(
-                obj, key=_ordering.value_reference_pair_sort_key
-            )
-        }
+        return {"valueReferencePairs": sorted(obj, key=_ordering.value_reference_pair_sort_key)}
 
     # ############################################################
     # transformation functions to serialize classes from model.aas
     # ############################################################
 
     @classmethod
-    def _specific_asset_id_to_json(
-        cls, obj: model.SpecificAssetId
-    ) -> Dict[str, object]:
+    def _specific_asset_id_to_json(cls, obj: model.SpecificAssetId) -> Dict[str, object]:
         """
         serialization of an object from class SpecificAssetId to json
 
@@ -410,9 +388,7 @@ class AASToJsonEncoder(json.JSONEncoder):
         return data
 
     @classmethod
-    def _asset_information_to_json(
-        cls, obj: model.AssetInformation
-    ) -> Dict[str, object]:
+    def _asset_information_to_json(cls, obj: model.AssetInformation) -> Dict[str, object]:
         """
         serialization of an object from class AssetInformation to json
 
@@ -424,9 +400,7 @@ class AASToJsonEncoder(json.JSONEncoder):
         if obj.global_asset_id:
             data["globalAssetId"] = obj.global_asset_id
         if obj.specific_asset_id:
-            data["specificAssetIds"] = sorted(
-                obj.specific_asset_id, key=_ordering.specific_asset_id_sort_key
-            )
+            data["specificAssetIds"] = sorted(obj.specific_asset_id, key=_ordering.specific_asset_id_sort_key)
         if obj.asset_type:
             data["assetType"] = obj.asset_type
         if obj.default_thumbnail:
@@ -434,9 +408,7 @@ class AASToJsonEncoder(json.JSONEncoder):
         return data
 
     @classmethod
-    def _concept_description_to_json(
-        cls, obj: model.ConceptDescription
-    ) -> Dict[str, object]:
+    def _concept_description_to_json(cls, obj: model.ConceptDescription) -> Dict[str, object]:
         """
         serialization of an object from class ConceptDescription to json
 
@@ -449,9 +421,7 @@ class AASToJsonEncoder(json.JSONEncoder):
         return data
 
     @classmethod
-    def _data_specification_iec61360_to_json(
-        cls, obj: model.base.DataSpecificationIEC61360
-    ) -> Dict[str, object]:
+    def _data_specification_iec61360_to_json(cls, obj: model.base.DataSpecificationIEC61360) -> Dict[str, object]:
         """
         serialization of an object from class DataSpecificationIEC61360 to json
 
@@ -483,16 +453,11 @@ class AASToJsonEncoder(json.JSONEncoder):
         if obj.value is not None:
             data_spec["value"] = obj.value
         if obj.level_types:
-            data_spec["levelType"] = {
-                v: k in obj.level_types
-                for k, v in _generic.IEC61360_LEVEL_TYPES.items()
-            }
+            data_spec["levelType"] = {v: k in obj.level_types for k, v in _generic.IEC61360_LEVEL_TYPES.items()}
         return data_spec
 
     @classmethod
-    def _asset_administration_shell_to_json(
-        cls, obj: model.AssetAdministrationShell
-    ) -> Dict[str, object]:
+    def _asset_administration_shell_to_json(cls, obj: model.AssetAdministrationShell) -> Dict[str, object]:
         """
         serialization of an object from class AssetAdministrationShell to json
 
@@ -514,9 +479,7 @@ class AASToJsonEncoder(json.JSONEncoder):
     # #################################################################
 
     @classmethod
-    def _submodel_to_json(
-        cls, obj: model.Submodel
-    ) -> Dict[str, object]:  # TODO make kind optional
+    def _submodel_to_json(cls, obj: model.Submodel) -> Dict[str, object]:  # TODO make kind optional
         """
         serialization of an object from class Submodel to json
 
@@ -525,15 +488,11 @@ class AASToJsonEncoder(json.JSONEncoder):
         """
         data = cls._abstract_classes_to_json(obj)
         if not cls.stripped and obj.submodel_element != set():
-            data["submodelElements"] = sorted(
-                obj.submodel_element, key=_ordering.referable_sort_key
-            )
+            data["submodelElements"] = sorted(obj.submodel_element, key=_ordering.referable_sort_key)
         return data
 
     @classmethod
-    def _data_element_to_json(
-        cls, obj: model.DataElement
-    ) -> Dict[str, object]:  # no attributes in specification yet
+    def _data_element_to_json(cls, obj: model.DataElement) -> Dict[str, object]:  # no attributes in specification yet
         """
         serialization of an object from class DataElement to json
 
@@ -559,9 +518,7 @@ class AASToJsonEncoder(json.JSONEncoder):
         return data
 
     @classmethod
-    def _multi_language_property_to_json(
-        cls, obj: model.MultiLanguageProperty
-    ) -> Dict[str, object]:
+    def _multi_language_property_to_json(cls, obj: model.MultiLanguageProperty) -> Dict[str, object]:
         """
         serialization of an object from class MultiLanguageProperty to json
 
@@ -636,9 +593,7 @@ class AASToJsonEncoder(json.JSONEncoder):
         return data
 
     @classmethod
-    def _reference_element_to_json(
-        cls, obj: model.ReferenceElement
-    ) -> Dict[str, object]:
+    def _reference_element_to_json(cls, obj: model.ReferenceElement) -> Dict[str, object]:
         """
         serialization of an object from class Reference to json
 
@@ -651,9 +606,7 @@ class AASToJsonEncoder(json.JSONEncoder):
         return data
 
     @classmethod
-    def _submodel_element_collection_to_json(
-        cls, obj: model.SubmodelElementCollection
-    ) -> Dict[str, object]:
+    def _submodel_element_collection_to_json(cls, obj: model.SubmodelElementCollection) -> Dict[str, object]:
         """
         serialization of an object from class SubmodelElementCollection to json
 
@@ -666,9 +619,7 @@ class AASToJsonEncoder(json.JSONEncoder):
         return data
 
     @classmethod
-    def _submodel_element_list_to_json(
-        cls, obj: model.SubmodelElementList
-    ) -> Dict[str, object]:
+    def _submodel_element_list_to_json(cls, obj: model.SubmodelElementList) -> Dict[str, object]:
         """
         serialization of an object from class SubmodelElementList to json
 
@@ -679,23 +630,17 @@ class AASToJsonEncoder(json.JSONEncoder):
         # Even though orderRelevant is optional in the schema, it's better to always serialize it instead of specifying
         # the default value in multiple locations.
         data["orderRelevant"] = obj.order_relevant
-        data["typeValueListElement"] = _generic.KEY_TYPES[
-            model.KEY_TYPES_CLASSES[obj.type_value_list_element]
-        ]
+        data["typeValueListElement"] = _generic.KEY_TYPES[model.KEY_TYPES_CLASSES[obj.type_value_list_element]]
         if obj.semantic_id_list_element is not None:
             data["semanticIdListElement"] = obj.semantic_id_list_element
         if obj.value_type_list_element is not None:
-            data["valueTypeListElement"] = model.datatypes.XSD_TYPE_NAMES[
-                obj.value_type_list_element
-            ]
+            data["valueTypeListElement"] = model.datatypes.XSD_TYPE_NAMES[obj.value_type_list_element]
         if not cls.stripped and len(obj.value) > 0:
             data["value"] = list(obj.value)
         return data
 
     @classmethod
-    def _relationship_element_to_json(
-        cls, obj: model.RelationshipElement
-    ) -> Dict[str, object]:
+    def _relationship_element_to_json(cls, obj: model.RelationshipElement) -> Dict[str, object]:
         """
         serialization of an object from class RelationshipElement to json
 
@@ -710,9 +655,7 @@ class AASToJsonEncoder(json.JSONEncoder):
         return data
 
     @classmethod
-    def _annotated_relationship_element_to_json(
-        cls, obj: model.AnnotatedRelationshipElement
-    ) -> Dict[str, object]:
+    def _annotated_relationship_element_to_json(cls, obj: model.AnnotatedRelationshipElement) -> Dict[str, object]:
         """
         serialization of an object from class AnnotatedRelationshipElement to json
 
@@ -721,15 +664,11 @@ class AASToJsonEncoder(json.JSONEncoder):
         """
         data = cls._relationship_element_to_json(obj)
         if not cls.stripped and obj.annotation:
-            data["annotations"] = sorted(
-                obj.annotation, key=_ordering.referable_sort_key
-            )
+            data["annotations"] = sorted(obj.annotation, key=_ordering.referable_sort_key)
         return data
 
     @classmethod
-    def _operation_variable_to_json(
-        cls, obj: model.SubmodelElement
-    ) -> Dict[str, object]:
+    def _operation_variable_to_json(cls, obj: model.SubmodelElement) -> Dict[str, object]:
         """
         serialization of an object from class SubmodelElement to a json OperationVariable representation
         Since we don't implement the ``OperationVariable`` class, which is just a wrapper for a single
@@ -791,15 +730,11 @@ class AASToJsonEncoder(json.JSONEncoder):
         if obj.global_asset_id is not None:
             data["globalAssetId"] = obj.global_asset_id
         if obj.specific_asset_id:
-            data["specificAssetIds"] = sorted(
-                obj.specific_asset_id, key=_ordering.specific_asset_id_sort_key
-            )
+            data["specificAssetIds"] = sorted(obj.specific_asset_id, key=_ordering.specific_asset_id_sort_key)
         return data
 
     @classmethod
-    def _event_element_to_json(
-        cls, obj: model.EventElement
-    ) -> Dict[str, object]:  # no attributes in specification yet
+    def _event_element_to_json(cls, obj: model.EventElement) -> Dict[str, object]:  # no attributes in specification yet
         """
         serialization of an object from class EventElement to json
 
@@ -809,9 +744,7 @@ class AASToJsonEncoder(json.JSONEncoder):
         return {}
 
     @classmethod
-    def _basic_event_element_to_json(
-        cls, obj: model.BasicEventElement
-    ) -> Dict[str, object]:
+    def _basic_event_element_to_json(cls, obj: model.BasicEventElement) -> Dict[str, object]:
         """
         serialization of an object from class BasicEventElement to json
 
@@ -887,9 +820,7 @@ class AASToJsonEncoder(json.JSONEncoder):
         return data
 
     @classmethod
-    def _submodel_element_list_to_json_no_children(
-        cls, obj: model.SubmodelElementList
-    ) -> Dict[str, object]:
+    def _submodel_element_list_to_json_no_children(cls, obj: model.SubmodelElementList) -> Dict[str, object]:
         """
         serialization of an object from class SubmodelElementList to json, omitting the children of its value
 
@@ -943,9 +874,7 @@ class StrippedAASToJsonEncoder(AASToJsonEncoder):
     stripped = True
 
 
-def _select_encoder(
-    stripped: bool, encoder: Optional[Type[AASToJsonEncoder]] = None
-) -> Type[AASToJsonEncoder]:
+def _select_encoder(stripped: bool, encoder: Optional[Type[AASToJsonEncoder]] = None) -> Type[AASToJsonEncoder]:
     """
     Returns the correct encoder based on the stripped parameter. If an encoder class is given, stripped is ignored.
 

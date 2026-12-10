@@ -54,14 +54,12 @@ class FormatClient(abc.ABC):
 
         kwargs.update({"data": data, "headers": headers})
 
-        return self.client.open(
-            path, method=method, **kwargs
-        )
+        return self.client.open(path, method=method, **kwargs)
 
     def get(self, path: str, **kwargs) -> TestResponse:
         return self.request("GET", path, **kwargs)
 
-    def get_paginated(self, path: str, limit: int, max_pages:int, **kwargs) -> list[list[Any]]:
+    def get_paginated(self, path: str, limit: int, max_pages: int, **kwargs) -> list[list[Any]]:
         """
         Iteratively query the paginated endpoint :param:`path` with the given :param:`limit` until
         the server indicates the complete collection was read.
@@ -256,11 +254,13 @@ def with_json_client(func):
     func._client_types = client_types
     return func
 
+
 def with_xml_client(func):
     client_types = getattr(func, "_client_types", [])
     client_types.append(("xml", XmlFormatClient))
     func._client_types = client_types
     return func
+
 
 def with_custom_client(name: str, client_type: type[FormatClient]):
     def wrapper(func):
@@ -268,7 +268,9 @@ def with_custom_client(name: str, client_type: type[FormatClient]):
         client_types.append((name, client_type))
         func._client_types = client_types
         return func
+
     return wrapper
+
 
 def inject_format_clients(cls):
     """Decorator to use on :class:`unittest.TestCase` when decorating functions with
@@ -282,6 +284,7 @@ def inject_format_clients(cls):
         def wrapper(self):
             formatted_client = format_client_type(getattr(cls, "client"))
             return method(self, formatted_client)
+
         return wrapper
 
     for name, method in list(vars(cls).items()):
@@ -291,6 +294,6 @@ def inject_format_clients(cls):
 
         # Method was decorated -> remove original method and insert new methods
         delattr(cls, name)
-        for (format_name, format_client_type) in method_client_type:
+        for format_name, format_client_type in method_client_type:
             setattr(cls, f"{name}_{format_name}", build_test(method, format_client_type))
     return cls

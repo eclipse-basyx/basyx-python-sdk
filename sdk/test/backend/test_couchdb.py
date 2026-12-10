@@ -13,11 +13,7 @@ from basyx.aas.examples.data.example_aas import *
 from test._helper.test_helpers import COUCHDB_ERROR, COUCHDB_OKAY, TEST_CONFIG
 
 source_core: str = (
-    "couchdb://"
-    + TEST_CONFIG["couchdb"]["url"].lstrip("http://")
-    + "/"
-    + TEST_CONFIG["couchdb"]["database"]
-    + "/"
+    "couchdb://" + TEST_CONFIG["couchdb"]["url"].lstrip("http://") + "/" + TEST_CONFIG["couchdb"]["database"] + "/"
 )
 
 
@@ -53,16 +49,12 @@ class CouchDBBackendTest(unittest.TestCase):
         self.couch_identifiable_store.add(test_object)
 
         # When retrieving the object, we should get the *same* instance as we added
-        test_object_retrieved = self.couch_identifiable_store.get_item(
-            "https://example.org/Test_Submodel"
-        )
+        test_object_retrieved = self.couch_identifiable_store.get_item("https://example.org/Test_Submodel")
         self.assertIs(test_object, test_object_retrieved)
 
         # When retrieving it again, we should still get the same object
         del test_object
-        test_object_retrieved_again = self.couch_identifiable_store.get_item(
-            "https://example.org/Test_Submodel"
-        )
+        test_object_retrieved_again = self.couch_identifiable_store.get_item("https://example.org/Test_Submodel")
         self.assertIs(test_object_retrieved, test_object_retrieved_again)
 
     def test_example_submodel_storing(self) -> None:
@@ -74,9 +66,7 @@ class CouchDBBackendTest(unittest.TestCase):
         self.assertIn(example_submodel, self.couch_identifiable_store)
 
         # Restore example submodel and check data
-        submodel_restored = self.couch_identifiable_store.get_item(
-            "https://example.org/Test_Submodel"
-        )
+        submodel_restored = self.couch_identifiable_store.get_item("https://example.org/Test_Submodel")
         assert isinstance(submodel_restored, model.Submodel)
         checker = AASDataChecker(raise_immediately=True)
         check_example_submodel(checker, submodel_restored)
@@ -95,9 +85,9 @@ class CouchDBBackendTest(unittest.TestCase):
         self.assertEqual(5, len(self.couch_identifiable_store))
 
         # Iterate objects, add them to a DictIdentifiableStore and check them
-        retrieved_data_store: model.provider.DictIdentifiableStore[
-            model.Identifiable
-        ] = model.provider.DictIdentifiableStore()
+        retrieved_data_store: model.provider.DictIdentifiableStore[model.Identifiable] = (
+            model.provider.DictIdentifiableStore()
+        )
         for item in self.couch_identifiable_store:
             retrieved_data_store.add(item)
         checker = AASDataChecker(raise_immediately=True)
@@ -110,15 +100,12 @@ class CouchDBBackendTest(unittest.TestCase):
         with self.assertRaises(KeyError) as cm:
             self.couch_identifiable_store.add(example_submodel)
         self.assertEqual(
-            "'Identifiable with id https://example.org/Test_Submodel already exists in "
-            "CouchDB database'",
+            "'Identifiable with id https://example.org/Test_Submodel already exists in CouchDB database'",
             str(cm.exception),
         )
 
         # Querying a deleted object should raise a KeyError
-        retrieved_submodel = self.couch_identifiable_store.get_item(
-            "https://example.org/Test_Submodel"
-        )
+        retrieved_submodel = self.couch_identifiable_store.get_item("https://example.org/Test_Submodel")
         self.couch_identifiable_store.discard(example_submodel)
         with self.assertRaises(KeyError) as cm:
             self.couch_identifiable_store.get_item("https://example.org/Test_Submodel")
@@ -131,7 +118,6 @@ class CouchDBBackendTest(unittest.TestCase):
         with self.assertRaises(KeyError) as cm:
             self.couch_identifiable_store.discard(retrieved_submodel)
         self.assertEqual(
-            "'No AAS object with id https://example.org/Test_Submodel exists in "
-            "CouchDB database'",
+            "'No AAS object with id https://example.org/Test_Submodel exists in CouchDB database'",
             str(cm.exception),
         )

@@ -73,9 +73,7 @@ class XmlDeserializationTest(unittest.TestCase):
 
     def test_invalid_list_name(self) -> None:
         xml = _xml_wrap("<aas:invalidList></aas:invalidList>")
-        self._assertInExceptionAndLog(
-            xml, "aas:invalidList", TypeError, logging.WARNING
-        )
+        self._assertInExceptionAndLog(xml, "aas:invalidList", TypeError, logging.WARNING)
 
     def test_invalid_element_in_list(self) -> None:
         xml = _xml_wrap("""
@@ -83,9 +81,7 @@ class XmlDeserializationTest(unittest.TestCase):
             <aas:invalidElement/>
         </aas:submodels>
         """)
-        self._assertInExceptionAndLog(
-            xml, ["aas:invalidElement", "aas:submodels"], KeyError, logging.WARNING
-        )
+        self._assertInExceptionAndLog(xml, ["aas:invalidElement", "aas:submodels"], KeyError, logging.WARNING)
 
     def test_missing_asset_kind(self) -> None:
         xml = _xml_wrap("""
@@ -126,9 +122,7 @@ class XmlDeserializationTest(unittest.TestCase):
             </aas:assetAdministrationShell>
         </aas:assetAdministrationShells>
         """)
-        self._assertInExceptionAndLog(
-            xml, ["aas:assetKind", "invalidKind"], ValueError, logging.ERROR
-        )
+        self._assertInExceptionAndLog(xml, ["aas:assetKind", "invalidKind"], ValueError, logging.ERROR)
 
     def test_invalid_boolean(self) -> None:
         xml = _xml_wrap("""
@@ -204,9 +198,7 @@ class XmlDeserializationTest(unittest.TestCase):
             </aas:submodel>
         </aas:submodels>
         """)
-        self._assertInExceptionAndLog(
-            xml, "aas:invalidSubmodelElement", KeyError, logging.ERROR
-        )
+        self._assertInExceptionAndLog(xml, "aas:invalidSubmodelElement", KeyError, logging.ERROR)
 
     def test_empty_qualifier(self) -> None:
         xml = _xml_wrap("""
@@ -219,9 +211,7 @@ class XmlDeserializationTest(unittest.TestCase):
             </aas:submodel>
         </aas:submodels>
         """)
-        self._assertInExceptionAndLog(
-            xml, ["aas:qualifier", "has no child aas:type"], KeyError, logging.ERROR
-        )
+        self._assertInExceptionAndLog(xml, ["aas:qualifier", "has no child aas:type"], KeyError, logging.ERROR)
 
     def test_operation_variable_no_submodel_element(self) -> None:
         xml = _xml_wrap("""
@@ -241,9 +231,7 @@ class XmlDeserializationTest(unittest.TestCase):
             </aas:submodel>
         </aas:submodels>
         """)
-        self._assertInExceptionAndLog(
-            xml, ["aas:value", "has no submodel element"], KeyError, logging.ERROR
-        )
+        self._assertInExceptionAndLog(xml, ["aas:value", "has no submodel element"], KeyError, logging.ERROR)
 
     def test_operation_variable_too_many_submodel_elements(self) -> None:
         xml = _xml_wrap("""
@@ -295,17 +283,13 @@ class XmlDeserializationTest(unittest.TestCase):
             </aas:submodel>
         </aas:submodels>
         """)
-        self._assertInExceptionAndLog(
-            xml, "duplicate identifier", KeyError, logging.ERROR
-        )
+        self._assertInExceptionAndLog(xml, "duplicate identifier", KeyError, logging.ERROR)
 
     def test_duplicate_identifier_identifiable_store(self) -> None:
         sm_id = "http://example.org/test_submodel"
 
         def get_clean_store() -> model.DictIdentifiableStore:
-            store: model.DictIdentifiableStore[model.Identifiable] = (
-                model.DictIdentifiableStore()
-            )
+            store: model.DictIdentifiableStore[model.Identifiable] = model.DictIdentifiableStore()
             submodel_ = model.Submodel(sm_id, id_short="test123")
             store.add(submodel_)
             return store
@@ -417,9 +401,7 @@ class XmlDeserializationStrippedObjectsTest(unittest.TestCase):
         string_io = io.StringIO(xml)
 
         # check if XML with qualifiers can be parsed successfully
-        submodel = read_aas_xml_element(
-            string_io, XMLConstructables.SUBMODEL, failsafe=False
-        )
+        submodel = read_aas_xml_element(string_io, XMLConstructables.SUBMODEL, failsafe=False)
         self.assertIsInstance(submodel, model.Submodel)
         assert isinstance(submodel, model.Submodel)
         self.assertEqual(len(submodel.qualifier), 1)
@@ -427,9 +409,7 @@ class XmlDeserializationStrippedObjectsTest(unittest.TestCase):
         self.assertEqual(len(operation.qualifier), 1)
 
         # check if qualifiers are ignored in stripped mode
-        submodel = read_aas_xml_element(
-            string_io, XMLConstructables.SUBMODEL, failsafe=False, stripped=True
-        )
+        submodel = read_aas_xml_element(string_io, XMLConstructables.SUBMODEL, failsafe=False, stripped=True)
         self.assertIsInstance(submodel, model.Submodel)
         assert isinstance(submodel, model.Submodel)
         self.assertEqual(len(submodel.qualifier), 0)
@@ -459,9 +439,7 @@ class XmlDeserializationStrippedObjectsTest(unittest.TestCase):
         string_io = io.StringIO(xml)
 
         # check if XML with submodels can be parsed successfully
-        aas = read_aas_xml_element(
-            string_io, XMLConstructables.ASSET_ADMINISTRATION_SHELL, failsafe=False
-        )
+        aas = read_aas_xml_element(string_io, XMLConstructables.ASSET_ADMINISTRATION_SHELL, failsafe=False)
         self.assertIsInstance(aas, model.AssetAdministrationShell)
         assert isinstance(aas, model.AssetAdministrationShell)
         self.assertEqual(len(aas.submodel), 1)
@@ -569,9 +547,7 @@ class XmlDeserializationDerivingTest(unittest.TestCase):
             def construct_submodel(
                 cls, element: etree._Element, object_class=EnhancedSubmodel, **kwargs
             ) -> model.Submodel:
-                return super().construct_submodel(
-                    element, object_class=object_class, **kwargs
-                )
+                return super().construct_submodel(element, object_class=object_class, **kwargs)
 
         xml = f"""
         <aas:submodel xmlns:aas="{XML_NS_MAP["aas"]}">
@@ -580,9 +556,7 @@ class XmlDeserializationDerivingTest(unittest.TestCase):
         """
         string_io = io.StringIO(xml)
 
-        submodel = read_aas_xml_element(
-            string_io, XMLConstructables.SUBMODEL, decoder=EnhancedAASDecoder
-        )
+        submodel = read_aas_xml_element(string_io, XMLConstructables.SUBMODEL, decoder=EnhancedAASDecoder)
         self.assertIsInstance(submodel, EnhancedSubmodel)
         assert isinstance(submodel, EnhancedSubmodel)
         self.assertEqual(submodel.enhanced_attribute, "fancy!")

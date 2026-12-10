@@ -143,30 +143,16 @@ IEC61360_LEVEL_TYPES: Dict[model.base.IEC61360LevelType, str] = {
     model.base.IEC61360LevelType.MAX: "max",
 }
 
-MODELLING_KIND_INVERSE: Dict[str, model.ModellingKind] = {
-    v: k for k, v in MODELLING_KIND.items()
-}
+MODELLING_KIND_INVERSE: Dict[str, model.ModellingKind] = {v: k for k, v in MODELLING_KIND.items()}
 ASSET_KIND_INVERSE: Dict[str, model.AssetKind] = {v: k for k, v in ASSET_KIND.items()}
-QUALIFIER_KIND_INVERSE: Dict[str, model.QualifierKind] = {
-    v: k for k, v in QUALIFIER_KIND.items()
-}
+QUALIFIER_KIND_INVERSE: Dict[str, model.QualifierKind] = {v: k for k, v in QUALIFIER_KIND.items()}
 DIRECTION_INVERSE: Dict[str, model.Direction] = {v: k for k, v in DIRECTION.items()}
-STATE_OF_EVENT_INVERSE: Dict[str, model.StateOfEvent] = {
-    v: k for k, v in STATE_OF_EVENT.items()
-}
-REFERENCE_TYPES_INVERSE: Dict[str, Type[model.Reference]] = {
-    v: k for k, v in REFERENCE_TYPES.items()
-}
+STATE_OF_EVENT_INVERSE: Dict[str, model.StateOfEvent] = {v: k for k, v in STATE_OF_EVENT.items()}
+REFERENCE_TYPES_INVERSE: Dict[str, Type[model.Reference]] = {v: k for k, v in REFERENCE_TYPES.items()}
 KEY_TYPES_INVERSE: Dict[str, model.KeyTypes] = {v: k for k, v in KEY_TYPES.items()}
-ENTITY_TYPES_INVERSE: Dict[str, model.EntityType] = {
-    v: k for k, v in ENTITY_TYPES.items()
-}
-IEC61360_DATA_TYPES_INVERSE: Dict[str, model.base.DataTypeIEC61360] = {
-    v: k for k, v in IEC61360_DATA_TYPES.items()
-}
-IEC61360_LEVEL_TYPES_INVERSE: Dict[str, model.base.IEC61360LevelType] = {
-    v: k for k, v in IEC61360_LEVEL_TYPES.items()
-}
+ENTITY_TYPES_INVERSE: Dict[str, model.EntityType] = {v: k for k, v in ENTITY_TYPES.items()}
+IEC61360_DATA_TYPES_INVERSE: Dict[str, model.base.DataTypeIEC61360] = {v: k for k, v in IEC61360_DATA_TYPES.items()}
+IEC61360_LEVEL_TYPES_INVERSE: Dict[str, model.base.IEC61360LevelType] = {v: k for k, v in IEC61360_LEVEL_TYPES.items()}
 
 KEY_TYPES_CLASSES_INVERSE: Dict[model.KeyTypes, Type[model.Referable]] = {
     v: k for k, v in model.KEY_TYPES_CLASSES.items()

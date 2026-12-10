@@ -49,8 +49,6 @@ def load_directory(
                 read_aas_xml_file_into(dict_identifiable_store, f)
         elif suffix == ".aasx":
             with AASXReader(file) as reader:
-                reader.read_into(
-                    object_store=dict_identifiable_store, file_store=file_container
-                )
+                reader.read_into(object_store=dict_identifiable_store, file_store=file_container)
 
     return dict_identifiable_store, file_container

@@ -189,7 +189,7 @@ class WSGIApp(ObjectStoreWSGIApp):
                                                 Rule(
                                                     "/<content_modifier:content>",
                                                     methods=["GET"],
-                                                    endpoint=self.get_submodel_submodel_elements
+                                                    endpoint=self.get_submodel_submodel_elements,
                                                 ),
                                                 Rule(
                                                     "/<id_short_path:id_shorts>",
@@ -222,7 +222,7 @@ class WSGIApp(ObjectStoreWSGIApp):
                                                         Rule(
                                                             "/<content_modifier:content>",
                                                             methods=["GET"],
-                                                            endpoint=self.get_submodel_submodel_elements_id_short_path
+                                                            endpoint=self.get_submodel_submodel_elements_id_short_path,
                                                         ),
                                                         Rule(
                                                             "/$metadata",
@@ -784,7 +784,7 @@ class WSGIApp(ObjectStoreWSGIApp):
     ) -> Response:
         submodel_elements = self._get_submodel(url_args).submodel_element
         paths = ResultPathJsonEncoder(deep=mods.is_deep).iter_paths(submodel_elements)
-        paginated_paths, paging_metadata = self._get_slice(request, paths) # slice on IdShortPaths
+        paginated_paths, paging_metadata = self._get_slice(request, paths)  # slice on IdShortPaths
         return response_t(list(paginated_paths), paging_metadata=paging_metadata, modifiers=mods)
 
     def get_submodel_submodel_elements_id_short_path(

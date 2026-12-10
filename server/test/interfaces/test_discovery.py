@@ -77,7 +77,6 @@ class DiscoveryEndpointTestBase(AssertResponseMixin):
 
 
 class DiscoveryServiceDescriptionTest(DiscoveryEndpointTestBase):
-
     def test_description_ok(self) -> None:
         response = self.format_client.get("/description")
 
@@ -91,7 +90,6 @@ class DiscoveryServiceDescriptionTest(DiscoveryEndpointTestBase):
 
 
 class SearchShellsByAssetLinkEndpointTest(DiscoveryEndpointTestBase):
-
     def test_search_match(self) -> None:
         self.register(self.AAS_ID, [("serial", "123")])
 

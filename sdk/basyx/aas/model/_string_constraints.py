@@ -75,13 +75,9 @@ def check(
     """
     subject = _subject(type_name, attribute)
     if len(value) < min_length:
-        raise ValueError(
-            f"{subject} has a minimum length of {min_length}! (length: {len(value)})"
-        )
+        raise ValueError(f"{subject} has a minimum length of {min_length}! (length: {len(value)})")
     if max_length is not None and len(value) > max_length:
-        raise ValueError(
-            f"{subject} has a maximum length of {max_length}! (length: {len(value)})"
-        )
+        raise ValueError(f"{subject} has a maximum length of {max_length}! (length: {len(value)})")
     if pattern is not None and not pattern.fullmatch(value):
         raise ValueError(
             f"{subject} must match the pattern '{_unicode_escape(pattern.pattern)}'! "
@@ -100,51 +96,35 @@ def check(
         )
 
 
-def check_content_type(
-    value: str, type_name: str = "ContentType", attribute: Optional[str] = None
-) -> None:
+def check_content_type(value: str, type_name: str = "ContentType", attribute: Optional[str] = None) -> None:
     return check(value, type_name, 1, 128, attribute=attribute)
 
 
-def check_identifier(
-    value: str, type_name: str = "Identifier", attribute: Optional[str] = None
-) -> None:
+def check_identifier(value: str, type_name: str = "Identifier", attribute: Optional[str] = None) -> None:
     return check(value, type_name, 1, 2048, attribute=attribute)
 
 
-def check_label_type(
-    value: str, type_name: str = "LabelType", attribute: Optional[str] = None
-) -> None:
+def check_label_type(value: str, type_name: str = "LabelType", attribute: Optional[str] = None) -> None:
     return check(value, type_name, 1, 64, attribute=attribute)
 
 
-def check_message_topic_type(
-    value: str, type_name: str = "MessageTopicType", attribute: Optional[str] = None
-) -> None:
+def check_message_topic_type(value: str, type_name: str = "MessageTopicType", attribute: Optional[str] = None) -> None:
     return check(value, type_name, 1, 255, attribute=attribute)
 
 
-def check_name_type(
-    value: str, type_name: str = "NameType", attribute: Optional[str] = None
-) -> None:
+def check_name_type(value: str, type_name: str = "NameType", attribute: Optional[str] = None) -> None:
     return check(value, type_name, 1, 128, attribute=attribute)
 
 
-def check_path_type(
-    value: str, type_name: str = "PathType", attribute: Optional[str] = None
-) -> None:
+def check_path_type(value: str, type_name: str = "PathType", attribute: Optional[str] = None) -> None:
     return check(value, type_name, 1, 2048, attribute=attribute)
 
 
-def check_qualifier_type(
-    value: str, type_name: str = "QualifierType", attribute: Optional[str] = None
-) -> None:
+def check_qualifier_type(value: str, type_name: str = "QualifierType", attribute: Optional[str] = None) -> None:
     return check_name_type(value, type_name, attribute=attribute)
 
 
-def check_revision_type(
-    value: str, type_name: str = "RevisionType", attribute: Optional[str] = None
-) -> None:
+def check_revision_type(value: str, type_name: str = "RevisionType", attribute: Optional[str] = None) -> None:
     return check(
         value,
         type_name,
@@ -161,9 +141,7 @@ def check_value_type_iec61360(
     return check(value, type_name, 1, 2048, attribute=attribute)
 
 
-def check_version_type(
-    value: str, type_name: str = "VersionType", attribute: Optional[str] = None
-) -> None:
+def check_version_type(value: str, type_name: str = "VersionType", attribute: Optional[str] = None) -> None:
     return check(
         value,
         type_name,
@@ -189,9 +167,7 @@ def create_check_function(
     """
 
     def check_fn(value: str, type_name: str, attribute: Optional[str] = None) -> None:
-        return check(
-            value, type_name, min_length, max_length, pattern, attribute=attribute
-        )
+        return check(value, type_name, min_length, max_length, pattern, attribute=attribute)
 
     return check_fn
 
@@ -201,15 +177,11 @@ class ConstraintCheckFunction(Protocol):
     Type of the ``check_<type>()`` functions of this module, e.g. :func:`~.check_name_type`.
     """
 
-    def __call__(
-        self, value: str, type_name: str = ..., attribute: Optional[str] = None
-    ) -> None: ...
+    def __call__(self, value: str, type_name: str = ..., attribute: Optional[str] = None) -> None: ...
 
 
 # Decorator functions to add getter/setter to classes for verification, whenever a value is updated.
-def constrain_attr(
-    pub_attr_name: str, constraint_check_fn: ConstraintCheckFunction
-) -> Callable[[Type[_T]], Type[_T]]:
+def constrain_attr(pub_attr_name: str, constraint_check_fn: ConstraintCheckFunction) -> Callable[[Type[_T]], Type[_T]]:
     def decorator_fn(decorated_class: Type[_T]) -> Type[_T]:
         def _getter(self) -> Optional[str]:
             return getattr(self, "_" + pub_attr_name)
@@ -219,15 +191,11 @@ def constrain_attr(
             if value is not None:
                 # The type of self is used instead of the decorated class, so that the error message contains the
                 # name of the concrete class the attribute was assigned on, e.g. Property instead of Referable.
-                constraint_check_fn(
-                    value, attribute=f"{type(self).__name__}.{pub_attr_name}"
-                )
+                constraint_check_fn(value, attribute=f"{type(self).__name__}.{pub_attr_name}")
             setattr(self, "_" + pub_attr_name, value)
 
         if hasattr(decorated_class, pub_attr_name):
-            raise AttributeError(
-                f"{decorated_class.__name__} already has an attribute named '{pub_attr_name}'"
-            )
+            raise AttributeError(f"{decorated_class.__name__} already has an attribute named '{pub_attr_name}'")
         setattr(decorated_class, pub_attr_name, property(_getter, _setter))
         return decorated_class
 

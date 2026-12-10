@@ -73,9 +73,7 @@ def _is_with_blob_request(request: Request, content: Content) -> bool:
         return False
     norm = raw.lower()
     if norm not in {"withblobvalue", "withoutblobvalue"}:
-        raise BadRequest(
-            f"Invalid value for 'extent': {raw!r}. Expected 'WithBLOBValue' or 'WithoutBLOBValue'."
-        )
+        raise BadRequest(f"Invalid value for 'extent': {raw!r}. Expected 'WithBLOBValue' or 'WithoutBLOBValue'.")
     want_blob = norm == "withblobvalue"
     if want_blob and content in {Content.METADATA, Content.REFERENCE, Content.PATH}:
         raise BadRequest(f"Parameter 'extent=WithBLOBValue' is not allowed with /${content.value}.")

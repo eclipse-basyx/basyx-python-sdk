@@ -81,14 +81,10 @@ class PathJsonEncoder(AASToJsonEncoder):
             self._append_children(paths, obj.annotation, prefix)
         return paths
 
-    def _append_children(
-        self, paths: List[str], children: Iterable[model.SubmodelElement], prefix: List[str]
-    ) -> None:
+    def _append_children(self, paths: List[str], children: Iterable[model.SubmodelElement], prefix: List[str]) -> None:
         for child in sorted(children, key=_ordering.referable_sort_key):
             if child.id_short is None:
-                raise ValueError(
-                    f"{child!r} has no idShort, so no idShortPath can be computed for it!"
-                )
+                raise ValueError(f"{child!r} has no idShort, so no idShortPath can be computed for it!")
             child_prefix = prefix + [child.id_short]
             paths.append(model.Referable.build_id_short_path(child_prefix))
             if self.deep:

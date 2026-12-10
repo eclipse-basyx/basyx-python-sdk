@@ -87,7 +87,7 @@ Create a `Submodel`:
 ```python
 from basyx.aas import model  # Import all BaSyx Python SDK classes from the model package
 
-identifier = 'https://example.org/Simple_Submodel'
+identifier = "https://example.org/Simple_Submodel"
 submodel = model.Submodel(identifier)
 ```
 
@@ -95,16 +95,13 @@ Create a `Property` and add it to the `Submodel`:
 ```python
 # create an external reference to a semantic description of the property
 semantic_reference = model.ExternalReference(
-    (model.Key(
-        type_=model.KeyTypes.GLOBAL_REFERENCE,
-        value='http://example.org/Properties/SimpleProperty'
-    ),)
+    (model.Key(type_=model.KeyTypes.GLOBAL_REFERENCE, value="http://example.org/Properties/SimpleProperty"),)
 )
 property = model.Property(
-    id_short='ExampleProperty',  # Identifying string of the element within the submodel namespace
+    id_short="ExampleProperty",  # Identifying string of the element within the submodel namespace
     value_type=model.datatypes.String,  # Data type of the value
-    value='exampleValue',  # Value of the property
-    semantic_id=semantic_reference  # set the semantic reference
+    value="exampleValue",  # Value of the property
+    semantic_id=semantic_reference,  # set the semantic reference
 )
 submodel.submodel_element.add(property)
 ```
@@ -115,7 +112,7 @@ from basyx.aas.adapter.xml import write_aas_xml_file
 
 data: model.DictIdentifiableStore[model.Identifiable] = model.DictIdentifiableStore()
 data.add(submodel)
-write_aas_xml_file(file='Simple_Submodel.xml', data=data)
+write_aas_xml_file(file="Simple_Submodel.xml", data=data)
 ```
 
 
