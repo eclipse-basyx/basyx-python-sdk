@@ -318,6 +318,7 @@ class TestJsonReferenceResponse(unittest.TestCase):
             self.assertEqual({"keys", "type"}, ref.keys())
             self.assertGreater(len(ref["keys"]), 0)
 
+
 class TestHTTPApiDecoder(unittest.TestCase):
     def test__check_request_body_content_type(self):
         builder = EnvironBuilder(content_type="text/html")
