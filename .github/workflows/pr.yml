@@ -30,9 +30,13 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install ruff==${{ env.X_RUFF_VERSION }}
-      - name: Check formatting and linting rules with Ruff
+      - name: Check linting rules with Ruff
         run: |
           python -m ruff check
+      - name: Check formatting with Ruff
+        run: |
+          python -m ruff format --check
+      
 
   check-global-versions:
     # Verifies that (1) the supported Python versions are not EoL and (2) the values
@@ -144,9 +148,12 @@ jobs:
     - name: Check typing with MyPy
       run: |
         python -m mypy basyx test
-    - name: Check formatting and linting rules with Ruff
+    - name: Check linting rules with Ruff
       run: |
         python -m ruff check
+    - name: Check formatting with Ruff
+      run: |
+        python -m ruff format --check
 
   sdk-readme-codeblocks:
     # This job runs the same static code analysis (mypy and ruff) on the codeblocks in our docstrings.
@@ -312,9 +319,12 @@ jobs:
     - name: Check typing with MyPy
       run: |
         python -m mypy aas_compliance_tool test
-    - name: Check formatting and linting rules with Ruff
+    - name: Check linting rules with Ruff
       run: |
         python -m ruff check
+    - name: Check formatting with Ruff
+      run: |
+        python -m ruff format --check
 
   compliance-tool-package:
     # This job checks if we can build our compliance_tool package
@@ -410,9 +420,12 @@ jobs:
     - name: Check typing with MyPy
       run: |
         python -m mypy app test
-    - name: Check formatting and linting rules with Ruff
+    - name: Check linting rules with Ruff
       run: |
         python -m ruff check
+    - name: Check formatting with Ruff
+      run: |
+        python -m ruff format --check
 
   server-compose-check:
     # This job checks that all Docker compose files in the server's example configurations are valid
