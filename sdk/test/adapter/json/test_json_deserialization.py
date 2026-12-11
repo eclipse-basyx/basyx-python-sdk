@@ -266,6 +266,34 @@ class JsonDeserializationDerivingTest(unittest.TestCase):
         self.assertIsInstance(parsed_data[0], EnhancedSubmodel)
         self.assertEqual(parsed_data[0].enhanced_attribute, "fancy!")
 
+    def test_parsers_built_once_per_class(self) -> None:
+        calls = 0
+
+        class CountingAASFromJsonDecoder(StrictAASFromJsonDecoder):
+            @classmethod
+            def _get_aas_class_parsers(cls):
+                nonlocal calls
+                calls += 1
+                return super()._get_aas_class_parsers()
+
+        data = """
+            [
+                {
+                    "modelType": "Submodel",
+                    "id": "https://example.org/Test_Submodel",
+                    "submodelElements": [
+                        {
+                            "modelType": "Property",
+                            "idShort": "prop",
+                            "valueType": "xs:string"
+                        }
+                    ]
+                }
+            ]"""
+        for _ in range(2):
+            json.loads(data, cls=CountingAASFromJsonDecoder)
+        self.assertEqual(1, calls)
+
 
 class JsonDeserializationStrippedObjectsTest(unittest.TestCase):
     def test_stripped_qualifiable(self) -> None:

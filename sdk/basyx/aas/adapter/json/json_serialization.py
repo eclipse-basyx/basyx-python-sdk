@@ -67,6 +67,10 @@ class AASToJsonEncoder(json.JSONEncoder):
 
     To extend the encoder, override the respective ``_<class>_to_json()`` methods or the mapping returned by
     ``_get_aas_class_serializers()``. Override ``_get_aas_class_no_children_serializers()`` to adapt ``deep=False``.
+    The mappings returned by ``_get_aas_class_serializers()``, ``_get_aas_class_no_children_serializers()`` and
+    ``_get_aas_class_children_keys()`` are built once per encoder class, when it is first used, and then reused. Each
+    subclass gets its own mappings. Changes to these methods, or to the ``_<class>_to_json()`` methods that the mappings
+    reference, made at runtime after the class was first used have no effect.
 
     Collections which are unordered according to the specification (every multi-valued attribute not marked
     ``<<ordered>>``) are serialized in a canonical order, so that equal objects always result in identical JSON

@@ -176,6 +176,10 @@ class AASFromJsonDecoder(json.JSONDecoder):
             def _construct_submodel(cls, dct, object_class=EnhancedSubmodel):
                 return super()._construct_submodel(dct, object_class=object_class)
 
+    To add or replace the constructor for a ``modelType``, override ``_get_aas_class_parsers()``. Its mapping is built
+    once per decoder class, when it is first used, and then reused. Each subclass gets its own mapping. Changes to
+    ``_get_aas_class_parsers()``, or to the ``_construct_*()`` methods that the mapping references, made at runtime
+    after the class was first used have no effect.
 
     :cvar failsafe: If ``True`` (the default), don't raise Exceptions for missing attributes and wrong types, but
                     instead skip defective objects and use logger to output warnings. Use StrictAASFromJsonDecoder for a
@@ -231,18 +235,30 @@ class AASFromJsonDecoder(json.JSONDecoder):
         return aas_class_parsers
 
     @classmethod
+    def _cached_mapping(cls, get_mapping: Callable[[], T]) -> T:
+        """
+        Returns the result of ``get_mapping``, the ``_get_aas_class_parsers()`` method. It is computed only once per
+        decoder class, since it is needed for every single JSON object.
+
+        :param get_mapping: The bound ``_get_aas_class_parsers()`` method building the mapping
+        :return: The mapping
+        """
+        # Look up in cls.__dict__ (not via getattr), so subclasses don't reuse the mapping of their base class
+        key = "_cache" + get_mapping.__name__
+        mapping = cls.__dict__.get(key)
+        if mapping is None:
+            mapping = get_mapping()
+            setattr(cls, key, mapping)
+        return mapping
+
+    @classmethod
     def object_hook(cls, dct: Dict[str, object]) -> object:
         # Check if JSON object seems to be a deserializable AAS object (i.e. it has a modelType). Otherwise, the JSON
         #   object is returned as is, so it's possible to mix AAS objects with other data within a JSON structure.
         if "modelType" not in dct:
             return dct
 
-        # Computed once per decoder class, since it is needed for every single JSON object. Look up in __dict__ (not
-        # via getattr), so subclasses don't reuse the parsers of their base class
-        AAS_CLASS_PARSERS = cls.__dict__.get("_aas_class_parsers_cache")
-        if AAS_CLASS_PARSERS is None:
-            AAS_CLASS_PARSERS = cls._get_aas_class_parsers()
-            setattr(cls, "_aas_class_parsers_cache", AAS_CLASS_PARSERS)
+        AAS_CLASS_PARSERS = cls._cached_mapping(cls._get_aas_class_parsers)
 
         # Get modelType and constructor function
         if not isinstance(dct["modelType"], str):
