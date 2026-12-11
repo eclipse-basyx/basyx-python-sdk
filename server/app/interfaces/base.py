@@ -504,17 +504,13 @@ class HTTPApiDecoder:
         return obj
 
     @classmethod
-    def json_list(cls, data: Union[str, bytes], expect_type: Type[T], stripped: bool, expect_single: bool) -> List[T]:
+    def json_list(cls, data: Union[str, bytes], expect_type: Type[T], stripped: bool) -> List[T]:
         cls.check_type_support(expect_type)
         decoder: Type[ServerStrictAASFromJsonDecoder] = (
             ServerStrictStrippedAASFromJsonDecoder if stripped else ServerStrictAASFromJsonDecoder
         )
         try:
             parsed = json.loads(data, cls=decoder)
-            if isinstance(parsed, list) and expect_single:
-                raise BadRequest(f"Expected a single object of type {expect_type.__name__}, got {parsed!r}!")
-            if not isinstance(parsed, list) and not expect_single:
-                raise BadRequest(f"Expected List[{expect_type.__name__}], got {parsed!r}!")
             parsed = [parsed] if not isinstance(parsed, list) else parsed
 
             # TODO: the following is ugly, but necessary because references aren't self-identified objects
@@ -547,18 +543,18 @@ class HTTPApiDecoder:
         return [cls.assert_type(obj, expect_type) for obj in parsed]
 
     @classmethod
-    def base64url_json_list(cls, data: str, expect_type: Type[T], stripped: bool, expect_single: bool) -> List[T]:
+    def base64url_json_list(cls, data: str, expect_type: Type[T], stripped: bool) -> List[T]:
         data = base64url_decode(data)
-        return cls.json_list(data, expect_type, stripped, expect_single)
+        return cls.json_list(data, expect_type, stripped)
 
     @classmethod
     def json(cls, data: Union[str, bytes], expect_type: Type[T], stripped: bool) -> T:
-        return cls.json_list(data, expect_type, stripped, True)[0]
+        return cls.json_list(data, expect_type, stripped)[0]
 
     @classmethod
     def base64url_json(cls, data: str, expect_type: Type[T], stripped: bool) -> T:
         data = base64url_decode(data)
-        return cls.json_list(data, expect_type, stripped, True)[0]
+        return cls.json_list(data, expect_type, stripped)[0]
 
     @classmethod
     def xml(cls, data: bytes, expect_type: Type[T], stripped: bool) -> T:
@@ -579,6 +575,18 @@ class HTTPApiDecoder:
         return cls.assert_type(rv, expect_type)
 
     @classmethod
+    def _check_request_body_content_type(cls, request: Request):
+        """
+        Raise an exception if the request body content type is different from expected.
+        """
+        valid_content_types = ("application/json", "application/xml", "text/xml")
+
+        if request.mimetype not in valid_content_types:
+            raise werkzeug.exceptions.UnsupportedMediaType(
+                f"Invalid content-type: {request.mimetype}! Supported types: " + ", ".join(valid_content_types)
+            )
+
+    @classmethod
     def request_body(cls, request: Request, expect_type: Type[T], stripped: bool) -> T:
         """
         TODO: werkzeug documentation recommends checking the content length before retrieving the body to prevent
@@ -588,12 +596,7 @@ class HTTPApiDecoder:
             In the meeting (25.11.2020) we discussed, this may refer to a reverse proxy in front of this WSGI app,
             which should limit the maximum content length.
         """
-        valid_content_types = ("application/json", "application/xml", "text/xml")
-
-        if request.mimetype not in valid_content_types:
-            raise werkzeug.exceptions.UnsupportedMediaType(
-                f"Invalid content-type: {request.mimetype}! Supported types: " + ", ".join(valid_content_types)
-            )
+        cls._check_request_body_content_type(request)
 
         if request.mimetype == "application/json":
             return cls.json(request.get_data(), expect_type, stripped)
@@ -605,37 +608,12 @@ class HTTPApiDecoder:
         Deserializes the request body to an instance (or list of instances)
         of the expected type.
         """
-        # TODO: Refactor this method and request_body to avoid code duplication
-        valid_content_types = ("application/json", "application/xml", "text/xml")
-
-        if request.mimetype not in valid_content_types:
-            raise werkzeug.exceptions.UnsupportedMediaType(
-                f"Invalid content-type: {request.mimetype}! Supported types: " + ", ".join(valid_content_types)
-            )
+        cls._check_request_body_content_type(request)
 
         if request.mimetype == "application/json":
-            raw_data = request.get_data()
-            try:
-                parsed = json.loads(raw_data)
-            except Exception as e:
-                raise werkzeug.exceptions.BadRequest(f"Invalid JSON: {e}")
-            # Prüfe, ob parsed ein Array ist:
-            if isinstance(parsed, list):
-                # Für jedes Element wird die Konvertierung angewandt.
-                return [cls._convert_single_json_item(item, expect_type, stripped) for item in parsed]  # type: ignore
-            else:
-                return [cls._convert_single_json_item(parsed, expect_type, stripped)]
-        else:
-            return [cls.xml(request.get_data(), expect_type, stripped)]
+            return cls.json_list(request.get_data(), expect_type, stripped)
 
-    @classmethod
-    def _convert_single_json_item(cls, data: Any, expect_type: Type[T], stripped: bool) -> T:
-        """
-        Converts a single JSON-Object (as a Python-Dict) to an object of type expect_type.
-        Here the dictionary is first serialized back to a JSON-string and returned as bytes.
-        """
-        json_bytes = json.dumps(data).encode("utf-8")
-        return cls.json(json_bytes, expect_type, stripped)
+        return [cls.xml(request.get_data(), expect_type, stripped)]
 
 
 def is_stripped_request(request: Request) -> bool:

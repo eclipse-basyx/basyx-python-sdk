@@ -388,22 +388,6 @@ class WSGIApp(ObjectStoreWSGIApp):
             strict_slashes=False,
         )
 
-    # TODO: the parameters can be typed via builtin wsgiref with Python 3.11+
-    def __call__(self, environ, start_response) -> Iterable[bytes]:
-        response: Response = self.handle_request(Request(environ))
-        return response(environ, start_response)
-
-    def _get_obj_ts(self, identifier: model.Identifier, type_: Type[T]) -> T:
-        identifiable = self.object_store.get(identifier)
-        if not isinstance(identifiable, type_):
-            raise NotFound(f"No {type_.__name__} with {identifier} found!")
-        return identifiable
-
-    def _get_all_obj_of_type(self, type_: Type[T]) -> Iterator[T]:
-        for obj in self.object_store:
-            if isinstance(obj, type_):
-                yield obj
-
     def _resolve_reference(self, reference: model.ModelReference[model.base._RT]) -> model.base._RT:
         try:
             return reference.resolve(self.object_store)
@@ -494,7 +478,7 @@ class WSGIApp(ObjectStoreWSGIApp):
                     raise BadRequest(f"Invalid assetId format: missing field {e}") from e
 
                 if name == "specificAssetId":
-                    decoded_specific_id = HTTPApiDecoder.json_list(value, model.SpecificAssetId, False, True)[0]
+                    decoded_specific_id = HTTPApiDecoder.json_list(value, model.SpecificAssetId, False)[0]
                     specific_asset_ids.append(decoded_specific_id)
                 elif name == "globalAssetId":
                     global_asset_ids.append(value)
