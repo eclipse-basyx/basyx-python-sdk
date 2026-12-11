@@ -93,6 +93,7 @@ implementing the following service interfaces:
 - Asset Administration Shell Repository
 - Submodel Repository
 - AAS Registry
+- Submodel Registry
 - AAS Discovery
 
 It can serve AAS data from AASX, JSON, or XML files, optionally with persistent
@@ -138,13 +139,10 @@ A detailed, complete API [documentation](https://basyx-python-sdk.readthedocs.io
 
 ### Server Example Configurations
 
-Ready-to-use Docker Compose configurations can be found in `server/example_configurations/`:
-
-| Configuration                                                                  | Description                        |
-|--------------------------------------------------------------------------------|------------------------------------|
-| [Repository Standalone](./server/example_configurations/repository_standalone) | AAS and Submodel repository server |
-| [Registry Standalone](./server/example_configurations/registry_standalone)     | AAS and Submodel registry service  |
-| [Discovery Standalone](./server/example_configurations/discovery_standalone)   | AAS discovery service              |
+Ready-to-use Docker Compose configurations can be found in
+[`server/example_configurations/`](./server/example_configurations), for example a standalone repository, registry or
+discovery server, or all three combined. See the
+[Server README](./server/README.md#building-and-running-the-image-with-docker-compose) for the full list.
 
 ---
 

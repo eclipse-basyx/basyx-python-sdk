@@ -28,12 +28,15 @@ Or pin to a specific release by replacing `<version>` with the desired release n
 $ docker pull eclipsebasyx/basyx-python-repository:<version>
 ```
 
+Replace `repository` with `registry` or `discovery` to get the other server profiles.
+
 ## Building
 
 If you need to build an image locally (e.g. for development) run the following build command in this directory:
 ```
 $ docker build -t basyx-python-repository -f docker/repository/Dockerfile --build-context sdk=../sdk --build-context license=.. .
 ```
+Replace `repository` with `registry` or `discovery` to build the other server profiles.
 Note that the image is built from the `server` directory. The local `sdk` directory is passed in as an additional build context named `sdk`.
 To include the package license, a second additional build context `license` passes in the repository root.
 
@@ -136,16 +139,9 @@ Several features and routes are currently not supported:
 
 - Correlation ID: Not implemented because it was deemed unnecessary for this server.
 
-- Extent Parameter (`withBlobValue/withoutBlobValue`):
-   Not implemented due to the lack of support in JSON/XML serialization.
+- Serialization Route: `/serialization` is not implemented at this time.
 
-- Serialization and Description Routes:
-   - `/serialization`
-   - `/description`
-   These routes are not implemented at this time.
-
-- Value, Path, and PATCH Routes:
-   - All `/…/value$`, `/…/path$`, and `PATCH` routes are currently not implemented.
+- PATCH Routes: All `PATCH` routes are currently not implemented.
 
 - Operation Invocation Routes: The following routes are not implemented because operation invocation
    is not yet supported by the `basyx-python-sdk`:

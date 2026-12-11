@@ -149,7 +149,7 @@ jobs:
         python -m ruff check
 
   sdk-readme-codeblocks:
-    # This job runs the same static code analysis (mypy and ruff) on the codeblocks in our docstrings.
+    # This job runs static code analysis (mypy and pycodestyle) on the codeblocks in the SDK's README.md.
     runs-on: ubuntu-latest
     defaults:
       run:

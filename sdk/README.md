@@ -10,8 +10,7 @@ for Industry 4.0 Systems.
 * Modelling of AASs as Python objects
 * Reading and writing of AASX package files
 * (De-)serialization of AAS objects into/from JSON and XML
-* Storing of AAS objects in CouchDB, Backend infrastructure for easy expansion 
-* Compliance checking of AAS XML and JSON files
+* Storing of AAS objects in CouchDB or local JSON files, Backend infrastructure for easy expansion
 
 
 ### Project Structure
@@ -47,6 +46,7 @@ The BaSyx Python SDK requires the following Python packages to be installed for 
 Development/testing/documentation/example dependencies:
 * `mypy` (MIT License)
 * `pycodestyle` (MIT License)
+* `ruff` (MIT License)
 * `codeblocks` (Apache License v2.0)
 * `coverage` (Apache License v2.0)
 * `jsonschema` (MIT License, Apache License, PSF License)
@@ -72,7 +72,7 @@ pip install basyx-python-sdk
 
 For working with the current development version, you can also install the package directly from GitHub, using Pip's Git feature:
 ```bash
-pip install --no-cache-dir git+https://github.com/eclipse-basyx/basyx-python-sdk@main#subdirectory=sdk
+pip install --no-cache-dir git+https://github.com/eclipse-basyx/basyx-python-sdk@develop#subdirectory=sdk
 ```
 
 You may want to use a Python's `venv` or a similar tool to install BaSyx Python SDK and its dependencies only in a project-specific local environment. 
