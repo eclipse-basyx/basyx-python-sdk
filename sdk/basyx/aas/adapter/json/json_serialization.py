@@ -50,6 +50,7 @@ from .._generic import JSON_AAS_TOP_LEVEL_KEYS_TO_TYPES
 
 _M = TypeVar("_M")
 
+
 class AASToJsonEncoder(json.JSONEncoder):
     """
     Custom JSON Encoder class to use the :mod:`json` module for serializing Asset Administration Shell data into the
