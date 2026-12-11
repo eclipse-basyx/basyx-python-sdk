@@ -187,7 +187,16 @@ class DiscoveryAPI(BaseWSGIApp):
     def search_all_aas_ids_by_asset_link(
         self, request: Request, url_args: dict, response_t: Type[APIResponse], **_kwargs
     ) -> Response:
+        """
+        Return the IDs of the AAS that match the asset links from the request body.
+
+        An empty list is rejected with ``400``: the OpenAPI file allows it, as its request body schema has no
+        ``minItems``, but Part 2 defines the input ``assetLinks`` with cardinality ``1..*``
+        (https://industrialdigitaltwin.io/aas-specifications/IDTA-01002/v3.1.1/specification/interfaces.html#SearchAllAssetAdministrationShellIdsByAssetLink).
+        """
         asset_links = HTTPApiDecoder.request_body_list(request, server_model.AssetLink, False)
+        if not asset_links:
+            raise werkzeug.exceptions.BadRequest("At least one asset link is required!")
         matching_aas_keys = set()
         for asset_link in asset_links:
             aas_keys = self.persistent_store.search_aas_ids_by_asset_link(asset_link)
@@ -200,17 +209,27 @@ class DiscoveryAPI(BaseWSGIApp):
     ) -> Response:
         aas_identifier = str(url_args["aas_id"])
         asset_ids = self.persistent_store.get_all_specific_asset_ids_by_aas_id(aas_identifier)
+        if not asset_ids:
+            raise werkzeug.exceptions.NotFound(f"No asset links found for AAS {aas_identifier}!")
         return response_t(asset_ids)
 
     def post_all_asset_links_by_id(
         self, request: Request, url_args: dict, response_t: Type[APIResponse], **_kwargs
     ) -> Response:
+        """
+        Replace all asset links of an AAS with the ones from the request body.
+
+        An empty list is rejected with ``400``: the OpenAPI file allows it, as its request body schema has no
+        ``minItems``, but Part 2 defines the input ``assetLinks`` with cardinality ``1..*``
+        (https://industrialdigitaltwin.io/aas-specifications/IDTA-01002/v3.1.1/specification/interfaces.html#PostAllAssetLinksById).
+        """
         aas_identifier = str(url_args["aas_id"])
         specific_asset_ids = HTTPApiDecoder.request_body_list(request, model.SpecificAssetId, False)
+        if not specific_asset_ids:
+            raise werkzeug.exceptions.BadRequest("At least one asset link is required!")
         self.persistent_store.delete_specific_asset_ids_by_aas_id(aas_identifier)
         self.persistent_store.add_specific_asset_ids_to_aas(aas_identifier, specific_asset_ids)
-        updated = {aas_identifier: self.persistent_store.get_all_specific_asset_ids_by_aas_id(aas_identifier)}
-        return response_t(updated, status=201)
+        return response_t(self.persistent_store.get_all_specific_asset_ids_by_aas_id(aas_identifier), status=201)
 
     def delete_all_asset_links_by_id(
         self, request: Request, url_args: dict, response_t: Type[APIResponse], **_kwargs
