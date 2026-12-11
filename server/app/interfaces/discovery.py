@@ -210,7 +210,7 @@ class DiscoveryAPI(BaseWSGIApp):
         aas_identifier = str(url_args["aas_id"])
         asset_ids = self.persistent_store.get_all_specific_asset_ids_by_aas_id(aas_identifier)
         if not asset_ids:
-            raise werkzeug.exceptions.NotFound(f"AAS {aas_identifier!r} has no asset links!")
+            raise werkzeug.exceptions.NotFound(f"No asset links found for AAS {aas_identifier}!")
         return response_t(asset_ids)
 
     def post_all_asset_links_by_id(
