@@ -1025,6 +1025,107 @@ class ModelOrderedNamespaceTest(ModelNamespaceTest):
         self.assertIs(ns, new1.parent)
         self.assertIs(ns, new2.parent)
 
+    @staticmethod
+    def _prop(id_short: str) -> model.Property:
+        # Every item of an ExampleOrderedNamespace needs a semantic_id, since set1 is keyed by it
+        return model.Property(
+            id_short,
+            model.datatypes.Int,
+            semantic_id=model.ExternalReference(
+                (
+                    model.Key(
+                        model.KeyTypes.GLOBAL_REFERENCE,
+                        f"http://example.org/{id_short}",
+                    ),
+                )
+            ),
+        )
+
+    def test_ordered_namespaceset_setitem_add_hook_sees_current_items(self) -> None:
+        ns = ExampleOrderedNamespace()
+        seen: Dict[Optional[str], List[Optional[str]]] = {}
+
+        def hook(new: model.Property, existing: Iterable[model.Property]) -> None:
+            seen[new.id_short] = [i.id_short for i in existing]
+
+        set_ = model.OrderedNamespaceSet(ns, [("id_short", False)], item_add_hook=hook)
+        set_.extend([self._prop("PA"), self._prop("PB"), self._prop("PC")])
+
+        set_[0:2] = [self._prop("PX"), self._prop("PY")]
+        self.assertEqual(["PC"], seen["PX"])
+        self.assertEqual(["PC", "PX"], seen["PY"])
+
+        set_[1] = self._prop("PZ")
+        self.assertEqual(["PX", "PC"], seen["PZ"])
+
+    def test_ordered_namespaceset_slice_setitem_reuses_id_short(self) -> None:
+        ns = ExampleOrderedNamespace()
+        old = self._prop("PA")
+        ns.set2.append(old)
+        new = model.Property(
+            "PA", model.datatypes.Int, semantic_id=self.propSemanticID
+        )
+
+        ns.set2[0:1] = [new]
+
+        self.assertEqual([new], list(ns.set2))
+        self.assertIs(new, ns.set2.get("id_short", "PA"))
+        self.assertIsNone(old.parent)
+
+    def test_ordered_namespaceset_slice_setitem_changes_length(self) -> None:
+        ns = ExampleOrderedNamespace()
+        pa, pb, pc, px = (self._prop(i) for i in ("PA", "PB", "PC", "PX"))
+        ns.set2.extend([pa, pb])
+
+        ns.set2[0:0] = [pc]
+        self.assertEqual([pc, pa, pb], list(ns.set2))
+        self.assertIs(ns, pc.parent)
+
+        ns.set2[1:3] = [px]
+        self.assertEqual([pc, px], list(ns.set2))
+        self.assertIsNone(pa.parent)
+        self.assertIsNone(pb.parent)
+        self.assertIsNone(ns.set2.get("id_short", "PA"))
+
+    def test_ordered_namespaceset_slice_setitem_reorders(self) -> None:
+        ns = ExampleOrderedNamespace()
+        pa, pb, pc = (self._prop(i) for i in ("PA", "PB", "PC"))
+        ns.set2.extend([pa, pb, pc])
+
+        ns.set2[0:2] = [pb, pa]
+
+        self.assertEqual([pb, pa, pc], list(ns.set2))
+        self.assertIs(ns, pa.parent)
+        self.assertIs(ns, pb.parent)
+
+    def test_ordered_namespaceset_extended_slice_setitem_wrong_length(self) -> None:
+        ns = ExampleOrderedNamespace()
+        pa, pb, pc, px = (self._prop(i) for i in ("PA", "PB", "PC", "PX"))
+        ns.set2.extend([pa, pb, pc])
+
+        with self.assertRaises(ValueError):
+            ns.set2[::2] = [px]
+
+        self.assertEqual([pa, pb, pc], list(ns.set2))
+        self.assertIsNone(px.parent)
+        self.assertIs(ns, pa.parent)
+
+    def test_ordered_namespaceset_slice_setitem_rollback(self) -> None:
+        ns = ExampleOrderedNamespace()
+        pa, pb, pc, px = (self._prop(i) for i in ("PA", "PB", "PC", "PX"))
+        ns.set2.extend([pa, pb, pc])
+
+        # The second new item has the id_short of pc, which is not replaced
+        with self.assertRaises(model.AASConstraintViolation):
+            ns.set2[0:2] = [px, self._prop("PC")]
+
+        self.assertEqual([pa, pb, pc], list(ns.set2))
+        for id_short, item in (("PA", pa), ("PB", pb), ("PC", pc)):
+            self.assertIs(ns, item.parent)
+            self.assertIs(item, ns.set2.get("id_short", id_short))
+        self.assertIsNone(px.parent)
+        self.assertIsNone(ns.set2.get("id_short", "PX"))
+
 
 class ExternalReferenceTest(unittest.TestCase):
     def test_constraints(self):

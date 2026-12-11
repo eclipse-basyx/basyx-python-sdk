@@ -2539,31 +2539,38 @@ class OrderedNamespaceSet(NamespaceSet[_NSO], MutableSequence[_NSO], Generic[_NS
 
     def __setitem__(self, s, o) -> None:
         if isinstance(s, int):
-            old_item = self._order[s]
-            super().remove(old_item)
-            try:
-                super().add(o)
-            except Exception:
-                super().add(old_item)
-                raise
-            self._order[s] = o
-            return
-        else:
-            deleted_items = self._order[s]
-            new_items = itertools.islice(o, len(deleted_items))
-            successful_new_items = []
-            try:
-                for i in new_items:
-                    super().add(i)
-                    successful_new_items.append(i)
-            except Exception:
-                # Do a rollback, when an exception occurs while adding items
-                for i in successful_new_items:
-                    super().remove(i)
-                raise
-            self._order[s] = successful_new_items
-        for i in deleted_items:
-            super().remove(i)
+            i = range(len(self._order))[s]  # Normalizes negative indexes and raises an IndexError if out of range
+            s, o = slice(i, i + 1), (o,)
+        old_order = self._order
+        new_items = list(o)
+        new_order = old_order[:]
+        # Raises a ValueError for an extended slice of another length, before anything is changed
+        new_order[s] = new_items
+        deleted_items = old_order[s]
+
+        # Remove the replaced items first, so that the new items neither collide with them nor are checked against
+        # them. _order must contain exactly the items of the backend, since the item_add_hook iterates over it.
+        for item in deleted_items:
+            super().remove(item)
+        remaining = old_order[:]
+        del remaining[s]
+        self._order = remaining
+        num_remaining = len(remaining)
+        try:
+            for item in new_items:
+                super().add(item)
+                remaining.append(item)  # The next new item must be checked against this one
+        except Exception:
+            # Do a rollback, when an exception occurs while adding items
+            for item in remaining[num_remaining:]:
+                super().remove(item)
+            del remaining[num_remaining:]
+            for item in deleted_items:
+                super().add(item)
+                remaining.append(item)
+            self._order = old_order
+            raise
+        self._order = new_order
 
     @overload
     def __delitem__(self, i: int) -> None: ...

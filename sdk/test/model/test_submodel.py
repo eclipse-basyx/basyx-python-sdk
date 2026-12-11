@@ -376,6 +376,46 @@ class SubmodelElementListTest(unittest.TestCase):
             "test_list", model.MultiLanguageProperty, [mlp1, mlp2]
         )
 
+    def test_aasd_114_slice_set(self):
+        semantic_id1 = model.ExternalReference(
+            (model.Key(model.KeyTypes.GLOBAL_REFERENCE, "urn:x-test:test"),)
+        )
+        semantic_id2 = model.ExternalReference(
+            (model.Key(model.KeyTypes.GLOBAL_REFERENCE, "urn:x-test:different"),)
+        )
+        mlp1 = model.MultiLanguageProperty(None)
+        mlp2 = model.MultiLanguageProperty(None)
+        list_ = model.SubmodelElementList(
+            "test_list", model.MultiLanguageProperty, [mlp1, mlp2]
+        )
+
+        with self.assertRaises(model.AASConstraintViolation) as cm:
+            list_.value[0:2] = [
+                model.MultiLanguageProperty(None, semantic_id=semantic_id1),
+                model.MultiLanguageProperty(None, semantic_id=semantic_id2),
+            ]
+
+        self.assertEqual(114, cm.exception.constraint_id)
+        self.assertEqual([mlp1, mlp2], list(list_.value))
+
+    def test_aasd_114_replace_only_item(self):
+        semantic_id1 = model.ExternalReference(
+            (model.Key(model.KeyTypes.GLOBAL_REFERENCE, "urn:x-test:test"),)
+        )
+        semantic_id2 = model.ExternalReference(
+            (model.Key(model.KeyTypes.GLOBAL_REFERENCE, "urn:x-test:different"),)
+        )
+        list_ = model.SubmodelElementList(
+            "test_list",
+            model.MultiLanguageProperty,
+            [model.MultiLanguageProperty(None, semantic_id=semantic_id1)],
+        )
+        mlp = model.MultiLanguageProperty(None, semantic_id=semantic_id2)
+
+        list_.value[0] = mlp
+
+        self.assertEqual([mlp], list(list_.value))
+
     def test_aasd_108_add_set(self):
         prop = model.Property(None, model.datatypes.Int)
         mlp1 = model.MultiLanguageProperty(None)
