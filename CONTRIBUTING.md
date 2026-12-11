@@ -238,8 +238,9 @@ with the following exceptions:
 
 Additionally, we use [PEP 484 -- Type Hints](https://www.python.org/dev/peps/pep-0484/) throughout the code to enable type checking the code.
 
-Before submitting any changes to the SDK, make sure to let `mypy` and `pycodestyle` check your code and run the unit 
-tests with Python's builtin `unittest`. 
+Before submitting any changes, make sure to let `ruff` and `mypy` check your code and run the unit tests with Python's
+builtin `unittest` for each package you changed.
+The sections below list the commands for each package.
 
 ### Testing
 There are many automated checks implemented in the CI pipelines of this project, all of which are expected to pass 
@@ -247,8 +248,8 @@ before new code can be added:
 
 - We check that the Python packages can be built.
 - We run the developed unittests and aim for a code coverage of at least 80%.
-- We perform static code analysis for type-checking and codestyle, not just in the code itself, but also in codeblocks 
-  that are inside docstrings and the `README.md`.
+- We perform static code analysis for type-checking and codestyle, not just in the code itself, but also in the Python
+  code blocks of `sdk/README.md`.
 - We apply a set of [ruff](https://docs.astral.sh/ruff/) linter rules (see [ruff.toml](ruff.toml)) to ensure a certain 
   codestyle and prevent issues / bad practices to arise.
 - We check that the automatically generated developer documentation compiles.
@@ -308,7 +309,6 @@ Additionally, you should check that the Docker image builds succeed and the cont
 For that, you need to have Docker installed on your system. 
 Run the following commands in the `server` directory: 
 ```bash
-ruff check
 docker build -t basyx-python-repository -f docker/repository/Dockerfile --build-context sdk=../sdk --build-context license=.. .
 docker run --name basyx-python-repository basyx-python-repository
 ```

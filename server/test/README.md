@@ -11,13 +11,13 @@ the integration tests are skipped. For more details refer to the section about [
 Unit tests are used to cover the complete python implementation of our server. We structure the tests equivalent to the
 source files.
 
-In the [`adapter`](adapter) directory serialization of server specific objects is tested (defined in `ResultToJsonEncoder`).
+In the [`adapter`](adapter) directory serialization of server specific objects is tested (defined in `ServerAASToJsonEncoder`).
 Note that serialization of AAS objects is not tested, because this is already covered in the `sdk` project.
 
 The `DictDescriptorStore` and `LocalFileDescriptorStore` are also tested directly for correctness in directories
 [`model`](model) and [`backend`](backend) respectively.
 
-The [`servcies`](services) directory holds tests for the startup of the different servers via the `run_*.py` scripts
+The [`services`](services) directory holds tests for the startup of the different servers via the `run_*.py` scripts
 (`server/app/services`). The test cases verify that the set environment variables are respected.
 
 The central API logic is defined in `server/app/interfaces`, which is tested in [`interfaces`](interfaces).
