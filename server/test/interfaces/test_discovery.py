@@ -109,13 +109,10 @@ class SearchShellsByAssetLinkEndpointTest(DiscoveryEndpointTestBase):
         self.assert_ok(response)
         self.assertEqual([], self.format_client.parse_collection(response))
 
-    def test_search_empty_body_returns_empty(self) -> None:
+    def test_search_empty_body_returns_400(self) -> None:
         self.register(self.AAS_ID, [("serial", "123")])
 
-        response = self.format_client.post("/lookup/shellsByAssetLink", obj=[])
-
-        self.assert_ok(response)
-        self.assertEqual([], self.format_client.parse_collection(response))
+        self.assert_error(self.format_client.post("/lookup/shellsByAssetLink", obj=[]), 400)
 
     def test_search_multiple_links_unions_results(self) -> None:
         self.register(self.AAS_ID, [("serial", "1")])

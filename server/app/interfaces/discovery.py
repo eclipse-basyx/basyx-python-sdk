@@ -187,7 +187,16 @@ class DiscoveryAPI(BaseWSGIApp):
     def search_all_aas_ids_by_asset_link(
         self, request: Request, url_args: dict, response_t: Type[APIResponse], **_kwargs
     ) -> Response:
+        """
+        Return the IDs of the AAS that match the asset links from the request body.
+
+        An empty list is rejected with ``400``: the OpenAPI file allows it, as its request body schema has no
+        ``minItems``, but Part 2 defines the input ``assetLinks`` with cardinality ``1..*``
+        (https://industrialdigitaltwin.io/aas-specifications/IDTA-01002/v3.1.1/specification/interfaces.html#SearchAllAssetAdministrationShellIdsByAssetLink).
+        """
         asset_links = HTTPApiDecoder.request_body_list(request, server_model.AssetLink, False)
+        if not asset_links:
+            raise werkzeug.exceptions.BadRequest("At least one asset link is required!")
         matching_aas_keys = set()
         for asset_link in asset_links:
             aas_keys = self.persistent_store.search_aas_ids_by_asset_link(asset_link)
