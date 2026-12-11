@@ -207,8 +207,17 @@ class DiscoveryAPI(BaseWSGIApp):
     def post_all_asset_links_by_id(
         self, request: Request, url_args: dict, response_t: Type[APIResponse], **_kwargs
     ) -> Response:
+        """
+        Replace all asset links of an AAS with the ones from the request body.
+
+        An empty list is rejected with ``400``: the OpenAPI file allows it, as its request body schema has no
+        ``minItems``, but Part 2 defines the input ``assetLinks`` with cardinality ``1..*``
+        (https://industrialdigitaltwin.io/aas-specifications/IDTA-01002/v3.1.1/specification/interfaces.html#PostAllAssetLinksById).
+        """
         aas_identifier = str(url_args["aas_id"])
         specific_asset_ids = HTTPApiDecoder.request_body_list(request, model.SpecificAssetId, False)
+        if not specific_asset_ids:
+            raise werkzeug.exceptions.BadRequest("At least one asset link is required!")
         self.persistent_store.delete_specific_asset_ids_by_aas_id(aas_identifier)
         self.persistent_store.add_specific_asset_ids_to_aas(aas_identifier, specific_asset_ids)
         return response_t(self.persistent_store.get_all_specific_asset_ids_by_aas_id(aas_identifier), status=201)

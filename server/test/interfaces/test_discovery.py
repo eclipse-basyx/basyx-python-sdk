@@ -274,6 +274,20 @@ class AssetLinksByIdEndpointTest(DiscoveryEndpointTestBase):
 
         self.assert_error(response, 400)
 
+    def test_post_empty_list_returns_400(self) -> None:
+        self.register(self.AAS_ID, [("serial", "123")])
+
+        self.assert_error(self.format_client.post(f"/lookup/shells/{base64url_encode(self.AAS_ID)}", obj=[]), 400)
+        self.assertEqual(
+            [("serial", "123")],
+            [
+                (a["name"], a["value"])
+                for a in self.format_client.parse_collection(
+                    self.format_client.get(f"/lookup/shells/{base64url_encode(self.AAS_ID)}")
+                )
+            ],
+        )
+
     # ------------------------------------------------------------------ DELETE
 
     def test_delete_removes_asset_links(self) -> None:
