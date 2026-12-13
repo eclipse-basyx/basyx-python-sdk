@@ -194,15 +194,59 @@ class ConceptDescriptionsEndpointsTest(RepositoryEndpointTestBase):
 
     @with_json_client
     @with_xml_client
-    def test_concept_description_put_not_found(self, format_client: FormatClient):
+    def test_concept_description_put_creates_when_absent(self, format_client: FormatClient):
+        new_cd = create_example_concept_description()
+
+        response = format_client.put(f"/concept-descriptions/{base64url_encode(new_cd.id)}", obj=new_cd)
+
+        self.assertEqual(201, response.status_code)
+        self.assertTrue(
+            response.headers["Location"].endswith(f"/concept-descriptions/{base64url_encode(new_cd.id)}")
+        )
+        self.assertEqual(new_cd.id, format_client.identifier(format_client.parse_object(response)))
+        self.assertIsInstance(self.object_store.get(new_cd.id), model.ConceptDescription)
+
+    @with_json_client
+    @with_xml_client
+    def test_concept_description_put_id_mismatch_returns_400(self, format_client: FormatClient):
+        cd = create_example_concept_description()
+        self.object_store.add(cd)
         updated_cd = create_example_concept_description()
-        updated_cd.id = "https://example.org/unknown"
+        updated_cd.id = "https://example.org/Test_ConceptDescription_Other"
+        updated_cd.id_short = "UpdatedIdShort"
+
+        response = format_client.put(f"/concept-descriptions/{base64url_encode(cd.id)}", obj=updated_cd)
+
+        self.assert_error(response, 400)
+        self.assertEqual(create_example_concept_description().id, cd.id)
+        self.assertNotEqual("UpdatedIdShort", cd.id_short)
+        self.assertIs(cd, self.object_store.get(cd.id))
+        self.assertIsNone(self.object_store.get(updated_cd.id))
+
+    @with_json_client
+    @with_xml_client
+    def test_concept_description_put_id_mismatch_when_absent_returns_400(self, format_client: FormatClient):
+        new_cd = create_example_concept_description()
 
         response = format_client.put(
-            f"/concept-descriptions/{base64url_encode(updated_cd.id)}", obj=updated_cd
+            f"/concept-descriptions/{base64url_encode('https://example.org/unknown')}", obj=new_cd
         )
 
-        self.assert_error(response, 404)
+        self.assert_error(response, 400)
+        self.assertEqual(0, len(self.object_store))
+
+    @with_json_client
+    @with_xml_client
+    def test_concept_description_put_id_of_other_type_returns_409(self, format_client: FormatClient):
+        submodel = model.Submodel("https://example.org/Shared_Id")
+        self.object_store.add(submodel)
+        new_cd = create_example_concept_description()
+        new_cd.id = submodel.id
+
+        response = format_client.put(f"/concept-descriptions/{base64url_encode(submodel.id)}", obj=new_cd)
+
+        self.assert_error(response, 409)
+        self.assertIs(submodel, self.object_store.get(submodel.id))
 
     # ------------------------------------------------------------------ DELETE /concept-descriptions/<concept_id>
 

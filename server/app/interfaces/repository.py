@@ -617,11 +617,24 @@ class WSGIApp(ObjectStoreWSGIApp):
         aas = self._get_shell(url_args)
         return response_t(aas, modifiers=mods)
 
-    def put_aas(self, request: Request, url_args: Dict, response_t: Type[APIResponse], **_kwargs) -> Response:
-        aas = self._get_shell(url_args)
-        aas.update_from(
-            HTTPApiDecoder.request_body(request, model.AssetAdministrationShell, is_stripped_request(request))
-        )
+    def put_aas(
+        self, request: Request, url_args: Dict, response_t: Type[APIResponse], map_adapter: MapAdapter, **_kwargs
+    ) -> Response:
+        new_aas = HTTPApiDecoder.request_body(request, model.AssetAdministrationShell, is_stripped_request(request))
+        if new_aas.id != url_args["aas_id"]:
+            raise BadRequest(
+                f"The id {new_aas.id!r} in the request body doesn't match the id {url_args['aas_id']!r} in the path!"
+            )
+        try:
+            aas = self._get_shell(url_args)
+        except NotFound:
+            try:
+                self.object_store.add(new_aas)
+            except KeyError as e:
+                raise Conflict(f"An Identifiable with Identifier {new_aas.id} already exists!") from e
+            created_resource_url = map_adapter.build(self.get_aas, {"aas_id": new_aas.id}, force_external=True)
+            return response_t(new_aas, status=201, headers={"Location": created_resource_url})
+        aas.update_from(new_aas)
         self.object_store.commit(aas)
         return response_t()
 
@@ -760,15 +773,12 @@ class WSGIApp(ObjectStoreWSGIApp):
         sm_ref = self._get_submodel_reference(aas, url_args["submodel_id"])
         submodel = self._resolve_reference(sm_ref)
         new_submodel = HTTPApiDecoder.request_body(request, model.Submodel, is_stripped_request(request))
-        # determine whether the id changed in advance, in case something goes wrong while updating the submodel
-        id_changed: bool = submodel.id != new_submodel.id
-        # TODO: https://github.com/eclipse-basyx/basyx-python-sdk/issues/216
+        if new_submodel.id != submodel.id:
+            raise BadRequest(
+                f"The id {new_submodel.id!r} in the request body doesn't match the id {submodel.id!r} in the path!"
+            )
         submodel.update_from(new_submodel)
         self.object_store.commit(submodel)
-        if id_changed:
-            aas.submodel.remove(sm_ref)
-            aas.submodel.add(model.ModelReference.from_referable(submodel))
-            self.object_store.commit(aas)
         return response_t()
 
     def delete_aas_submodel_refs_submodel(
@@ -840,9 +850,27 @@ class WSGIApp(ObjectStoreWSGIApp):
         submodel = self._get_submodel(url_args)
         return response_t(submodel, modifiers=mods)
 
-    def put_submodel(self, request: Request, url_args: Dict, response_t: Type[APIResponse], **_kwargs) -> Response:
-        submodel = self._get_submodel(url_args)
-        submodel.update_from(HTTPApiDecoder.request_body(request, model.Submodel, is_stripped_request(request)))
+    def put_submodel(
+        self, request: Request, url_args: Dict, response_t: Type[APIResponse], map_adapter: MapAdapter, **_kwargs
+    ) -> Response:
+        new_submodel = HTTPApiDecoder.request_body(request, model.Submodel, is_stripped_request(request))
+        if new_submodel.id != url_args["submodel_id"]:
+            raise BadRequest(
+                f"The id {new_submodel.id!r} in the request body doesn't match the id {url_args['submodel_id']!r} "
+                f"in the path!"
+            )
+        try:
+            submodel = self._get_submodel(url_args)
+        except NotFound:
+            try:
+                self.object_store.add(new_submodel)
+            except KeyError as e:
+                raise Conflict(f"An Identifiable with Identifier {new_submodel.id} already exists!") from e
+            created_resource_url = map_adapter.build(
+                self.get_submodel, {"submodel_id": new_submodel.id}, force_external=True
+            )
+            return response_t(new_submodel, status=201, headers={"Location": created_resource_url})
+        submodel.update_from(new_submodel)
         self.object_store.commit(submodel)
         return response_t()
 
@@ -924,9 +952,8 @@ class WSGIApp(ObjectStoreWSGIApp):
         return response_t(new_submodel_element, status=201, headers={"Location": created_resource_url})
 
     def put_submodel_submodel_elements_id_short_path(
-        self, request: Request, url_args: Dict, response_t: Type[APIResponse], **_kwargs
+        self, request: Request, url_args: Dict, response_t: Type[APIResponse], map_adapter: MapAdapter, **_kwargs
     ) -> Response:
-        submodel_element = self._get_submodel_submodel_elements_id_short_path(url_args)
         # TODO: remove the following type: ignore comment when mypy supports abstract types for Type[T]
         # see https://github.com/python/mypy/issues/5374
         new_submodel_element = HTTPApiDecoder.request_body(
@@ -934,8 +961,36 @@ class WSGIApp(ObjectStoreWSGIApp):
             model.SubmodelElement,  # type: ignore[type-abstract]
             is_stripped_request(request),
         )
+        id_shorts: List[str] = url_args["id_shorts"]
+        submodel = self._get_submodel(url_args)
+        try:
+            submodel_element = self._get_nested_submodel_element(submodel, id_shorts)
+        except NotFound:
+            parent = self._get_nested_submodel_element(submodel, id_shorts[:-1]) if len(id_shorts) > 1 else submodel
+            namespace = self._expect_namespace(parent, id_shorts[-1])
+            if new_submodel_element.id_short != id_shorts[-1]:
+                raise BadRequest(
+                    f"The idShort {new_submodel_element.id_short!r} in the request body doesn't match the idShort "
+                    f"{id_shorts[-1]!r} in the path!"
+                )
+            namespace.add_referable(new_submodel_element)
+            self.object_store.commit(submodel)
+            created_resource_url = map_adapter.build(
+                self.get_submodel_submodel_elements_id_short_path,
+                {"submodel_id": submodel.id, "id_shorts": id_shorts},
+                force_external=True,
+            )
+            return response_t(new_submodel_element, status=201, headers={"Location": created_resource_url})
+        # A different idShort would rename the element and move it to a different path. Elements of a
+        # SubmodelElementList are addressed by their index instead.
+        if not isinstance(submodel_element.parent, model.SubmodelElementList) \
+                and new_submodel_element.id_short != submodel_element.id_short:
+            raise BadRequest(
+                f"The idShort {new_submodel_element.id_short!r} in the request body doesn't match the idShort "
+                f"{submodel_element.id_short!r} of the element in the path!"
+            )
         submodel_element.update_from(new_submodel_element)
-        self.object_store.commit(self._get_submodel(url_args))
+        self.object_store.commit(submodel)
         return response_t()
 
     def delete_submodel_submodel_elements_id_short_path(
@@ -1123,12 +1178,28 @@ class WSGIApp(ObjectStoreWSGIApp):
         return response_t(concept_description)
 
     def put_concept_description(
-        self, request: Request, url_args: Dict, response_t: Type[APIResponse], **_kwargs
+        self, request: Request, url_args: Dict, response_t: Type[APIResponse], map_adapter: MapAdapter, **_kwargs
     ) -> Response:
-        concept_description = self._get_concept_description(url_args)
-        concept_description.update_from(
-            HTTPApiDecoder.request_body(request, model.ConceptDescription, is_stripped_request(request))
+        new_concept_description = HTTPApiDecoder.request_body(
+            request, model.ConceptDescription, is_stripped_request(request)
         )
+        if new_concept_description.id != url_args["concept_id"]:
+            raise BadRequest(
+                f"The id {new_concept_description.id!r} in the request body doesn't match the id "
+                f"{url_args['concept_id']!r} in the path!"
+            )
+        try:
+            concept_description = self._get_concept_description(url_args)
+        except NotFound:
+            try:
+                self.object_store.add(new_concept_description)
+            except KeyError as e:
+                raise Conflict(f"An Identifiable with Identifier {new_concept_description.id} already exists!") from e
+            created_resource_url = map_adapter.build(
+                self.get_concept_description, {"concept_id": new_concept_description.id}, force_external=True
+            )
+            return response_t(new_concept_description, status=201, headers={"Location": created_resource_url})
+        concept_description.update_from(new_concept_description)
         self.object_store.commit(concept_description)
         return response_t()
 

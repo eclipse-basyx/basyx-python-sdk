@@ -248,6 +248,37 @@ class ShellDescriptorsEndpointTest(RegistryEndpointTestBase):
         assert isinstance(stored, AssetAdministrationShellDescriptor)  # make mypy happy
         self.assertEqual("Updated", stored.id_short)
 
+    def test_put_id_mismatch_returns_400(self) -> None:
+        original = example_aas_descriptor(self.AAS_ID, id_short="Original")
+        self.store.add(original)
+        updated = example_aas_descriptor(self.AAS_ID_2, id_short="Updated")
+
+        response = self.format_client.put(f"/shell-descriptors/{base64url_encode(self.AAS_ID)}", obj=updated)
+
+        self.assert_error(response, 400)
+        self.assertIs(original, self.store.get(self.AAS_ID))
+        self.assertEqual("Original", original.id_short)
+        self.assertIsNone(self.store.get(self.AAS_ID_2))
+
+    def test_put_id_mismatch_when_absent_returns_400(self) -> None:
+        response = self.format_client.put(
+            f"/shell-descriptors/{base64url_encode(self.AAS_ID)}", obj=example_aas_descriptor(self.AAS_ID_2)
+        )
+
+        self.assert_error(response, 400)
+        self.assertEqual(0, len(self.store))
+
+    def test_put_id_of_submodel_descriptor_returns_409(self) -> None:
+        submodel_descriptor = example_submodel_descriptor(self.AAS_ID)
+        self.store.add(submodel_descriptor)
+
+        response = self.format_client.put(
+            f"/shell-descriptors/{base64url_encode(self.AAS_ID)}", obj=example_aas_descriptor(self.AAS_ID)
+        )
+
+        self.assert_error(response, 409)
+        self.assertIs(submodel_descriptor, self.store.get(self.AAS_ID))
+
     # ------------------------------------------------------------------ DELETE /shell-descriptors/{aasIdentifier}
 
     def test_delete_success_returns_204(self) -> None:
@@ -363,6 +394,30 @@ class SubmodelDescriptorsThroughSuperpathEndpointTest(RegistryEndpointTestBase):
         self.assertEqual(201, response.status_code, msg=response.get_data(as_text=True))
         self.assertIn(base64url_encode(self.SM_ID), response.headers["Location"])
         self.assertEqual([self.SM_ID], self.ids(self.format_client.get(self._base)))
+
+    def test_put_id_mismatch_returns_400(self) -> None:
+        self.format_client.post(self._base, obj=example_submodel_descriptor(self.SM_ID, id_short="Original"))
+        updated = example_submodel_descriptor(self.SM_ID_2, id_short="Updated")
+
+        response = self.format_client.put(f"{self._base}/{base64url_encode(self.SM_ID)}", obj=updated)
+
+        self.assert_error(response, 400)
+        aas_descriptor = self.store.get(self.AAS_ID)
+        assert isinstance(aas_descriptor, AssetAdministrationShellDescriptor)
+        self.assertEqual([self.SM_ID], [sd.id for sd in aas_descriptor.submodel_descriptors])
+        self.assertEqual("Original", aas_descriptor.submodel_descriptors[0].id_short)
+
+    def test_put_id_mismatch_when_absent_returns_400(self) -> None:
+        self.format_client.post(self._base, obj=example_submodel_descriptor(self.SM_ID_2))
+
+        response = self.format_client.put(
+            f"{self._base}/{base64url_encode(self.SM_ID)}", obj=example_submodel_descriptor(self.SM_ID_2)
+        )
+
+        self.assert_error(response, 400)
+        aas_descriptor = self.store.get(self.AAS_ID)
+        assert isinstance(aas_descriptor, AssetAdministrationShellDescriptor)
+        self.assertEqual([self.SM_ID_2], [sd.id for sd in aas_descriptor.submodel_descriptors])
 
     def test_put_aas_not_found_returns_404(self) -> None:
         self.assert_error(
@@ -501,6 +556,37 @@ class SubmodelDescriptorsEndpointTest(RegistryEndpointTestBase):
         stored = self.store.get(self.SM_ID)
         assert isinstance(stored, SubmodelDescriptor)  # make mypy happy
         self.assertEqual("Updated", stored.id_short)
+
+    def test_put_id_mismatch_returns_400(self) -> None:
+        original = example_submodel_descriptor(self.SM_ID, id_short="Original")
+        self.store.add(original)
+        updated = example_submodel_descriptor(self.SM_ID_2, id_short="Updated")
+
+        response = self.format_client.put(f"/submodel-descriptors/{base64url_encode(self.SM_ID)}", obj=updated)
+
+        self.assert_error(response, 400)
+        self.assertIs(original, self.store.get(self.SM_ID))
+        self.assertEqual("Original", original.id_short)
+        self.assertIsNone(self.store.get(self.SM_ID_2))
+
+    def test_put_id_mismatch_when_absent_returns_400(self) -> None:
+        response = self.format_client.put(
+            f"/submodel-descriptors/{base64url_encode(self.SM_ID)}", obj=example_submodel_descriptor(self.SM_ID_2)
+        )
+
+        self.assert_error(response, 400)
+        self.assertEqual(0, len(self.store))
+
+    def test_put_id_of_aas_descriptor_returns_409(self) -> None:
+        aas_descriptor = example_aas_descriptor(self.SM_ID)
+        self.store.add(aas_descriptor)
+
+        response = self.format_client.put(
+            f"/submodel-descriptors/{base64url_encode(self.SM_ID)}", obj=example_submodel_descriptor(self.SM_ID)
+        )
+
+        self.assert_error(response, 409)
+        self.assertIs(aas_descriptor, self.store.get(self.SM_ID))
 
     # --------------------------------------------------------------- DELETE /submodel-descriptors/{submodelIdentifier}
 
