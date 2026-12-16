@@ -226,6 +226,27 @@ jobs:
       run: |
         python -m build
 
+  sdk-testdatagen:
+    # This job tries to deserialize the generated example files from the aas-specs-metamodel repository
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 #v5.1.0
+    - uses: ./.github/actions/load-versions
+    - name: Set up Python ${{ env.X_PYTHON_MIN_VERSION }}
+      uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v7
+      with:
+        python-version: ${{ env.X_PYTHON_MIN_VERSION }}
+        cache: "pip"
+        cache-dependency-path: "**/pyproject.toml"
+    - name: Install Python dependencies
+      working-directory: ./sdk
+      run: |
+        python -m pip install --upgrade pip
+        python -m pip install .[dev]
+    - uses: ./.github/actions/sdk-test-testdatagen
+      with:
+        AAS_SPECS_RELEASE_TAG: ${{ env.X_AAS_SPECS_RELEASE_TAG }}
+
   repository-check-copyright:
     # This job checks that the copyright year in the header of all files is up to date
     runs-on: ubuntu-latest
