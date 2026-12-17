@@ -306,6 +306,46 @@ class TestPathJsonEncoder(unittest.TestCase):
         with self.assertRaises(TypeError):
             json.dumps(concept_description, cls=PathJsonEncoder)
 
+    def test_serializer_overriding_ok(self):
+        class Marker:
+            pass
+
+        class EnhancedPathJsonEncoder(PathJsonEncoder):
+            @classmethod
+            def _get_aas_class_serializers(cls):
+                serializers = super()._get_aas_class_serializers()
+                serializers[Marker] = lambda obj: "marker"
+                return serializers
+
+        collection = model.SubmodelElementCollection("Collection", value=[
+            model.SubmodelElementCollection("Inner", value=[model.Property("Prop", model.datatypes.String)]),
+        ])
+
+        out_str = json.dumps([Marker(), collection], cls=EnhancedPathJsonEncoder)
+        parsed_output = json.loads(out_str)
+
+        self.assertEqual(["marker", ["Collection", "Collection.Inner", "Collection.Inner.Prop"]], parsed_output)
+
+    def test_serializer_overriding_core_ok(self):
+        class Marker:
+            pass
+
+        class EnhancedPathJsonEncoder(PathJsonEncoder):
+            @classmethod
+            def _get_aas_class_serializers(cls):
+                serializers = super()._get_aas_class_serializers()
+                serializers[Marker] = lambda obj: "marker"
+                return serializers
+
+        collection = model.SubmodelElementCollection("Collection", value=[
+            model.SubmodelElementCollection("Inner", value=[model.Property("Prop", model.datatypes.String)]),
+        ])
+
+        out_str = json.dumps([Marker(), collection], cls=EnhancedPathJsonEncoder, deep=False)
+        parsed_output = json.loads(out_str)
+
+        self.assertEqual(["marker", ["Collection", "Collection.Inner"]], parsed_output)
+
 
 class TestPathJsonEncoderOrder(unittest.TestCase):
     def test_submodel_children_sorted_by_id_short_ok(self):

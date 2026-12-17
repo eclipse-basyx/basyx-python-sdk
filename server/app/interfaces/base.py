@@ -349,7 +349,7 @@ class ResultPathJsonEncoder(ResultJsonMixin, PathJsonEncoder):
         """
         for element in sorted(elements, key=_ordering.referable_sort_key):
             paths: List[str] = []
-            self._append_children(paths, [element], prefix=[])
+            self._append_children(paths, [element], [], self.deep)
             yield from paths
 
 
