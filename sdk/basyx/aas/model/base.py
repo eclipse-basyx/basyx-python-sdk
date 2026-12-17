@@ -1527,6 +1527,13 @@ class Identifiable(Referable, metaclass=abc.ABCMeta):
     def __repr__(self) -> str:
         return "{}[{}]".format(self.__class__.__name__, self.id)
 
+    def update_from(self, other: Referable) -> None:
+        if not isinstance(other, Identifiable) or other.id != self.id:
+            raise ValueError(
+                f"Cannot update {self!r} from {other!r}, as they are not versions of the same object"
+            )
+        super().update_from(other)
+
 
 _T = TypeVar("_T")
 

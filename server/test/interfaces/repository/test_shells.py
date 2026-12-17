@@ -478,14 +478,58 @@ class ShellsEndpointsTest(RepositoryEndpointTestBase):
 
     @with_json_client
     @with_xml_client
-    def test_shell_put_not_found(self, format_client: FormatClient):
+    def test_shell_put_creates_when_absent(self, format_client: FormatClient):
+        new_shell = create_example_asset_administration_shell()
+
+        response = format_client.put(f"/shells/{base64url_encode(new_shell.id)}", obj=new_shell)
+
+        self.assertEqual(201, response.status_code)
+        self.assertTrue(response.headers["Location"].endswith(f"/shells/{base64url_encode(new_shell.id)}"))
+        self.assertEqual(new_shell.id, format_client.identifier(format_client.parse_object(response)))
+        self.assertIsInstance(self.object_store.get(new_shell.id), model.AssetAdministrationShell)
+
+    @with_json_client
+    @with_xml_client
+    def test_shell_put_id_mismatch_returns_400(self, format_client: FormatClient):
+        self.object_store.add(create_example_asset_administration_shell())
         updated_shell = create_example_asset_administration_shell()
+        old_id = updated_shell.id
+        updated_shell.id = "https://example.org/Test_AssetAdministrationShell_Other"
+        updated_shell.id_short = "UpdatedIdShort"
+
+        response = format_client.put(f"/shells/{base64url_encode(old_id)}", obj=updated_shell)
+
+        self.assert_error(response, 400)
+        retrieved_shell = self.object_store.get(old_id)
+        assert isinstance(retrieved_shell, model.AssetAdministrationShell)  # make mypy happy
+        self.assertEqual(old_id, retrieved_shell.id)
+        self.assertNotEqual("UpdatedIdShort", retrieved_shell.id_short)
+        self.assertIsNone(self.object_store.get(updated_shell.id))
+
+    @with_json_client
+    @with_xml_client
+    def test_shell_put_id_mismatch_when_absent_returns_400(self, format_client: FormatClient):
+        new_shell = create_example_asset_administration_shell()
 
         response = format_client.put(
-            f"/shells/{base64url_encode('https://example.org/unknown')}", obj=updated_shell
+            f"/shells/{base64url_encode('https://example.org/unknown')}", obj=new_shell
         )
 
-        self.assert_error(response, 404)
+        self.assert_error(response, 400)
+        self.assertEqual(0, len(self.object_store))
+
+    @with_json_client
+    @with_xml_client
+    def test_shell_put_id_of_other_type_returns_409(self, format_client: FormatClient):
+        submodel = create_example_submodel()
+        self.object_store.add(submodel)
+        new_shell = create_example_asset_administration_shell()
+        new_shell.id = submodel.id
+
+        response = format_client.put(f"/shells/{base64url_encode(submodel.id)}", obj=new_shell)
+
+        self.assert_error(response, 409)
+        self.assertIs(submodel, self.object_store.get(submodel.id))
 
     # ------------------------------------------------------------------ DELETE /shells/<aas_id>
 
@@ -874,26 +918,26 @@ class ShellsEndpointsTest(RepositoryEndpointTestBase):
 
     @with_json_client
     @with_xml_client
-    def test_shell_submodel_refs_submodel_put_changed_id_success(self, format_client: FormatClient):
+    def test_shell_submodel_refs_submodel_put_id_mismatch_returns_400(self, format_client: FormatClient):
         example_shell = create_example_asset_administration_shell()
         self.object_store.add(example_shell)
-        self.object_store.add(create_example_submodel())
+        example_submodel = create_example_submodel()
+        self.object_store.add(example_submodel)
         updated_submodel = create_example_submodel()
-        old_sm_id = updated_submodel.id
         updated_submodel.id = "https://example.org/Test_Submodel_Updated"
+        updated_submodel.id_short = "UpdatedSubmodel"
 
         response = format_client.put(
-            f"/shells/{base64url_encode(example_shell.id)}/submodels/{base64url_encode(old_sm_id)}",
+            f"/shells/{base64url_encode(example_shell.id)}/submodels/{base64url_encode(example_submodel.id)}",
             obj=updated_submodel,
         )
 
-        self.assertEqual(204, response.status_code)
-        retrieved_shell = self.object_store.get(example_shell.id)
-        self.assertIsInstance(retrieved_shell, model.AssetAdministrationShell)
-        assert isinstance(retrieved_shell, model.AssetAdministrationShell)  # make mypy happy
-
-        self.assertIn(model.ModelReference.from_referable(updated_submodel), retrieved_shell.submodel)
-        self.assertNotIn(model.ModelReference.from_referable(create_example_submodel()), retrieved_shell.submodel)
+        self.assert_error(response, 400)
+        self.assertEqual(create_example_submodel().id, example_submodel.id)
+        self.assertNotEqual("UpdatedSubmodel", example_submodel.id_short)
+        self.assertIs(example_submodel, self.object_store.get(example_submodel.id))
+        self.assertIsNone(self.object_store.get(updated_submodel.id))
+        self.assertIn(model.ModelReference.from_referable(example_submodel), example_shell.submodel)
 
     # ------------------------------------------------------------------ DELETE /shells/<aas_id>/submodels/<sm_id>
 

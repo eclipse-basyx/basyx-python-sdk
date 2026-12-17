@@ -204,23 +204,28 @@ class RegistryAPI(ObjectStoreWSGIApp):
     def put_aas_descriptor_by_id(
         self, request: Request, url_args: Dict, response_t: Type[APIResponse], map_adapter: MapAdapter, **_kwargs
     ) -> Response:
+        new_descriptor = HTTPApiDecoder.request_body(
+            request, server_model.AssetAdministrationShellDescriptor, is_stripped_request(request)
+        )
+        if new_descriptor.id != url_args["aas_id"]:
+            raise BadRequest(
+                f"The id {new_descriptor.id!r} in the request body doesn't match the id {url_args['aas_id']!r} "
+                f"in the path!"
+            )
         try:
             descriptor = self._get_aas_descriptor(url_args)
-            descriptor.update_from(
-                HTTPApiDecoder.request_body(
-                    request, server_model.AssetAdministrationShellDescriptor, is_stripped_request(request)
-                )
-            )
-            self.object_store.commit(descriptor)
-            return response_t()
         except NotFound:
-            descriptor = HTTPApiDecoder.request_body(request, server_model.AssetAdministrationShellDescriptor, False)
-            self.object_store.add(descriptor)
-            self.object_store.commit(descriptor)
+            try:
+                self.object_store.add(new_descriptor)
+            except KeyError as e:
+                raise Conflict(f"A Descriptor with Identifier {new_descriptor.id} already exists!") from e
             created_resource_url = map_adapter.build(
-                self.get_aas_descriptor_by_id, {"aas_id": descriptor.id}, force_external=True
+                self.get_aas_descriptor_by_id, {"aas_id": new_descriptor.id}, force_external=True
             )
-            return response_t(descriptor, status=201, headers={"Location": created_resource_url})
+            return response_t(new_descriptor, status=201, headers={"Location": created_resource_url})
+        descriptor.update_from(new_descriptor)
+        self.object_store.commit(descriptor)
+        return response_t()
 
     def delete_aas_descriptor_by_id(
         self, request: Request, url_args: Dict, response_t: Type[APIResponse], **_kwargs
@@ -268,30 +273,28 @@ class RegistryAPI(ObjectStoreWSGIApp):
         self, request: Request, url_args: Dict, response_t: Type[APIResponse], map_adapter: MapAdapter, **_kwargs
     ) -> Response:
         aas_descriptor = self._get_aas_descriptor(url_args)
-        try:
-            submodel_id = url_args["submodel_id"]
-            submodel_descriptor = next((sd for sd in aas_descriptor.submodel_descriptors if sd.id == submodel_id), None)
-            if submodel_descriptor is None:
-                raise NotFound(
-                    f"Submodel Descriptor with Identifier {submodel_id} not found in AssetAdministrationShell!"
-                )
-            submodel_descriptor.update_from(
-                HTTPApiDecoder.request_body(request, server_model.SubmodelDescriptor, is_stripped_request(request))
+        new_submodel_descriptor = HTTPApiDecoder.request_body(
+            request, server_model.SubmodelDescriptor, is_stripped_request(request)
+        )
+        submodel_id = url_args["submodel_id"]
+        if new_submodel_descriptor.id != submodel_id:
+            raise BadRequest(
+                f"The id {new_submodel_descriptor.id!r} in the request body doesn't match the id {submodel_id!r} "
+                f"in the path!"
             )
-            self.object_store.commit(aas_descriptor)
-            return response_t()
-        except NotFound:
-            submodel_descriptor = HTTPApiDecoder.request_body(
-                request, server_model.SubmodelDescriptor, is_stripped_request(request)
-            )
-            aas_descriptor.submodel_descriptors.append(submodel_descriptor)
+        submodel_descriptor = next((sd for sd in aas_descriptor.submodel_descriptors if sd.id == submodel_id), None)
+        if submodel_descriptor is None:
+            aas_descriptor.submodel_descriptors.append(new_submodel_descriptor)
             self.object_store.commit(aas_descriptor)
             created_resource_url = map_adapter.build(
                 self.get_submodel_descriptor_by_id_through_superpath,
-                {"aas_id": aas_descriptor.id, "submodel_id": submodel_descriptor.id},
+                {"aas_id": aas_descriptor.id, "submodel_id": submodel_id},
                 force_external=True,
             )
-            return response_t(submodel_descriptor, status=201, headers={"Location": created_resource_url})
+            return response_t(new_submodel_descriptor, status=201, headers={"Location": created_resource_url})
+        submodel_descriptor.update_from(new_submodel_descriptor)
+        self.object_store.commit(aas_descriptor)
+        return response_t()
 
     def delete_submodel_descriptor_by_id_through_superpath(
         self, request: Request, url_args: Dict, response_t: Type[APIResponse], **_kwargs
@@ -337,23 +340,28 @@ class RegistryAPI(ObjectStoreWSGIApp):
     def put_submodel_descriptor_by_id(
         self, request: Request, url_args: Dict, response_t: Type[APIResponse], map_adapter: MapAdapter, **_kwargs
     ) -> Response:
+        new_submodel_descriptor = HTTPApiDecoder.request_body(
+            request, server_model.SubmodelDescriptor, is_stripped_request(request)
+        )
+        if new_submodel_descriptor.id != url_args["submodel_id"]:
+            raise BadRequest(
+                f"The id {new_submodel_descriptor.id!r} in the request body doesn't match the id "
+                f"{url_args['submodel_id']!r} in the path!"
+            )
         try:
             submodel_descriptor = self._get_submodel_descriptor(url_args)
-            submodel_descriptor.update_from(
-                HTTPApiDecoder.request_body(request, server_model.SubmodelDescriptor, is_stripped_request(request))
-            )
-            self.object_store.commit(submodel_descriptor)
-            return response_t()
         except NotFound:
-            submodel_descriptor = HTTPApiDecoder.request_body(
-                request, server_model.SubmodelDescriptor, is_stripped_request(request)
-            )
-            self.object_store.add(submodel_descriptor)
-            self.object_store.commit(submodel_descriptor)
+            try:
+                self.object_store.add(new_submodel_descriptor)
+            except KeyError as e:
+                raise Conflict(f"A Descriptor with Identifier {new_submodel_descriptor.id} already exists!") from e
             created_resource_url = map_adapter.build(
-                self.get_submodel_descriptor_by_id, {"submodel_id": submodel_descriptor.id}, force_external=True
+                self.get_submodel_descriptor_by_id, {"submodel_id": new_submodel_descriptor.id}, force_external=True
             )
-            return response_t(submodel_descriptor, status=201, headers={"Location": created_resource_url})
+            return response_t(new_submodel_descriptor, status=201, headers={"Location": created_resource_url})
+        submodel_descriptor.update_from(new_submodel_descriptor)
+        self.object_store.commit(submodel_descriptor)
+        return response_t()
 
     def delete_submodel_descriptor_by_id(
         self, request: Request, url_args: Dict, response_t: Type[APIResponse], **_kwargs

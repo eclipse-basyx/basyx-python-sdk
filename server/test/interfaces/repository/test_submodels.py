@@ -331,14 +331,76 @@ class SubmodelsEndpointsTest(RepositoryEndpointTestBase):
 
     @with_json_client
     @with_xml_client
-    def test_submodel_put_not_found(self, format_client: FormatClient):
+    def test_submodel_put_creates_when_absent(self, format_client: FormatClient):
+        new_submodel = create_example_submodel()
+
+        response = format_client.put(f"/submodels/{base64url_encode(new_submodel.id)}", obj=new_submodel)
+
+        self.assertEqual(201, response.status_code)
+        self.assertTrue(response.headers["Location"].endswith(f"/submodels/{base64url_encode(new_submodel.id)}"))
+        self.assertEqual(new_submodel.id, format_client.identifier(format_client.parse_object(response)))
+        self.assertIsInstance(self.object_store.get(new_submodel.id), model.Submodel)
+
+    @with_json_client
+    @with_xml_client
+    def test_submodel_put_id_mismatch_returns_400(self, format_client: FormatClient):
+        submodel = create_example_submodel()
+        self.object_store.add(submodel)
         updated_submodel = create_example_submodel()
+        updated_submodel.id = "https://example.org/Test_Submodel_Other"
+        updated_submodel.id_short = "UpdatedIdShort"
+
+        response = format_client.put(f"/submodels/{base64url_encode(submodel.id)}", obj=updated_submodel)
+
+        self.assert_error(response, 400)
+        self.assertEqual(create_example_submodel().id, submodel.id)
+        self.assertNotEqual("UpdatedIdShort", submodel.id_short)
+        self.assertIs(submodel, self.object_store.get(submodel.id))
+        self.assertIsNone(self.object_store.get(updated_submodel.id))
+
+    @with_json_client
+    @with_xml_client
+    def test_submodel_put_id_mismatch_keeps_submodel_addressable(self, format_client: FormatClient):
+        submodel = create_example_submodel()
+        self.object_store.add(submodel)
+        updated_submodel = create_example_submodel()
+        updated_submodel.id = "https://example.org/Test_Submodel_Other"
+        format_client.put(f"/submodels/{base64url_encode(submodel.id)}", obj=updated_submodel)
+
+        get_response = format_client.get(f"/submodels/{base64url_encode(submodel.id)}?extent=WithBLOBValue")
+        delete_response = format_client.delete(f"/submodels/{base64url_encode(submodel.id)}")
+
+        self.assert_ok(get_response)
+        self.assertEqual(submodel.id, format_client.identifier(format_client.parse_object(get_response)))
+        self.assertEqual(204, delete_response.status_code)
+        self.assertIsNone(self.object_store.get(submodel.id))
+
+    @with_json_client
+    @with_xml_client
+    def test_submodel_put_id_mismatch_when_absent_returns_400(self, format_client: FormatClient):
+        new_submodel = create_example_submodel()
 
         response = format_client.put(
-            f"/submodels/{base64url_encode('https://example.org/unknown')}", obj=updated_submodel
+            f"/submodels/{base64url_encode('https://example.org/unknown')}", obj=new_submodel
         )
 
-        self.assert_error(response, 404)
+        self.assert_error(response, 400)
+        self.assertEqual(0, len(self.object_store))
+
+    @with_json_client
+    @with_xml_client
+    def test_submodel_put_id_of_other_type_returns_409(self, format_client: FormatClient):
+        shell = model.AssetAdministrationShell(
+            model.AssetInformation(global_asset_id="https://example.org/Asset"), "https://example.org/Shared_Id"
+        )
+        self.object_store.add(shell)
+        new_submodel = create_example_submodel()
+        new_submodel.id = shell.id
+
+        response = format_client.put(f"/submodels/{base64url_encode(shell.id)}", obj=new_submodel)
+
+        self.assert_error(response, 409)
+        self.assertIs(shell, self.object_store.get(shell.id))
 
     # ------------------------------------------------------------------ DELETE /submodels/<submodel_id>
 
@@ -720,15 +782,106 @@ class SubmodelElementsEndpointsTest(RepositoryEndpointTestBase):
 
     @with_json_client
     @with_xml_client
-    def test_submodel_element_put_not_found(self, format_client: FormatClient):
+    def test_submodel_element_put_creates_when_absent(self, format_client: FormatClient):
         submodel = self.add_example_submodel()
-        updated = model.Property("DoesNotExist", model.datatypes.String, "v")
+        new_element = model.Property("NewProperty", model.datatypes.String, "v")
 
-        response = format_client.put(
-            self.elements_path(submodel.id, "DoesNotExist"), obj=updated
-        )
+        response = format_client.put(self.elements_path(submodel.id, "NewProperty"), obj=new_element)
+
+        self.assertEqual(201, response.status_code)
+        self.assertTrue(response.headers["Location"].endswith(self.elements_path(submodel.id, "NewProperty")))
+        self.assertEqual("NewProperty", format_client.field(format_client.parse_object(response), "idShort"))
+        self.assertEqual("v", self._nested_property(self._stored_submodel(submodel.id), "NewProperty").value)
+
+    @with_json_client
+    @with_xml_client
+    def test_submodel_element_put_creates_nested_when_absent(self, format_client: FormatClient):
+        submodel = self.add_example_submodel()
+        new_element = model.Property("NewProperty", model.datatypes.String, "v")
+        path = f"{NESTED_COLLECTION}.NewProperty"
+
+        response = format_client.put(self.elements_path(submodel.id, path), obj=new_element)
+
+        self.assertEqual(201, response.status_code)
+        self.assertTrue(response.headers["Location"].endswith(self.elements_path(submodel.id, path)))
+        self.assertEqual("v", self._nested_property(self._stored_submodel(submodel.id), path).value)
+
+    @with_json_client
+    @with_xml_client
+    def test_submodel_element_put_missing_parent_returns_404(self, format_client: FormatClient):
+        submodel = self.add_example_submodel()
+        new_element = model.Property("NewProperty", model.datatypes.String, "v")
+
+        response = format_client.put(self.elements_path(submodel.id, "DoesNotExist.NewProperty"), obj=new_element)
 
         self.assert_error(response, 404)
+
+    @with_json_client
+    @with_xml_client
+    def test_submodel_element_put_missing_submodel_returns_404(self, format_client: FormatClient):
+        new_element = model.Property("NewProperty", model.datatypes.String, "v")
+
+        response = format_client.put(self.elements_path("https://example.org/unknown", "NewProperty"), obj=new_element)
+
+        self.assert_error(response, 404)
+        self.assertEqual(0, len(self.object_store))
+
+    @with_json_client
+    @with_xml_client
+    def test_submodel_element_put_parent_not_a_namespace_returns_400(self, format_client: FormatClient):
+        submodel = self.add_example_submodel()
+        new_element = model.Property("NewProperty", model.datatypes.String, "v")
+
+        response = format_client.put(self.elements_path(submodel.id, f"{NESTED_PROPERTY}.NewProperty"), obj=new_element)
+
+        self.assert_error(response, 400)
+
+    @with_json_client
+    @with_xml_client
+    def test_submodel_element_put_id_short_mismatch_returns_400(self, format_client: FormatClient):
+        submodel = self.add_example_submodel()
+        updated = model.Property("OtherProperty", model.datatypes.String, "updated-value")
+
+        response = format_client.put(self.elements_path(submodel.id, NESTED_PROPERTY), obj=updated)
+
+        self.assert_error(response, 400)
+        stored_submodel = self._stored_submodel(submodel.id)
+        self.assertNotEqual("updated-value", self._nested_property(stored_submodel, NESTED_PROPERTY).value)
+        collection = self._nested_element(stored_submodel, NESTED_COLLECTION)
+        assert isinstance(collection, model.SubmodelElementCollection)  # make mypy happy
+        self.assertFalse(collection.value.contains_id("id_short", "OtherProperty"))
+
+    @with_json_client
+    @with_xml_client
+    def test_submodel_element_put_id_short_mismatch_when_absent_returns_400(self, format_client: FormatClient):
+        submodel = self.add_example_submodel()
+        new_element = model.Property("OtherProperty", model.datatypes.String, "v")
+
+        response = format_client.put(self.elements_path(submodel.id, "NewProperty"), obj=new_element)
+
+        self.assert_error(response, 400)
+        stored_submodel = self._stored_submodel(submodel.id)
+        for id_short in ("NewProperty", "OtherProperty"):
+            self.assertFalse(stored_submodel.submodel_element.contains_id("id_short", id_short))
+
+    @with_json_client
+    @with_xml_client
+    def test_submodel_element_put_creates_list_element_returns_400(self, format_client: FormatClient):
+        submodel = model.Submodel("https://example.org/Test_Submodel_List", submodel_element=[
+            model.SubmodelElementList(
+                "List", model.Property, value_type_list_element=model.datatypes.String,
+                value=[model.Property(None, model.datatypes.String, "old")],
+            )
+        ])
+        self.object_store.add(submodel)
+        new_element = model.Property(None, model.datatypes.String, "new")
+
+        response = format_client.put(self.elements_path(submodel.id, "List[1]"), obj=new_element)
+
+        self.assert_error(response, 400)
+        list_element = submodel.get_referable("List")
+        assert isinstance(list_element, model.SubmodelElementList)  # make mypy happy
+        self.assertEqual(1, len(list_element.value))
 
     # ------------------------------------------------------------------ DELETE .../submodel-elements/<idShortPath>
 

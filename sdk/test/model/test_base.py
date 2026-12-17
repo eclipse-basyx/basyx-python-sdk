@@ -312,6 +312,19 @@ class ReferableTest(unittest.TestCase):
         )
         self.assertIs(example_relel.parent, example_submodel)
 
+    def test_update_from_different_id(self):
+        example_submodel = example_aas.create_example_submodel()
+        other_submodel = example_aas.create_example_submodel()
+        other_submodel.id = "https://example.org/Other_Submodel"
+        other_submodel.category = "NewCat"
+
+        with self.assertRaises(ValueError) as cm:
+            example_submodel.update_from(other_submodel)
+        self.assertIn("https://example.org/Other_Submodel", str(cm.exception))
+        # The object stays unchanged
+        self.assertEqual(example_aas.create_example_submodel().id, example_submodel.id)
+        self.assertNotEqual("NewCat", example_submodel.category)
+
     def test_update_commit_qualifier_extension_semantic_id(self):
         submodel = model.Submodel("https://example.org/Test_Submodel")
         qualifier = model.Qualifier("test", model.datatypes.String)

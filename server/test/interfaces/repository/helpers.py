@@ -22,7 +22,7 @@ from ..format_utils import AssertResponseMixin, FormatClient
 T = TypeVar('T')
 
 class RepositoryEndpointTestBase(AssertResponseMixin):
-    object_store: model.SetIdentifiableStore[Identifiable]
+    object_store: model.DictIdentifiableStore[Identifiable]
     file_store: mock.Mock
     repository_server: repository.WSGIApp
     client: Client
@@ -31,7 +31,7 @@ class RepositoryEndpointTestBase(AssertResponseMixin):
     def setUpClass(cls) -> None:
         super().setUpClass()
 
-        cls.object_store = model.SetIdentifiableStore()  # DictIdentifiableStore breaks, when IDs change
+        cls.object_store = model.DictIdentifiableStore()
         cls.file_store = mock.Mock(spec=aasx.AbstractSupplementaryFileContainer)
         cls.repository_server = repository.WSGIApp(cls.object_store, cls.file_store, base_path="")
         cls.client = Client(cls.repository_server)
