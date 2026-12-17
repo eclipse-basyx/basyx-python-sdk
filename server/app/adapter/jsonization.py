@@ -228,15 +228,14 @@ class ServerAASToJsonEncoder(AASToJsonEncoder):
         return serializers
 
     @classmethod
-    def _abstract_classes_to_json(cls, obj: object) -> Dict[str, object]:
-        data: Dict[str, object] = super()._abstract_classes_to_json(obj)
-        if isinstance(obj, server_model.Descriptor):
-            if obj.description:
-                data["description"] = obj.description
-            if obj.display_name:
-                data["displayName"] = obj.display_name
-            if obj.extension:
-                data["extensions"] = list(obj.extension)
+    def _descriptor_classes_to_json(cls, obj: server_model.Descriptor) -> Dict[str, object]:
+        data: Dict[str, object] = dict()
+        if obj.description:
+            data["description"] = obj.description
+        if obj.display_name:
+            data["displayName"] = obj.display_name
+        if obj.extension:
+            data["extensions"] = list(obj.extension)
         return data
 
     @classmethod
@@ -250,6 +249,7 @@ class ServerAASToJsonEncoder(AASToJsonEncoder):
         :return: dict with the serialized attributes of this object
         """
         data = cls._abstract_classes_to_json(obj)
+        data.update(cls._descriptor_classes_to_json(obj))
         data.update(cls._namespace_to_json(obj))
         data["id"] = obj.id
         if obj.administration:
@@ -303,6 +303,7 @@ class ServerAASToJsonEncoder(AASToJsonEncoder):
         :return: dict with the serialized attributes of this object
         """
         data = cls._abstract_classes_to_json(obj)
+        data.update(cls._descriptor_classes_to_json(obj))
         data["id"] = obj.id
         data["endpoints"] = [cls._endpoint_to_json(ep) for ep in obj.endpoints]
         if obj.id_short:
