@@ -19,6 +19,21 @@ from basyx.aas.adapter._generic import XML_NS_MAP
 from lxml import etree
 from werkzeug.exceptions import BadRequest
 
+ERROR_RESULT = base.Result(False, [
+    base.Message(
+        "BAD_CODE",
+        "test",
+        base.MessageType.ERROR,
+        datetime.datetime(2026, 1, 2, 3, 4, 5, tzinfo=datetime.timezone.utc),
+    )
+])
+ERROR_RESULT_JSON = {
+    "success": False,
+    "messages": [
+        {"messageType": "Error", "text": "test", "code": "BAD_CODE", "timestamp": "2026-01-02T03:04:05+00:00"}
+    ],
+}
+
 
 class TestPagination(unittest.TestCase):
     """
@@ -179,6 +194,20 @@ class TestJsonResponse(unittest.TestCase):
         isodatetime = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}$")
         self.assertIsNotNone(isodatetime.match(message["timestamp"]))
 
+    def test_submodel_elements(self):
+        submodel = model.Submodel("https://example.org/Submodel", submodel_element=[
+            model.Property("Prop", model.datatypes.String, value="v"),
+            model.Blob("Blob", content_type="application/octet-stream", value=b"\x01"),
+        ])
+
+        response = base.JsonResponse(base.SubmodelElementsWrapper(submodel.submodel_element))
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual([
+            {"modelType": "Property", "idShort": "Prop", "value": "v", "valueType": "xs:string"},
+            {"modelType": "Blob", "idShort": "Blob", "contentType": "application/octet-stream", "value": "AQ=="},
+        ], json.loads(response.get_data(as_text=True)))
+
 class TestXmlResponse(unittest.TestCase):
 
     def test_empty_response(self):
@@ -316,3 +345,264 @@ class TestJsonReferenceResponse(unittest.TestCase):
         for ref in result:
             self.assertEqual({"keys", "type"}, ref.keys())
             self.assertGreater(len(ref["keys"]), 0)
+
+    def test_result(self):
+        response = base.JsonResponse(ERROR_RESULT, modifiers=base.Modifiers(Content.REFERENCE, True, False))
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual(ERROR_RESULT_JSON, json.loads(response.get_data(as_text=True)))
+
+    def test_submodel_elements(self):
+        submodel = model.Submodel("https://example.org/Submodel", submodel_element=[
+            model.Property("Prop", model.datatypes.String, value="v"),
+            model.Blob("Blob", content_type="application/octet-stream", value=b"\x01"),
+        ])
+
+        response = base.JsonResponse(
+            base.SubmodelElementsWrapper(submodel.submodel_element),
+            modifiers=base.Modifiers(Content.REFERENCE, True, False),
+        )
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual([
+            {
+                "type": "ModelReference",
+                "keys": [
+                    {"type": "Submodel", "value": "https://example.org/Submodel"},
+                    {"type": "Property", "value": "Prop"},
+                ],
+            },
+            {
+                "type": "ModelReference",
+                "keys": [
+                    {"type": "Submodel", "value": "https://example.org/Submodel"},
+                    {"type": "Blob", "value": "Blob"},
+                ],
+            },
+        ], json.loads(response.get_data(as_text=True)))
+
+
+class TestJsonWithoutBlobValueResponse(unittest.TestCase):
+
+    def test_result(self):
+        response = base.JsonResponse(ERROR_RESULT, modifiers=base.Modifiers(Content.NORMAL, True, False))
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual(ERROR_RESULT_JSON, json.loads(response.get_data(as_text=True)))
+
+    def test_paging_metadata(self):
+        submodel = model.Submodel("https://example.org/Submodel", submodel_element=[
+            model.Blob("Blob", content_type="application/octet-stream", value=b"\x01"),
+        ])
+
+        response = base.JsonResponse(
+            [submodel],
+            paging_metadata=base.PagingMetadata(cursor="2"),
+            modifiers=base.Modifiers(Content.NORMAL, True, False),
+        )
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual({
+            "paging_metadata": {"cursor": "2"},
+            "result": [{
+                "modelType": "Submodel",
+                "id": "https://example.org/Submodel",
+                "submodelElements": [
+                    {"modelType": "Blob", "idShort": "Blob", "contentType": "application/octet-stream"},
+                ],
+            }],
+        }, json.loads(response.get_data(as_text=True)))
+
+    def test_submodel_elements(self):
+        submodel = model.Submodel("https://example.org/Submodel", submodel_element=[
+            model.Property("Prop", model.datatypes.String, value="v"),
+            model.Blob("Blob", content_type="application/octet-stream", value=b"\x01"),
+        ])
+
+        response = base.JsonResponse(
+            base.SubmodelElementsWrapper(submodel.submodel_element),
+            modifiers=base.Modifiers(Content.NORMAL, True, False),
+        )
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual([
+            {"modelType": "Property", "idShort": "Prop", "value": "v", "valueType": "xs:string"},
+            {"modelType": "Blob", "idShort": "Blob", "contentType": "application/octet-stream"},
+        ], json.loads(response.get_data(as_text=True)))
+
+
+class TestJsonMetadataResponse(unittest.TestCase):
+
+    def test_result(self):
+        response = base.JsonResponse(ERROR_RESULT, modifiers=base.Modifiers(Content.METADATA, True, False))
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual(ERROR_RESULT_JSON, json.loads(response.get_data(as_text=True)))
+
+    def test_paging_metadata(self):
+        submodel = model.Submodel("https://example.org/Submodel", submodel_element=[
+            model.Property("Prop", model.datatypes.String, value="v"),
+        ])
+
+        response = base.JsonResponse(
+            [submodel],
+            paging_metadata=base.PagingMetadata(cursor="2"),
+            modifiers=base.Modifiers(Content.METADATA, True, False),
+        )
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual({
+            "paging_metadata": {"cursor": "2"},
+            "result": [{"modelType": "Submodel", "id": "https://example.org/Submodel"}],
+        }, json.loads(response.get_data(as_text=True)))
+
+    def test_submodel_elements(self):
+        submodel = model.Submodel("https://example.org/Submodel", submodel_element=[
+            model.Property("Prop", model.datatypes.String, value="v"),
+            model.Blob("Blob", content_type="application/octet-stream", value=b"\x01"),
+        ])
+
+        response = base.JsonResponse(
+            base.SubmodelElementsWrapper(submodel.submodel_element),
+            modifiers=base.Modifiers(Content.METADATA, True, False),
+        )
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual([
+            {"modelType": "Property", "idShort": "Prop", "valueType": "xs:string"},
+            {"modelType": "Blob", "idShort": "Blob"},
+        ], json.loads(response.get_data(as_text=True)))
+
+
+class TestJsonValueResponse(unittest.TestCase):
+
+    def test_result(self):
+        response = base.JsonResponse(ERROR_RESULT, modifiers=base.Modifiers(Content.VALUE, True, True))
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual(ERROR_RESULT_JSON, json.loads(response.get_data(as_text=True)))
+
+    def test_paging_metadata(self):
+        submodel = model.Submodel("https://example.org/Submodel", submodel_element=[
+            model.Blob("Blob", content_type="application/octet-stream", value=b"\x01"),
+        ])
+
+        response = base.JsonResponse(
+            [submodel],
+            paging_metadata=base.PagingMetadata(cursor="2"),
+            modifiers=base.Modifiers(Content.VALUE, True, True),
+        )
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual({
+            "paging_metadata": {"cursor": "2"},
+            "result": [{"Blob": {"contentType": "application/octet-stream", "value": "AQ=="}}],
+        }, json.loads(response.get_data(as_text=True)))
+
+    def test_submodel_elements(self):
+        """A ``.../submodel-elements`` listing is one ValueOnly object with the idShorts as names."""
+        submodel = model.Submodel("https://example.org/Submodel", submodel_element=[
+            model.Property("Prop", model.datatypes.String, value="v"),
+            model.Blob("Blob", content_type="application/octet-stream", value=b"\x01"),
+        ])
+
+        response = base.JsonResponse(
+            base.SubmodelElementsWrapper(submodel.submodel_element),
+            modifiers=base.Modifiers(Content.VALUE, True, True),
+        )
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual({
+            "Prop": "v",
+            "Blob": {"contentType": "application/octet-stream", "value": "AQ=="},
+        }, json.loads(response.get_data(as_text=True)))
+
+
+class TestJsonValueWithoutBlobValueResponse(unittest.TestCase):
+
+    def test_result(self):
+        response = base.JsonResponse(ERROR_RESULT, modifiers=base.Modifiers(Content.VALUE, True, False))
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual(ERROR_RESULT_JSON, json.loads(response.get_data(as_text=True)))
+
+    def test_paging_metadata(self):
+        submodel = model.Submodel("https://example.org/Submodel", submodel_element=[
+            model.Blob("Blob", content_type="application/octet-stream", value=b"\x01"),
+        ])
+
+        response = base.JsonResponse(
+            [submodel],
+            paging_metadata=base.PagingMetadata(cursor="2"),
+            modifiers=base.Modifiers(Content.VALUE, True, False),
+        )
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual({
+            "paging_metadata": {"cursor": "2"},
+            "result": [{"Blob": {"contentType": "application/octet-stream"}}],
+        }, json.loads(response.get_data(as_text=True)))
+
+    def test_submodel_elements(self):
+        submodel = model.Submodel("https://example.org/Submodel", submodel_element=[
+            model.Property("Prop", model.datatypes.String, value="v"),
+            model.Blob("Blob", content_type="application/octet-stream", value=b"\x01"),
+        ])
+
+        response = base.JsonResponse(
+            base.SubmodelElementsWrapper(submodel.submodel_element),
+            modifiers=base.Modifiers(Content.VALUE, True, False),
+        )
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual({
+            "Prop": "v",
+            "Blob": {"contentType": "application/octet-stream"},
+        }, json.loads(response.get_data(as_text=True)))
+
+
+class TestJsonPathResponse(unittest.TestCase):
+
+    def test_result(self):
+        response = base.JsonResponse(ERROR_RESULT, modifiers=base.Modifiers(Content.PATH, True, False))
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual(ERROR_RESULT_JSON, json.loads(response.get_data(as_text=True)))
+
+    def test_paging_metadata(self):
+        submodel = model.Submodel("https://example.org/Submodel", submodel_element=[
+            model.SubmodelElementCollection("Collection", value=[
+                model.Property("Prop", model.datatypes.String, value="v"),
+            ]),
+        ])
+
+        response = base.JsonResponse(
+            [submodel],
+            paging_metadata=base.PagingMetadata(cursor="2"),
+            modifiers=base.Modifiers(Content.PATH, True, False),
+        )
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual({
+            "paging_metadata": {"cursor": "2"},
+            "result": [["Collection", "Collection.Prop"]],
+        }, json.loads(response.get_data(as_text=True)))
+
+    def test_paging_metadata_core(self):
+        submodel = model.Submodel("https://example.org/Submodel", submodel_element=[
+            model.SubmodelElementCollection("Collection", value=[
+                model.Property("Prop", model.datatypes.String, value="v"),
+            ]),
+        ])
+
+        response = base.JsonResponse(
+            [submodel],
+            paging_metadata=base.PagingMetadata(cursor="2"),
+            modifiers=base.Modifiers(Content.PATH, False, False),
+        )
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual({
+            "paging_metadata": {"cursor": "2"},
+            "result": [["Collection"]],
+        }, json.loads(response.get_data(as_text=True)))
