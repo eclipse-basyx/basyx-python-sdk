@@ -18,7 +18,13 @@ import werkzeug.utils
 from basyx.aas import model
 from basyx.aas.adapter import _ordering
 from basyx.aas.adapter._generic import XML_NS_MAP
-from basyx.aas.adapter.json import MetadataJsonEncoder, PathJsonEncoder, ReferenceJsonEncoder, ValueOnlyJsonEncoder
+from basyx.aas.adapter.json import (
+    AASToJsonEncoder,
+    MetadataJsonEncoder,
+    PathJsonEncoder,
+    ReferenceJsonEncoder,
+    ValueOnlyJsonEncoder,
+)
 from basyx.aas.adapter.xml import XMLConstructables, read_aas_xml_element, xml_serialization
 from basyx.aas.model import AbstractObjectStore
 from basyx.aas.model.datatypes import NonNegativeInteger
@@ -266,12 +272,27 @@ class SubmodelElementsWrapper(Iterable[model.SubmodelElement]):
         return iter(self.elements)
 
 
-class ResultJsonMixin(json.JSONEncoder):
+class ResultJsonMixin(AASToJsonEncoder):
     """
     Serialization of the server's response objects. Combined with an encoder of the requested serialization format,
-    which handles everything else. It has to precede that encoder in the bases, as not all of them call
-    ``super().default()``.
+    which handles everything else. It has to precede that encoder in the bases, so that it adds its serializers to the
+    mapping of that encoder. Otherwise, encoders rebuilding the mapping (e.g. ``ReferenceJsonEncoder``) would reject
+    the response objects.
     """
+
+    @classmethod
+    def _get_aas_class_serializers(cls) -> Dict[Type, Callable]:
+        serializers = super()._get_aas_class_serializers()
+        serializers.update(
+            {
+                Result: cls._result_to_json,
+                Message: cls._message_to_json,
+                MessageType: str,
+                PagingMetadata: cls._paging_metadata_to_json,
+                SubmodelElementsWrapper: cls._submodel_elements_wrapper_to_json,
+            }
+        )
+        return serializers
 
     @classmethod
     def _result_to_json(cls, result: Result) -> Dict[str, object]:
@@ -293,21 +314,9 @@ class ResultJsonMixin(json.JSONEncoder):
             json_result["cursor"] = str(metadata.cursor)
         return json_result
 
-    def _submodel_elements_wrapper_to_json(self, obj: SubmodelElementsWrapper) -> object:
+    @classmethod
+    def _submodel_elements_wrapper_to_json(cls, obj: SubmodelElementsWrapper) -> object:
         return list(obj)
-
-    def default(self, obj: object) -> object:
-        if isinstance(obj, Result):
-            return self._result_to_json(obj)
-        if isinstance(obj, Message):
-            return self._message_to_json(obj)
-        if isinstance(obj, MessageType):
-            return str(obj)
-        if isinstance(obj, PagingMetadata):
-            return self._paging_metadata_to_json(obj)
-        if isinstance(obj, SubmodelElementsWrapper):
-            return self._submodel_elements_wrapper_to_json(obj)
-        return super().default(obj)
 
 
 class ResultToJsonEncoder(ResultJsonMixin, ServerAASToJsonEncoder):
@@ -332,8 +341,9 @@ class ResultValueOnlyJsonEncoder(ResultJsonMixin, ValueOnlyJsonEncoder):
     idShorts as names, like the ValueOnly representation of a Submodel (``GetSubmodelElementsValueResult``).
     """
 
-    def _submodel_elements_wrapper_to_json(self, obj: SubmodelElementsWrapper) -> object:
-        return self._submodel_element_iterable_to_value_only(obj)
+    @classmethod
+    def _submodel_elements_wrapper_to_json(cls, obj: SubmodelElementsWrapper) -> object:
+        return cls._submodel_element_iterable_to_value_only(obj)
 
 
 class NoBlobValueResultValueOnlyJsonEncoder(ResultValueOnlyJsonEncoder):
