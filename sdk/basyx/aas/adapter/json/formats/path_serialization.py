@@ -8,7 +8,7 @@
 Module for serializing Asset Administration Shell objects to the JSON format "Path" (content modifier ``$path``)
 """
 
-from typing import Iterable, List, Tuple, cast
+from typing import Callable, Dict, Iterable, List, Tuple, Type
 
 from basyx.aas import model
 from basyx.aas.adapter import _generic, _ordering
@@ -46,23 +46,34 @@ class PathJsonEncoder(AASToJsonEncoder):
                         can be computed for it
     """
 
-    def __init__(self, *args, deep: bool = True, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.deep = deep
+    @classmethod
+    def _get_aas_class_serializers(cls) -> Dict[Type, Callable]:
+        # All other AAS classes are rejected
+        serializers: Dict[Type, Callable] = {typ: cls._no_path for typ in super()._get_aas_class_serializers()}
+        serializers.update({typ: cls._referable_to_path for typ in _PATH_SUPPORTED_TYPES})
+        return serializers
 
-    def default(self, obj: object) -> object:
-        if isinstance(obj, _PATH_SUPPORTED_TYPES):
-            return self._referable_to_path(cast(model.Referable, obj))
+    @classmethod
+    def _get_aas_class_no_children_serializers(cls) -> Dict[Type, Callable]:
+        return {typ: cls._referable_to_path_no_children for typ in _PATH_SUPPORTED_TYPES}
+
+    @classmethod
+    def _no_path(cls, obj: object):
         raise TypeError(
             f"Object of type {type(obj).__name__} has no $path representation; "
             f"supported types are: {', '.join(t.__name__ for t in _PATH_SUPPORTED_TYPES)}."
         )
 
-    def _referable_to_path(self, obj: model.Referable) -> List[str]:
+    @classmethod
+    def _referable_to_path_no_children(cls, obj: model.Referable) -> List[str]:
+        return cls._referable_to_path(obj, deep=False)
+
+    @classmethod
+    def _referable_to_path(cls, obj: model.Referable, deep: bool = True) -> List[str]:
         if isinstance(obj, model.Submodel):
             # Submodel is Identifiable; its idShort is optional and never part of an idShortPath.
             paths: List[str] = []
-            self._append_children(paths, obj.submodel_element, prefix=[])
+            cls._append_children(paths, obj.submodel_element, [], deep)
             return paths
         # For the remaining supported types the idShort of the requested element is the root of
         # every returned idShortPath. If it is missing, no path can be computed from this element.
@@ -72,17 +83,18 @@ class PathJsonEncoder(AASToJsonEncoder):
         prefix = [id_short]
         paths = [model.Referable.build_id_short_path(prefix)]
         if isinstance(obj, model.SubmodelElementList):
-            self._append_indexed_children(paths, obj.value, prefix)
+            cls._append_indexed_children(paths, obj.value, prefix, deep)
         elif isinstance(obj, model.SubmodelElementCollection):
-            self._append_children(paths, obj.value, prefix)
+            cls._append_children(paths, obj.value, prefix, deep)
         elif isinstance(obj, model.Entity):
-            self._append_children(paths, obj.statement, prefix)
+            cls._append_children(paths, obj.statement, prefix, deep)
         elif isinstance(obj, model.AnnotatedRelationshipElement):
-            self._append_children(paths, obj.annotation, prefix)
+            cls._append_children(paths, obj.annotation, prefix, deep)
         return paths
 
+    @classmethod
     def _append_children(
-        self, paths: List[str], children: Iterable[model.SubmodelElement], prefix: List[str]
+        cls, paths: List[str], children: Iterable[model.SubmodelElement], prefix: List[str], deep: bool
     ) -> None:
         for child in sorted(children, key=_ordering.referable_sort_key):
             if child.id_short is None:
@@ -91,25 +103,28 @@ class PathJsonEncoder(AASToJsonEncoder):
                 )
             child_prefix = prefix + [child.id_short]
             paths.append(model.Referable.build_id_short_path(child_prefix))
-            if self.deep:
-                self._recurse(paths, child, child_prefix)
+            if deep:
+                cls._recurse(paths, child, child_prefix)
 
+    @classmethod
     def _append_indexed_children(
-        self, paths: List[str], children: Iterable[model.SubmodelElement], prefix: List[str]
+        cls, paths: List[str], children: Iterable[model.SubmodelElement], prefix: List[str], deep: bool
     ) -> None:
         for index, child in enumerate(children):
             child_prefix = prefix + [str(index)]
             paths.append(model.Referable.build_id_short_path(child_prefix))
-            if self.deep:
-                self._recurse(paths, child, child_prefix)
+            if deep:
+                cls._recurse(paths, child, child_prefix)
 
-    def _recurse(self, paths: List[str], element: object, prefix: List[str]) -> None:
+    @classmethod
+    def _recurse(cls, paths: List[str], element: object, prefix: List[str]) -> None:
+        # Only called with deep=True, as a shallow listing does not descend into the children
         if isinstance(element, model.SubmodelElementList):
-            self._append_indexed_children(paths, element.value, prefix)
+            cls._append_indexed_children(paths, element.value, prefix, True)
         elif isinstance(element, model.SubmodelElementCollection):
-            self._append_children(paths, element.value, prefix)
+            cls._append_children(paths, element.value, prefix, True)
         elif isinstance(element, model.Entity):
-            self._append_children(paths, element.statement, prefix)
+            cls._append_children(paths, element.statement, prefix, True)
         elif isinstance(element, model.AnnotatedRelationshipElement):
-            self._append_children(paths, element.annotation, prefix)
+            cls._append_children(paths, element.annotation, prefix, True)
         # Leaf elements have no children to traverse into.
